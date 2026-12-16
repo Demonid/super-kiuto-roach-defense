@@ -574,12 +574,118 @@ window.Sprites = (() => {
     'KKKKKKKKKKKK',
   ], { 'K': '#3b2618', 'C': '#d4ae7d', 'c': '#b58d5b', 'G': '#9e743c' });
 
+  // ---- BOSS 4: LORD OF CINDER (32x32 Soulslike Boss) ----
+  function buildBoss4(enraged) {
+    const f = enraged ? '#fff2a6' : '#ff9f1c';
+    return fromAscii([
+      '...........KKKKKKKKKK...........',
+      '.........KKGGGGGGGGGGKK.........',
+      '........KGGYYGGGGGGYYGGK........',
+      '.......KGGY..GGGGGG..YGGK.......',
+      '......KKDDDDDDDDDDDDDDDDKK......',
+      '....KKDDGGGGGGGGGGGGGGGGDDKK....',
+      '...KDDGGFFFFFFFFFFFFFFFFGGDDK...',
+      '..KDDGFFBBBBBBBBBBBBBBBBFFGDDK..',
+      '..KDGFFBBBBDDDDDDDDDDBBBBFFGDK..',
+      '.KDDGFBBBDDKKKKKKKKKKDDBBBFGDDK.',
+      '.KDGFBBBDKKRRRRRRRRRRKKDBBBFGDK.',
+      '.KDGFFBBDKRRFFYYYYFFRRKDBBFFGDK.',
+      '.KDGFFBBDDKRFFWWWWFFRKDDDBFFGDK.',
+      '.KDGFFBBDDKRFFYYYYFFRKDDDBFFGDK.',
+      '.KDDGFBBBDDKRRRRRRRRKDDDBBFGDDK.',
+      '..KDGFFBBBBDDDDDDDDDDBBBBFFGDK..',
+      '..KDDGGFFBBBBBBBBBBBBBBFFGGDDK..',
+      '...KKDDGGGGFFFFFFFFFFGGGGDDKK...',
+      '....KDDKKKKKKKKKKKKKKKKKKDDK....',
+      '...KDDK..KDDK......KDDK..KDDK...',
+      '..KDDK...KDDK......KDDK...KDDK..',
+      '.KFFK....KFFK......KFFK....KFFK.',
+      '.KKK.....KKK........KKK.....KKK.',
+      '................................',
+    ], {
+      'K': '#120708', 'D': '#381515', 'B': '#63221c', 'R': '#c9341a',
+      'F': f, 'Y': '#ffe066', 'G': '#786862', 'W': '#ffffff'
+    });
+  }
+
+  // ---- BOSS 5: LICH ROACH KING (32x32 WoW Icecrown Boss) ----
+  function buildBoss5(enraged) {
+    const ice = enraged ? '#ffffff' : '#52ffea';
+    return fromAscii([
+      '....KK....................KK....',
+      '...KIIK.......KKKK.......KIIK...',
+      '...KIIKK....KKSSSSKK....KKIIK...',
+      '....KIIKK..KSSIIIIISSK..KKIIK...',
+      '.....KIIIKKSSIIKKKIIISSKKIIIK...',
+      '......KSSSKSSIKWWWKISSKSSSK.....',
+      '.....KKSSSSSSSSKKKSSSSSSSSKK....',
+      '....KSSDDDDDDDDDDDDDDDDDDDDSSK..',
+      '...KSDDBBBBBBBBBBBBBBBBBBBBDDSK.',
+      '..KSDDBBIIIIIIIIIIIIIIIIIbbdDSK.',
+      '..KSDBBIIIIIKKKKKKKKKKIIIIIBBDSK',
+      '.KSDDBBIIIKKCCCCCCCCCCKKIIIBBDDS',
+      '.KSDDBBIIKCCIIIIIIIIICCKIIBBBDDS',
+      '.KSDDBBIIKCIWWWWWWWWICKIIIBBBDDS',
+      '.KSDDBBIIKCCIIIIIIIIICCKIIBBBDDS',
+      '..KSDBBIIIKKCCCCCCCCCCKKIIIBBDSK',
+      '..KSDDBBIIIIKKKKKKKKKKIIIIBBDDSK',
+      '...KSDDBBBBBBBBBBBBBBBBBBBDDSK..',
+      '....KKSSDDDDDDDDDDDDDDDDDDSSKK..',
+      '...KSSK..KSSK......KSSK..KSSK...',
+      '..KIIK...KIIK......KIIK...KIIK..',
+      '..KKK....KKK........KKK....KKK..',
+      '................................',
+      '................................',
+    ], {
+      'K': '#09101a', 'D': '#192a3d', 'B': '#2b4766', 'S': '#69839e',
+      'C': '#228be6', 'I': ice, 'W': '#e6fcf5', 'b': '#3b5c80'
+    });
+  }
+
+  // ---- BOSS 6: OLD GOD OF THE SWARM (32x32 Eldritch Void Boss) ----
+  function buildBoss6(enraged) {
+    const eye = enraged ? '#ffd147' : '#ff3859';
+    return fromAscii([
+      '......KKKK..........KKKK........',
+      '....KKPPPPKK......KKPPPPKK......',
+      '...KPPVVVVPPKKKKKKPPVVVVPPK.....',
+      '..KPVVDDDDVVPPPPPPVVDDDDVVPK....',
+      '..KPVDDDDDDVVVVVVVVDDDDDDVPK....',
+      '.KPVDDKKKKKDDDDDDDDKKKKKDDVPK...',
+      '.KPVDKYYYYYKKDDDDKKYYYYYKDVPK...',
+      '.KPVDKYEEEYKDDDDDDKYEEEYKDVPK...',
+      '.KPVDDKKKKKDDDDDDDDKKKKKDDVPK...',
+      '.KPVVDDDDDDDDKKKKDDDDDDDDVVPK...',
+      '..KPVVDDDDKKYYYYYYKKDDDDVVPK....',
+      '..KPVVVDDDKYEEEEEEYKDDDVVVPK....',
+      '...KPPVVDDKYEEWWEEYKDDVVPPK.....',
+      '...KPVVVDDKYEEEEEEYKDDVVVPK.....',
+      '..KPVVDDDDKKYYYYYYKKDDDDVVPK....',
+      '.KPPVVDDDDDDDDKKDDDDDDDDVVPPK...',
+      '.KPVKDDDDVVVVVVVVVVVVDDDDKVPK...',
+      'KPPK.KDDVVPPKKKKKKPPVVDDK.KPPK..',
+      'KPK..KDDVPK........KPVDDK..KPK..',
+      'KK....KPPK..........KPPK....KK..',
+      '......KKK............KKK........',
+      '................................',
+    ], {
+      'K': '#0e0517', 'D': '#280d40', 'V': '#4f1b78', 'P': '#8b32b8',
+      'Y': '#ffa94d', 'E': eye, 'W': '#ffffff'
+    });
+  }
+
   const boss1Normal = buildBoss1(false);
   const boss1Enraged = buildBoss1(true);
   const boss2Normal = buildBoss2(false);
   const boss2Curled = buildBoss2(true);
   const boss3Normal = buildBoss3(false);
   const boss3Desp = buildBoss3(true);
+  const boss4Normal = buildBoss4(false);
+  const boss4Enraged = buildBoss4(true);
+  const boss5Normal = buildBoss5(false);
+  const boss5Enraged = buildBoss5(true);
+  const boss6Normal = buildBoss6(false);
+  const boss6Enraged = buildBoss6(true);
 
   return {
     player: [playerFrame0, playerFrame1],
@@ -591,6 +697,9 @@ window.Sprites = (() => {
     boss1: { normal: boss1Normal, enraged: boss1Enraged, flash: makeFlash(boss1Normal) },
     boss2: { normal: boss2Normal, curled: boss2Curled, flash: makeFlash(boss2Normal) },
     boss3: { normal: boss3Normal, desp: boss3Desp, flash: makeFlash(boss3Normal) },
+    boss4: { normal: boss4Normal, enraged: boss4Enraged, flash: makeFlash(boss4Normal) },
+    boss5: { normal: boss5Normal, enraged: boss5Enraged, flash: makeFlash(boss5Normal) },
+    boss6: { normal: boss6Normal, enraged: boss6Enraged, flash: makeFlash(boss6Normal) },
     eggSac: { normal: eggSac, flash: makeFlash(eggSac) },
     clutter: { can: canSprite, cup: cupSprite, pizza: pizzaSprite },
   };

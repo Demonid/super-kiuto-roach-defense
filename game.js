@@ -1370,7 +1370,7 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
 
-  // ---- 3 MUNDOS x 5 HABITACIONES = 15 NIVELES ----
+  // ---- 6 MUNDOS x 5 HABITACIONES = 30 NIVELES ----
   const ROOMS_PER_WORLD = 5; // 4 salas normales + 1 jefe
   const WORLDS = [
     {
@@ -1413,6 +1413,50 @@
         { x: W - 124, y: 84, w: 28, h: 28, type: 'pillar' },
         { x: 96, y: H - 112, w: 28, h: 28, type: 'pillar' },
         { x: W - 124, y: H - 112, w: 28, h: 28, type: 'pillar' },
+      ],
+    },
+    {
+      id: 4,
+      name: 'CIUDADELA DE CENIZA',
+      rooms: ['UMBRAL DE CENIZA', 'OSARIO MALDITO', 'PUENTE DEL ABISMO', 'HOGUERA APAGADA', 'TRONO DE CENIZA'],
+      music: 'world4',
+      bossType: 'boss4',
+      bossName: 'SEÑOR DE LA CENIZA',
+      bossBars: 5,
+      obstacles: [
+        { x: 112, y: 82, w: 26, h: 26, type: 'cinderPillar' },
+        { x: W - 138, y: 82, w: 26, h: 26, type: 'cinderPillar' },
+        { x: 112, y: H - 108, w: 26, h: 26, type: 'cinderPillar' },
+        { x: W - 138, y: H - 108, w: 26, h: 26, type: 'cinderPillar' },
+      ],
+    },
+    {
+      id: 5,
+      name: 'CIUDADELA DE HIELO',
+      rooms: ['ATRIO HELADO', 'FORJA DE ESCARCHA', 'ALTAR DE RUNAS', 'SALÓN DEL REY', 'TRONO DE ESCARCHA'],
+      music: 'world5',
+      bossType: 'boss5',
+      bossName: 'REY EXÁNIME',
+      bossBars: 5,
+      obstacles: [
+        { x: 196, y: 66, w: 88, h: 20, type: 'iceAltar' },
+        { x: 88, y: 128, w: 26, h: 32, type: 'icePillar' },
+        { x: W - 114, y: 128, w: 26, h: 32, type: 'icePillar' },
+      ],
+    },
+    {
+      id: 6,
+      name: 'NÚCLEO DEL VACÍO',
+      rooms: ['GRIETAS DEL VACÍO', 'ALTAR DEL OJO', 'LABERINTO ABISAL', 'CORAZÓN CORRUPTO', 'ABISMO ETERNO'],
+      music: 'world6',
+      bossType: 'boss6',
+      bossName: 'DIOS DEL ENJAMBRE',
+      bossBars: 6,
+      obstacles: [
+        { x: 96, y: 84, w: 26, h: 26, type: 'voidMonolith' },
+        { x: W - 122, y: 84, w: 26, h: 26, type: 'voidMonolith' },
+        { x: 96, y: H - 110, w: 26, h: 26, type: 'voidMonolith' },
+        { x: W - 122, y: H - 110, w: 26, h: 26, type: 'voidMonolith' },
       ],
     },
   ];
@@ -1549,6 +1593,7 @@
     hazards: [],     // toxic grease puddles
     mortars: [],     // telegraphed falling acid/grease bombs
     lasers: [],      // Emperor Prime telegraphed plasma beams
+    bossClones: [],  // Holographic / Void boss clones
     pickups: [],     // random health drops
     lightningArcs: [], // visual chain lightning bolts
     upgradeLevels: {},
@@ -1690,6 +1735,7 @@
     state.hazards = [];
     state.mortars = [];
     state.lasers = [];
+    state.bossClones = [];
     state.pickups = [];
     state.lightningArcs = [];
     state.bossElapsed = 0;
@@ -1712,7 +1758,7 @@
     state.mode = 'playing';
 
     const w = currentWorld();
-    const displayWorld = state.endlessLoop * 3 + wIdx + 1;
+    const displayWorld = state.endlessLoop * WORLDS.length + wIdx + 1;
     const isBoss = stageNum === ROOMS_PER_WORLD;
     const roomTitle = w.rooms[stageNum - 1] || w.name;
 
@@ -1756,18 +1802,21 @@
     const diff = totalStageNumber();
     const playerCount = getAllPlayers().length;
     const mpHpMult = 1 + (playerCount - 1) * 0.55;
-    // Smooth 15-level HP scaling; -25% HP for regular enemies in World 3
+    // Smooth 30-level HP scaling (tapered after level 15 so Worlds 4-6 stay crisp, not spongy)
     const world3Factor = state.worldIdx === 2 ? 0.75 : 1.0;
-    const hpScale = Math.pow(1.15, diff - 1) * world3Factor * mpHpMult;
-    const spdBonus = (diff - 1) * 1.9;
+    const hpScale = Math.pow(1.15, Math.min(14, diff - 1)) * Math.pow(1.07, Math.max(0, diff - 15)) * world3Factor * mpHpMult;
+    const spdBonus = Math.min(14, diff - 1) * 1.9 + Math.max(0, diff - 15) * 0.9;
 
-    // Boss Spawns — 25% reduced HP per phase + Stun/Swarm recovery intermissions
-    if (type === 'boss1' || type === 'boss2' || type === 'boss3') {
+    // Boss Spawns — 6 World Bosses with multi-phase Stun/Swarm recovery intermissions
+    if (type === 'boss1' || type === 'boss2' || type === 'boss3' || type === 'boss4' || type === 'boss5' || type === 'boss6') {
       const w = currentWorld();
       const totalBars = w.bossBars + state.endlessLoop;
-      const baseBarHp = type === 'boss1' ? 2040 : type === 'boss2' ? 2680 : 3315;
+      const baseHpMap = { boss1: 2040, boss2: 2680, boss3: 3315, boss4: 3800, boss5: 4300, boss6: 4850 };
+      const secMap = { boss1: 22, boss2: 21, boss3: 20, boss4: 20, boss5: 19, boss6: 18 };
+      const spdMap = { boss1: 48, boss2: 44, boss3: 46, boss4: 52, boss5: 46, boss6: 48 };
+      const baseBarHp = baseHpMap[type] || 3315;
       const hpPerBar = Math.round(baseBarHp * (1 + state.endlessLoop * 0.5) * (1 + (playerCount - 1) * 0.65));
-      const targetSecPerBar = type === 'boss1' ? 22 : type === 'boss2' ? 21 : 20;
+      const targetSecPerBar = secMap[type] || 20;
 
       const boss = {
         id: nextEnemyId++,
@@ -1778,7 +1827,7 @@
         y: WALL + 52,
         vx: 0,
         vy: 0,
-        radius: type === 'boss3' ? 18 : 16,
+        radius: (type === 'boss3' || type === 'boss6') ? 18 : 16,
         barsLeft: totalBars,
         totalBars,
         hpPerBar,
@@ -1791,7 +1840,7 @@
         phaseShiftTimer: 0,
         stunned: false,
         stunTimer: 0,
-        speed: type === 'boss1' ? 48 : type === 'boss2' ? 44 : 46,
+        speed: spdMap[type] || 46,
         damage: 20 + state.worldIdx * 4,
         score: 3500 * (state.worldIdx + 1),
         angle: Math.PI / 2,
@@ -1801,6 +1850,7 @@
         aiState: 'chase',
         aiTimer: 1.6,
         subCount: 0,
+        comboLeft: 0,
         dirX: 0,
         dirY: 1,
         spinAngle: 0,
@@ -2020,10 +2070,32 @@
       if (boss.phase === 3) return 'FASE 3: ¡CICLÓN DE GRASA ARDIENTE!';
       return 'FASE 4: ¡CAOS TOTAL EN LA COCINA!';
     }
-    if (boss.phase === 2) return 'FASE 2: ¡MATRIZ ESPIRAL BULLET-HELL!';
-    if (boss.phase === 3) return 'FASE 3: ¡SACOS DE HUEVOS DE LA COLMENA!';
-    if (boss.phase === 4) return 'FASE 4: ¡LÁSERES ROTATORIOS Y ESPORAS!';
-    return 'FASE FINAL: ¡SOBRECARGA DEL EMPERADOR!';
+    if (boss.type === 'boss3') {
+      if (boss.phase === 2) return 'FASE 2: ¡CLONES LÁSER Y MATRIZ ESPIRAL!';
+      if (boss.phase === 3) return 'FASE 3: ¡DOBLE CLON Y SACOS DE HUEVOS!';
+      if (boss.phase === 4) return 'FASE 4: ¡LÁSERES ROTATORIOS Y ESPORAS!';
+      return 'FASE FINAL: ¡SOBRECARGA DE CLONES DEL EMPERADOR!';
+    }
+    if (boss.type === 'boss4') {
+      if (boss.phase === 2) return 'FASE 2: ¡COMBO DE EMBESTIDA Y METEOROS!';
+      if (boss.phase === 3) return 'FASE 3: ¡NOVA DE CENIZA ARDIENTE!';
+      if (boss.phase === 4) return 'FASE 4: ¡CHARCOS DE BRASA Y TRIPLE COMBO!';
+      return 'FASE FINAL: ¡LLAMA DEL SEÑOR DE LA CENIZA!';
+    }
+    if (boss.type === 'boss5') {
+      if (boss.phase === 2) return 'FASE 2: ¡INVIERNO SIN REMORDIMIENTOS!';
+      if (boss.phase === 3) return 'FASE 3: ¡ALZAR A LOS CAÍDOS DE LA PLAGA!';
+      if (boss.phase === 4) return 'FASE 4: ¡CRUZ RÚNICA Y PROFANAR!';
+      return 'FASE FINAL: ¡FURIA DE CORONA DE HIELO!';
+    }
+    if (boss.type === 'boss6') {
+      if (boss.phase === 2) return 'FASE 2: ¡CLONES DEL VACÍO Y RAYOS OCULARES!';
+      if (boss.phase === 3) return 'FASE 3: ¡LLUVIA ABISAL Y ESPIRAL!';
+      if (boss.phase === 4) return 'FASE 4: ¡ORBES DE LOCURA PERSECUTORES!';
+      if (boss.phase === 5) return 'FASE 5: ¡LÁSERES ROTATORIOS DEL ABISMO!';
+      return 'FASE FINAL: ¡APOCALIPSIS DEL DIOS ANTIGUO!';
+    }
+    return '¡FASE DESBLOQUEADA!';
   }
 
   function spawnHealthPickup(x, y, healAmount = 14) {
@@ -2257,7 +2329,7 @@
         score: state.score,
       }));
     }
-    const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
+    const displayWorld = state.endlessLoop * WORLDS.length + state.worldIdx + 1;
     finalWaveEl.textContent = `${displayWorld}-${state.stageInWorld}`;
     finalKillsEl.textContent = state.kills;
     finalScoreEl.textContent = state.score.toLocaleString();
@@ -2343,7 +2415,7 @@
     state.mode = 'upgrade';
     hideMpWait();
     window.sound.playWaveClear();
-    const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
+    const displayWorld = state.endlessLoop * WORLDS.length + state.worldIdx + 1;
     upgradeTag.textContent = wasBoss
       ? `¡MUNDO ${displayWorld} COMPLETADO! (+50 VIDA)`
       : `¡SALA ${displayWorld}-${state.stageInWorld} COMPLETADA!`;
@@ -2422,10 +2494,10 @@
     }
 
     if (wasBoss) {
-      upgradeTag.textContent = `¡MUNDO ${state.endlessLoop * 3 + state.worldIdx + 1} COMPLETADO! (+50 VIDA)`;
+      upgradeTag.textContent = `¡MUNDO ${state.endlessLoop * WORLDS.length + state.worldIdx + 1} COMPLETADO! (+50 VIDA)`;
       upgradeHeading.textContent = 'RECOMPENSA DE JEFE';
     } else {
-      const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
+      const displayWorld = state.endlessLoop * WORLDS.length + state.worldIdx + 1;
       upgradeTag.textContent = `¡SALA ${displayWorld}-${state.stageInWorld} COMPLETADA!`;
       upgradeHeading.textContent = 'ELIGE UNA MEJORA';
     }
@@ -2844,10 +2916,49 @@
         }
       } else if (b.aiState === 'blinkOut') {
         if (b.aiTimer <= 0) {
+          const oldX = b.x;
+          const oldY = b.y;
           b.x = b.teleportTarget.x;
           b.y = b.teleportTarget.y;
           resolveObstacles(b);
           spawnShockwave(b.x, b.y, 44, '#52ffea');
+
+          // Clones espectrales al teletransportarse: dejan láseres cruzados más peligrosos!
+          const clonePositions = [{ x: oldX, y: oldY }];
+          if (p3) {
+            clonePositions.push({
+              x: clamp(W - oldX, WALL + 36, W - WALL - 36),
+              y: clamp(H - oldY, WALL + 36, H - WALL - 36),
+            });
+          }
+          if (p5) {
+            clonePositions.push({
+              x: clamp(W - b.x, WALL + 36, W - WALL - 36),
+              y: clamp(H - b.y, WALL + 36, H - WALL - 36),
+            });
+          }
+          const cloneDur = p4 ? 1.7 : 1.25;
+          for (const cp of clonePositions) {
+            state.bossClones.push({
+              x: cp.x, y: cp.y,
+              angle: Math.atan2(target.y - cp.y, target.x - cp.x),
+              life: cloneDur, maxLife: cloneDur, type: 'boss3',
+            });
+            spawnShockwave(cp.x, cp.y, 26, '#b54cff');
+            const ca = Math.atan2(target.y - cp.y, target.x - cp.x);
+            const cloneAngles = p4 ? [ca, ca + Math.PI / 2] : [ca];
+            for (const la of cloneAngles) {
+              state.lasers.push({
+                x: cp.x, y: cp.y,
+                angle: la,
+                rotSpeed: p5 ? 0.35 : 0,
+                warnTimer: p5 ? 0.6 : 0.78,
+                fireTimer: p4 ? 1.0 : 0.45,
+                fired: false,
+              });
+            }
+          }
+
           const angles = p5 ? [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4] : [0, Math.PI / 2];
           const baseRot = rand(0, Math.PI / 4);
           const rotSpeed = p4 ? (Math.random() < 0.5 ? 0.55 : -0.55) : 0; // Rotating lasers in Phase 4+!
@@ -2895,6 +3006,293 @@
         }
       } else if (b.aiState === 'spawnEggs' && b.aiTimer <= 0) {
         b.aiState = 'chase'; b.aiTimer = 1.2;
+      }
+    }
+
+    // ---- BOSS 4: SEÑOR DE LA CENIZA (Soulslike 5 Phases) ----
+    if (b.type === 'boss4') {
+      const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5;
+      const spdMult = 1 + (b.phase - 1) * 0.12;
+
+      if (b.aiState === 'chase') {
+        b.angle = Math.atan2(dy, dx);
+        b.x += dirX * b.speed * spdMult * dt;
+        b.y += dirY * b.speed * spdMult * dt;
+        resolveObstacles(b);
+
+        if (b.aiTimer <= 0) {
+          const r = Math.random();
+          if (r < 0.36) {
+            b.aiState = 'telegraphCharge';
+            b.aiTimer = p4 ? 0.45 : 0.6;
+            b.comboLeft = p4 ? 3 : p2 ? 2 : 1;
+            b.dirX = dirX; b.dirY = dirY;
+            b.angle = Math.atan2(dy, dx);
+          } else if (r < 0.68) {
+            // Cinder Greatsword Sweeping Arc
+            const count = p5 ? 9 : p3 ? 7 : 5;
+            const aim = Math.atan2(dy, dx);
+            for (let k = 0; k < count; k++) {
+              const a = aim + (k - (count - 1) / 2) * 0.18;
+              state.enemyBullets.push({
+                x: b.x + Math.cos(a) * 14, y: b.y + Math.sin(a) * 14,
+                vx: Math.cos(a) * 128 * spdMult, vy: Math.sin(a) * 128 * spdMult,
+                radius: 3.6, damage: 19, life: 2.3, color: '#ff9f1c',
+              });
+            }
+            window.sound.playShoot();
+            b.aiTimer = p4 ? 0.9 : 1.25;
+          } else if (p3 && r < 0.86) {
+            // Ember Nova Ring
+            const ring = p5 ? 18 : 14;
+            for (let k = 0; k < ring; k++) {
+              const a = (Math.PI * 2 * k) / ring;
+              state.enemyBullets.push({
+                x: b.x, y: b.y,
+                vx: Math.cos(a) * 105 * spdMult, vy: Math.sin(a) * 105 * spdMult,
+                radius: 3.4, damage: 17, life: 2.6, color: '#ff595e',
+              });
+            }
+            spawnShockwave(b.x, b.y, 65, '#ff9f1c');
+            window.sound.playBossRoar();
+            b.aiTimer = 1.2;
+          } else if (p2) {
+            // Falling Cinder Meteors
+            const mCount = p5 ? 5 : 3;
+            for (let k = 0; k < mCount; k++) {
+              spawnMortar(target.x + rand(-55, 55), target.y + rand(-45, 45), '#ff9f1c', 0.95, 10, p4 ? 20 : 0);
+            }
+            b.aiTimer = 1.15;
+          } else {
+            b.aiTimer = 1.0;
+          }
+        }
+      } else if (b.aiState === 'telegraphCharge') {
+        if (b.aiTimer <= 0) {
+          b.aiState = 'dashCombo';
+          b.aiTimer = 0.28;
+          window.sound.playDash();
+        }
+      } else if (b.aiState === 'dashCombo') {
+        b.x += b.dirX * 260 * spdMult * dt;
+        b.y += b.dirY * 260 * spdMult * dt;
+        resolveObstacles(b);
+        if (Math.random() < 0.35) {
+          state.enemyBullets.push({
+            x: b.x, y: b.y, vx: rand(-35, 35), vy: rand(-35, 35),
+            radius: 3, damage: 15, life: 1.8, color: '#ffd147',
+          });
+        }
+        if (b.aiTimer <= 0) {
+          if (p4) spawnHazard(b.x, b.y, 20, 4.5, 0.65);
+          b.comboLeft = (b.comboLeft || 1) - 1;
+          if (b.comboLeft > 0) {
+            const ndx = target.x - b.x;
+            const ndy = target.y - b.y;
+            const nl = Math.hypot(ndx, ndy) || 1;
+            b.dirX = ndx / nl; b.dirY = ndy / nl;
+            b.angle = Math.atan2(ndy, ndx);
+            b.aiState = 'telegraphCharge';
+            b.aiTimer = 0.28;
+          } else {
+            b.aiState = 'chase';
+            b.aiTimer = p4 ? 0.85 : 1.25;
+          }
+        }
+      }
+    }
+
+    // ---- BOSS 5: REY EXÁNIME (WoW Icecrown Raid Boss, 5 Phases) ----
+    if (b.type === 'boss5') {
+      const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5;
+      const spdMult = 1 + (b.phase - 1) * 0.11;
+
+      if (b.aiState === 'chase') {
+        b.angle = Math.atan2(dy, dx);
+        b.x += dirX * b.speed * spdMult * dt;
+        b.y += dirY * b.speed * spdMult * dt;
+        resolveObstacles(b);
+
+        if (b.aiTimer <= 0) {
+          const r = Math.random();
+          if (r < 0.32) {
+            // Profanar (Defile): shadow-frost pool under player with fair 0.85s arm delay
+            for (const pl of getAllPlayers()) {
+              if (!pl.downed) spawnHazard(pl.x, pl.y, p5 ? 28 : 22, 6.0, 0.85);
+            }
+            spawnShockwave(b.x, b.y, 48, '#52ffea');
+            b.aiTimer = p4 ? 1.1 : 1.4;
+          } else if (p2 && r < 0.62) {
+            // Invierno sin Remordimientos (Frost Spiral)
+            b.aiState = 'frostSpiral';
+            b.aiTimer = 0.08;
+            b.subCount = p5 ? 14 : 10;
+            b.spinAngle = Math.atan2(dy, dx);
+          } else if (p4 && r < 0.82) {
+            // Cruz Rúnica (4-way Frost Lasers)
+            const base = rand(0, Math.PI / 4);
+            for (let k = 0; k < 4; k++) {
+              state.lasers.push({
+                x: b.x, y: b.y,
+                angle: base + (Math.PI / 2) * k,
+                rotSpeed: p5 ? 0.45 : 0,
+                warnTimer: 0.65,
+                fireTimer: 0.9,
+                fired: false,
+              });
+            }
+            b.aiState = 'laserHold';
+            b.aiTimer = 1.4;
+          } else if (p3 && r < 0.94 && state.enemies.length < 10) {
+            // Alzar a los Caídos
+            spawnEnemy('runner', rand(WALL + 30, W - WALL - 30), rand(WALL + 30, H - WALL - 30));
+            spawnEnemy('spitter', rand(WALL + 30, W - WALL - 30), rand(WALL + 30, H - WALL - 30));
+            window.sound.playBossRoar();
+            b.aiTimer = 1.3;
+          } else {
+            // Frostmourne Fan
+            const aim = Math.atan2(dy, dx);
+            for (let k = -2; k <= 2; k++) {
+              const a = aim + k * 0.2;
+              state.enemyBullets.push({
+                x: b.x, y: b.y, vx: Math.cos(a) * 118 * spdMult, vy: Math.sin(a) * 118 * spdMult,
+                radius: 3.6, damage: 18, life: 2.5, color: '#52ffea',
+              });
+            }
+            b.aiTimer = 1.1;
+          }
+        }
+      } else if (b.aiState === 'frostSpiral') {
+        b.angle = b.spinAngle;
+        if (b.aiTimer <= 0) {
+          const arms = p5 ? 5 : 4;
+          for (let k = 0; k < arms; k++) {
+            const a = b.spinAngle + (Math.PI * 2 * k) / arms;
+            state.enemyBullets.push({
+              x: b.x, y: b.y, vx: Math.cos(a) * 102 * spdMult, vy: Math.sin(a) * 102 * spdMult,
+              radius: 3.2, damage: 16, life: 2.8, color: '#72efdd',
+            });
+          }
+          b.spinAngle += 0.34;
+          b.subCount -= 1;
+          b.aiTimer = 0.14;
+          if (b.subCount <= 0) { b.aiState = 'chase'; b.aiTimer = 1.05; }
+        }
+      } else if (b.aiState === 'laserHold' && b.aiTimer <= 0) {
+        b.aiState = 'chase'; b.aiTimer = 1.1;
+      }
+    }
+
+    // ---- BOSS 6: DIOS ANTIGUO DEL ENJAMBRE (Eldritch Raid Boss, 6 Phases) ----
+    if (b.type === 'boss6') {
+      const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5, p6 = b.phase >= 6;
+      const spdMult = 1 + (b.phase - 1) * 0.11;
+
+      if (p4 && b.aiState === 'chase' && b.passiveTimer <= 0) {
+        b.passiveTimer = p6 ? 1.8 : 2.6;
+        const a = Math.atan2(dy, dx);
+        state.enemyBullets.push({
+          x: b.x, y: b.y, vx: Math.cos(a) * 74, vy: Math.sin(a) * 74,
+          radius: 4.0, damage: 20, life: 4.2, color: '#ff3859', homing: true,
+        });
+      }
+
+      if (b.aiState === 'chase') {
+        b.angle = Math.atan2(dy, dx);
+        b.x += dirX * b.speed * spdMult * dt;
+        b.y += dirY * b.speed * spdMult * dt;
+        resolveObstacles(b);
+
+        if (b.aiTimer <= 0) {
+          const r = Math.random();
+          if (r < 0.34) {
+            b.aiState = 'blinkOut';
+            b.aiTimer = p5 ? 0.35 : 0.48;
+            b.teleportTarget = {
+              x: clamp(rand(WALL + 45, W - WALL - 45), WALL + 35, W - WALL - 35),
+              y: clamp(rand(WALL + 40, H - WALL - 40), WALL + 35, H - WALL - 35),
+            };
+            spawnParticles(b.x, b.y, 20, '#b54cff', 25, 95, 2, 3, 0.35);
+          } else if (p3 && r < 0.64) {
+            b.aiState = 'voidSpiral';
+            b.aiTimer = 0.08;
+            b.subCount = p6 ? 16 : 11;
+            b.spinAngle = Math.atan2(dy, dx);
+          } else if (p3 && r < 0.84) {
+            const count = p6 ? 6 : 4;
+            for (let k = 0; k < count; k++) {
+              spawnMortar(target.x + rand(-65, 65), target.y + rand(-50, 50), '#b54cff', 0.9, 10, p5 ? 18 : 0);
+            }
+            b.aiTimer = 1.15;
+          } else {
+            const ring = p6 ? 16 : 12;
+            for (let k = 0; k < ring; k++) {
+              const a = (Math.PI * 2 * k) / ring + rand(-0.05, 0.05);
+              state.enemyBullets.push({
+                x: b.x, y: b.y, vx: Math.cos(a) * 112 * spdMult, vy: Math.sin(a) * 112 * spdMult,
+                radius: 3.5, damage: 18, life: 2.7, color: '#d66bff',
+              });
+            }
+            b.aiTimer = 1.0;
+          }
+        }
+      } else if (b.aiState === 'blinkOut') {
+        if (b.aiTimer <= 0) {
+          const oldX = b.x, oldY = b.y;
+          b.x = b.teleportTarget.x;
+          b.y = b.teleportTarget.y;
+          resolveObstacles(b);
+          spawnShockwave(b.x, b.y, 48, '#b54cff');
+
+          if (p2) {
+            const cDur = p5 ? 1.65 : 1.25;
+            state.bossClones.push({
+              x: oldX, y: oldY, angle: Math.atan2(target.y - oldY, target.x - oldX),
+              life: cDur, maxLife: cDur, type: 'boss6',
+            });
+            state.lasers.push({
+              x: oldX, y: oldY,
+              angle: Math.atan2(target.y - oldY, target.x - oldX),
+              rotSpeed: p5 ? -0.45 : 0,
+              warnTimer: 0.65,
+              fireTimer: 1.0,
+              fired: false,
+            });
+          }
+
+          const angles = p5 ? [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4] : [0, Math.PI / 2];
+          const base = rand(0, Math.PI / 4);
+          for (const a of angles) {
+            state.lasers.push({
+              x: b.x, y: b.y,
+              angle: a + base,
+              rotSpeed: p5 ? 0.5 : 0,
+              warnTimer: p6 ? 0.5 : 0.68,
+              fireTimer: 1.05,
+              fired: false,
+            });
+          }
+          b.aiState = 'laserHold';
+          b.aiTimer = 1.5;
+        }
+      } else if (b.aiState === 'laserHold' && b.aiTimer <= 0) {
+        b.aiState = 'chase'; b.aiTimer = p6 ? 0.75 : 1.1;
+      } else if (b.aiState === 'voidSpiral') {
+        b.angle = b.spinAngle;
+        if (b.aiTimer <= 0) {
+          const arms = p6 ? 6 : 5;
+          for (let k = 0; k < arms; k++) {
+            const a = b.spinAngle + (Math.PI * 2 * k) / arms;
+            state.enemyBullets.push({
+              x: b.x, y: b.y, vx: Math.cos(a) * 108 * spdMult, vy: Math.sin(a) * 108 * spdMult,
+              radius: 3.3, damage: 18, life: 2.8, color: p6 ? '#ff3859' : '#b54cff',
+            });
+          }
+          b.spinAngle += 0.34;
+          b.subCount -= 1;
+          b.aiTimer = 0.12;
+          if (b.subCount <= 0) { b.aiState = 'chase'; b.aiTimer = 1.0; }
+        }
       }
     }
   }
@@ -3006,6 +3404,7 @@
       hz: state.hazards.map((h) => [Math.round(h.x), Math.round(h.y), h.radius, r1(h.life), h.maxLife, r1(h.armDelay)]),
       mt: state.mortars.map((m) => [Math.round(m.x), Math.round(m.y), m.radius, r2(m.timer), m.maxTimer, m.color]),
       ls: state.lasers.map((ls) => [Math.round(ls.x), Math.round(ls.y), r2(ls.angle), r2(ls.warnTimer)]),
+      bc: state.bossClones.map((c) => [Math.round(c.x), Math.round(c.y), r2(c.angle), r2(c.life), c.maxLife, c.type]),
       pk: state.pickups.map((pk) => [Math.round(pk.x), Math.round(pk.y), r1(pk.life), r1(pk.bobPhase)]),
     });
     diag.stats.snapCount++;
@@ -3213,6 +3612,7 @@
     state.hazards = (snap.hz || []).map((h) => ({ x: h[0], y: h[1], radius: h[2], life: h[3], maxLife: h[4], armDelay: h[5] }));
     state.mortars = (snap.mt || []).map((m) => ({ x: m[0], y: m[1], radius: m[2], timer: m[3], maxTimer: m[4], color: m[5] }));
     state.lasers = (snap.ls || []).map((ls) => ({ x: ls[0], y: ls[1], angle: ls[2], warnTimer: ls[3] }));
+    state.bossClones = (snap.bc || []).map((c) => ({ x: c[0], y: c[1], angle: c[2], life: c[3], maxLife: c[4], type: c[5] }));
     state.pickups = (snap.pk || []).map((pk) => ({ x: pk[0], y: pk[1], life: pk[2], bobPhase: pk[3] }));
 
     const boss = state.enemies.find((e) => e.isBoss);
@@ -3405,6 +3805,10 @@
         }
         for (const m of state.mortars) { m.timer = Math.max(0, m.timer - dt); }
         for (const pk of state.pickups) { pk.bobPhase += dt * 6; }
+        for (let i = state.bossClones.length - 1; i >= 0; i--) {
+          state.bossClones[i].life -= dt;
+          if (state.bossClones[i].life <= 0) state.bossClones.splice(i, 1);
+        }
 
         // Animar partículas, ondas, textos y estelas de dash en cliente a 60+ FPS
         for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -3714,6 +4118,11 @@
     }
 
     // Emperor Prime Cross / Rotating Lasers
+    for (let i = state.bossClones.length - 1; i >= 0; i--) {
+      state.bossClones[i].life -= dt;
+      if (state.bossClones[i].life <= 0) state.bossClones.splice(i, 1);
+    }
+
     for (let i = state.lasers.length - 1; i >= 0; i--) {
       const ls = state.lasers[i];
       if (ls.warnTimer > 0) {
@@ -3951,7 +4360,7 @@
     if (hudCache.dashT !== dashT) { hudCache.dashT = dashT; dashText.textContent = dashT; }
 
     const w = currentWorld();
-    const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
+    const displayWorld = state.endlessLoop * WORLDS.length + state.worldIdx + 1;
     const wLbl = `NV.${totalStageNumber()} (${displayWorld}-${state.stageInWorld})`;
     const wName = w.rooms[state.stageInWorld - 1] || w.name;
     const left = `QUEDAN: ${state.enemies.length + state.spawnQueue.length}`;
@@ -4041,7 +4450,7 @@
           ctx.fillRect(x, y + tile - 1, tile, 1);
         }
       }
-    } else {
+    } else if (w.id === 3) {
       // WORLD 3: The Attic Hive (Dark purple-wood rafters + pulsing hive veins)
       ctx.fillStyle = '#140c1c';
       ctx.fillRect(0, 0, W, H);
@@ -4061,10 +4470,66 @@
       ctx.moveTo(WALL, WALL); ctx.lineTo(W / 2, H / 2); ctx.lineTo(W - WALL, WALL);
       ctx.moveTo(WALL, H - WALL); ctx.lineTo(W / 2, H / 2); ctx.lineTo(W - WALL, H - WALL);
       ctx.stroke();
+    } else if (w.id === 4) {
+      // WORLD 4: Ciudadela de Ceniza (Soulslike obsidian tiles + glowing ember cracks)
+      ctx.fillStyle = '#170a09';
+      ctx.fillRect(0, 0, W, H);
+      const tile = 20;
+      for (let y = WALL; y < H - WALL; y += tile) {
+        for (let x = WALL; x < W - WALL; x += tile) {
+          const even = (((x - WALL) / tile) + ((y - WALL) / tile)) % 2 === 0;
+          ctx.fillStyle = even ? '#2b1817' : '#211211';
+          ctx.fillRect(x, y, tile, tile);
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.fillRect(x, y + tile - 1, tile, 1);
+        }
+      }
+      const ember = 0.25 + Math.sin(state.time * 3.5) * 0.12;
+      ctx.strokeStyle = `rgba(255, 130, 30, ${ember})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(WALL + 20, H / 2); ctx.lineTo(W / 2, H / 2 - 30); ctx.lineTo(W - WALL - 20, H / 2);
+      ctx.moveTo(W / 2, WALL + 16); ctx.lineTo(W / 2, H - WALL - 16);
+      ctx.stroke();
+    } else if (w.id === 5) {
+      // WORLD 5: Ciudadela de Hielo (WoW Icecrown runic frost stone)
+      ctx.fillStyle = '#091524';
+      ctx.fillRect(0, 0, W, H);
+      const tile = 20;
+      for (let y = WALL; y < H - WALL; y += tile) {
+        for (let x = WALL; x < W - WALL; x += tile) {
+          const even = (((x - WALL) / tile) + ((y - WALL) / tile)) % 2 === 0;
+          ctx.fillStyle = even ? '#1c344d' : '#15283d';
+          ctx.fillRect(x, y, tile, tile);
+          ctx.fillStyle = 'rgba(82, 255, 234, 0.08)';
+          ctx.fillRect(x + 2, y + 2, tile - 4, 1);
+        }
+      }
+      const rune = 0.22 + Math.sin(state.time * 3) * 0.1;
+      ctx.strokeStyle = `rgba(82, 255, 234, ${rune})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 46, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // WORLD 6: Núcleo del Vacío (Old God cosmic corruption + eldritch eye sigil)
+      ctx.fillStyle = '#0b0414';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#170829';
+      ctx.fillRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
+      const pulse = 0.25 + Math.sin(state.time * 5) * 0.12;
+      ctx.strokeStyle = `rgba(214, 107, 255, ${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 54, 0, Math.PI * 2);
+      ctx.moveTo(WALL, WALL); ctx.lineTo(W - WALL, H - WALL);
+      ctx.moveTo(W - WALL, WALL); ctx.lineTo(WALL, H - WALL);
+      ctx.stroke();
     }
 
     // Crisp 16-bit beveled wall border
-    ctx.strokeStyle = w.id === 3 ? '#5c3185' : w.id === 2 ? '#8ca181' : '#734d36';
+    const borderColors = { 1: '#734d36', 2: '#8ca181', 3: '#5c3185', 4: '#a63a1e', 5: '#52b8d9', 6: '#9d38bd' };
+    ctx.strokeStyle = borderColors[w.id] || '#734d36';
     ctx.lineWidth = 2;
     ctx.strokeRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
 
@@ -4124,6 +4589,18 @@
         ctx.fillStyle = '#3b1d54'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
         ctx.fillStyle = '#6d359c'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
         ctx.fillStyle = '#52ffea'; ctx.fillRect(ob.x + 11, ob.y + 11, 6, 6);
+      } else if (ob.type === 'cinderPillar') {
+        ctx.fillStyle = '#381512'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#63241c'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
+        ctx.fillStyle = '#ff9f1c'; ctx.fillRect(ob.x + 9, ob.y + 9, 8, 8);
+      } else if (ob.type === 'icePillar' || ob.type === 'iceAltar') {
+        ctx.fillStyle = '#1e4266'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#3a7ca5'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
+        ctx.fillStyle = '#52ffea'; ctx.fillRect(ob.x + 6, ob.y + 6, ob.w - 12, 4);
+      } else if (ob.type === 'voidMonolith') {
+        ctx.fillStyle = '#240b3b'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#4f1b78'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
+        ctx.fillStyle = '#ff3859'; ctx.fillRect(ob.x + 10, ob.y + 10, 6, 6);
       }
     }
 
@@ -4383,12 +4860,20 @@
       drawRotatedSprite(aiFrames[0], ai.x, ai.y, ai.angle, 1, (ai.life / ai.maxLife) * 0.45);
     }
 
+    // Clones espectrales de jefes (Boss 3 y Boss 6)
+    for (const c of state.bossClones) {
+      const sprSet = c.type === 'boss6' ? window.Sprites.boss6 : window.Sprites.boss3;
+      const spr = c.type === 'boss6' ? sprSet.enraged : sprSet.desp;
+      const alpha = Math.max(0.2, Math.min(0.6, (c.life / (c.maxLife || 1)) * 0.65));
+      drawRotatedSprite(spr, c.x, c.y, c.angle, 1.1, alpha);
+    }
+
     // Enemies & Bosses
     for (const e of state.enemies) {
-      // Telegraph lines for Boss 1 charge or Boss 3 teleport target
-      if (e.type === 'boss1' && e.aiState === 'telegraphCharge') {
+      // Telegraph lines for Boss 1 / Boss 4 charge or Boss 3 / Boss 6 teleport target
+      if ((e.type === 'boss1' || e.type === 'boss4') && e.aiState === 'telegraphCharge') {
         ctx.save();
-        ctx.strokeStyle = '#ff3859';
+        ctx.strokeStyle = e.type === 'boss4' ? '#ff9f1c' : '#ff3859';
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
@@ -4397,8 +4882,8 @@
         ctx.stroke();
         ctx.restore();
       }
-      if (e.type === 'boss3' && e.aiState === 'blinkOut' && e.teleportTarget) {
-        ctx.strokeStyle = '#52ffea';
+      if ((e.type === 'boss3' || e.type === 'boss6') && e.aiState === 'blinkOut' && e.teleportTarget) {
+        ctx.strokeStyle = e.type === 'boss6' ? '#b54cff' : '#52ffea';
         ctx.lineWidth = 2;
         ctx.strokeRect(Math.round(e.teleportTarget.x - 12), Math.round(e.teleportTarget.y - 12), 24, 24);
       }
@@ -4419,8 +4904,14 @@
           } else {
             spr = e.hitFlash > 0 ? window.Sprites.boss2.flash : window.Sprites.boss2.normal;
           }
-        } else {
+        } else if (e.type === 'boss3') {
           spr = e.hitFlash > 0 ? window.Sprites.boss3.flash : (e.barsLeft === 1 ? window.Sprites.boss3.desp : window.Sprites.boss3.normal);
+        } else if (e.type === 'boss4') {
+          spr = e.hitFlash > 0 ? window.Sprites.boss4.flash : (e.barsLeft === 1 ? window.Sprites.boss4.enraged : window.Sprites.boss4.normal);
+        } else if (e.type === 'boss5') {
+          spr = e.hitFlash > 0 ? window.Sprites.boss5.flash : (e.barsLeft === 1 ? window.Sprites.boss5.enraged : window.Sprites.boss5.normal);
+        } else {
+          spr = e.hitFlash > 0 ? window.Sprites.boss6.flash : (e.barsLeft === 1 ? window.Sprites.boss6.enraged : window.Sprites.boss6.normal);
         }
         const phaseBlink = (e.phaseShiftTimer > 0 || e.stunned) && Math.floor(state.time * 18) % 2 === 0 ? 0.55 : 1;
         drawRotatedSprite(spr, e.x, e.y, rot, 1.15, phaseBlink);

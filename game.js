@@ -2886,6 +2886,7 @@
       state.bannerTimer -= dt;
       if (state.bannerTimer <= 0) waveBanner.classList.add('hidden');
     }
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
 
     // Cliente MP: interpolación y extrapolación a 60+ FPS + envío de controles a 40 Hz
     if (mp.active && !mp.isHost) {

@@ -876,7 +876,7 @@
       }
 
       if (msg.type === 'upgrade_open' && !mp.isHost) {
-        const choices = (msg.choices || []).map((id) => UPGRADES.find((u) => u.id === id)).filter(Boolean);
+        const choices = (msg.choices || []).map((id) => ALL_UPGRADES.find((u) => u.id === id)).filter(Boolean);
         openClientUpgradeModal(msg.wasBoss, choices);
         return;
       }
@@ -1703,6 +1703,41 @@
     },
   ];
 
+  // Reliquias Únicas de Jefe (solo aparecen al derrotar un Jefe!)
+  const BOSS_RELICS = [
+    {
+      id: 'drone', icon: '🤖', title: 'DRON CENTINELA', tag: 'RELIQUIA JEFE', maxLevel: 3,
+      desc: '+1 Dron automático que orbita a tu lado y dispara solo al enemigo más cercano.',
+      apply: (p) => { p.drones = (p.drones || 0) + 1; },
+    },
+    {
+      id: 'ricochet', icon: '🔁', title: 'BALAS REBOTANTES', tag: 'RELIQUIA JEFE', maxLevel: 2,
+      desc: 'Tus balas rebotan +2 veces en paredes y obstáculos + 15% más daño.',
+      apply: (p) => { p.ricochet = (p.ricochet || 0) + 2; p.damage = Math.round(p.damage * 1.15); },
+    },
+    {
+      id: 'laser_gun', icon: '⚡', title: 'CAÑÓN DE PLASMA', tag: 'RELIQUIA JEFE', maxLevel: 2,
+      desc: 'Cambia tus tiros a plasma cian: +35% vel. de bala, +2 perforación y +25% daño.',
+      apply: (p) => { p.laserWeapon = (p.laserWeapon || 0) + 1; p.bulletSpeed *= 1.35; p.pierce += 2; p.damage = Math.round(p.damage * 1.25); },
+    },
+    {
+      id: 'nuke_rounds', icon: '☢️', title: 'MUNICIÓN NUCLEAR', tag: 'RELIQUIA JEFE', maxLevel: 2,
+      desc: '+35% prob. de explosión en área masiva y +30% daño por bala.',
+      apply: (p) => { p.explosiveChance = Math.min(1, p.explosiveChance + 0.35); p.damage = Math.round(p.damage * 1.3); },
+    },
+    {
+      id: 'blood_pact', icon: '🩸', title: 'PACTO DE SANGRE', tag: 'RELIQUIA JEFE', maxLevel: 2,
+      desc: '+2 Robo de Vida, +20% cadencia de disparo, +12% velocidad y +35 Vida Máx.',
+      apply: (p) => { p.lifeSteal += 2; p.fireRate *= 1.2; p.speed *= 1.12; p.maxHp += 35; p.hp = Math.min(p.maxHp, p.hp + 35); },
+    },
+    {
+      id: 'storm_core', icon: '🌩️', title: 'NÚCLEO DE TORMENTA', tag: 'RELIQUIA JEFE', maxLevel: 2,
+      desc: '+2 Rayo en Cadena y cada 4 disparos lanza un rayo automático al enemigo más cercano.',
+      apply: (p) => { p.chainLightning += 2; p.stormCore = (p.stormCore || 0) + 1; },
+    },
+  ];
+  const ALL_UPGRADES = [...UPGRADES, ...BOSS_RELICS];
+
   // ---- GAME STATE ----
   const state = {
     mode: 'menu', // menu | skin | playing | paused | upgrade | gameover | victory
@@ -1795,6 +1830,13 @@
       orbitalHitCd: new Map(),
       chainLightning: 0,
       frostLevel: 0,
+      drones: 0,
+      droneTimer: 0,
+      droneAngle: 0,
+      ricochet: 0,
+      laserWeapon: 0,
+      stormCore: 0,
+      shotCounter: 0,
       invulnTimer: 0,
       recoil: 0,
       muzzleFlash: 0,
@@ -2145,10 +2187,28 @@
         radius: p.bulletSize,
         damage: p.damage,
         pierceLeft: p.pierce,
+        bounceLeft: p.ricochet || 0,
+        isLaser: (p.laserWeapon || 0) > 0,
         hitIds: new Set(),
         owner: p,
-        life: 1.3,
+        life: p.ricochet > 0 ? 1.8 : 1.3,
       });
+    }
+    if (p.stormCore > 0) {
+      p.shotCounter = (p.shotCounter || 0) + 1;
+      if (p.shotCounter >= 4) {
+        p.shotCounter = 0;
+        let best = null, bestD = 240;
+        for (const e of state.enemies) {
+          if (e.dead || (e.isBoss && e.stunned)) continue;
+          const ed = dist(p.x, p.y, e.x, e.y);
+          if (ed < bestD) { bestD = ed; best = e; }
+        }
+        if (best) {
+          state.lightningArcs.push({ x1: p.x, y1: p.y, x2: best.x, y2: best.y, life: 0.16 });
+          damageEnemy(best, Math.round(p.damage * (1.1 + p.stormCore * 0.4)), true, 0, 0, p);
+        }
+      }
     }
     p.recoil = 2.5;
     p.muzzleFlash = 0.05;
@@ -2513,7 +2573,7 @@
 
   function renderBuildBar() {
     buildBarEl.innerHTML = '';
-    for (const upg of UPGRADES) {
+    for (const upg of ALL_UPGRADES) {
       const lv = state.upgradeLevels[upg.id] || 0;
       if (lv <= 0) continue;
       const chip = document.createElement('div');
@@ -2524,8 +2584,12 @@
     }
   }
 
-  function buildUpgradeChoicesFor(levelsObj) {
-    const pool = UPGRADES.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
+  function buildUpgradeChoicesFor(levelsObj, isBoss = false) {
+    const source = isBoss ? BOSS_RELICS : UPGRADES;
+    let pool = source.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
+    if (pool.length === 0 && isBoss) {
+      pool = UPGRADES.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
+    }
     const choices = [];
     for (let i = 0; i < 3 && pool.length > 0; i++) {
       choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
@@ -2609,7 +2673,7 @@
     hideMpWait();
     for (const pl of mp.players) {
       const uid = mp.upgradePicks[pl.id];
-      const upg = UPGRADES.find((u) => u.id === uid);
+      const upg = ALL_UPGRADES.find((u) => u.id === uid);
       if (upg) {
         upg.apply(pl);
         pl.upgradeLevels[upg.id] = (pl.upgradeLevels[upg.id] || 0) + 1;
@@ -2661,7 +2725,7 @@
       mp.upgradePicks = {};
       for (const pl of mp.players) {
         if (pl.id !== mp.myId && mp.ws) {
-          const rChoices = buildUpgradeChoicesFor(pl.upgradeLevels);
+          const rChoices = buildUpgradeChoicesFor(pl.upgradeLevels, wasBoss);
           mp.ws.send(JSON.stringify({
             type: 'upgrade_open',
             targetId: pl.id,
@@ -2672,7 +2736,7 @@
       }
     }
 
-    const hostChoices = buildUpgradeChoicesFor(state.upgradeLevels);
+    const hostChoices = buildUpgradeChoicesFor(state.upgradeLevels, wasBoss);
     renderUpgradeCards(hostChoices, state.upgradeLevels, (upg) => applyUpgrade(upg));
   }
 
@@ -3509,6 +3573,7 @@
         rc: r1(pl.recoil), mf: pl.muzzleFlash > 0 ? 1 : 0,
         wp: r1(pl.walkPhase), iv: r1(pl.invulnTimer),
         ra: pl.raidAura, ob: pl.orbitals, oa: r2(pl.orbitalAngle),
+        dr: pl.drones || 0, da: r2(pl.droneAngle || 0),
         ab: r1(pl.auraBlockCd),
       })),
       en: state.enemies.map((e) => {
@@ -3579,7 +3644,7 @@
           bulletSpeed: sp.bs || 320, bulletRadius: sp.br || 2.8,
           downed: !!sp.dn, reviveProgress: sp.rp, recoil: sp.rc, muzzleFlash: sp.mf,
           walkPhase: sp.wp, invulnTimer: sp.iv, raidAura: sp.ra, orbitals: sp.ob,
-          orbitalAngle: sp.oa, auraBlockCd: sp.ab,
+          orbitalAngle: sp.oa, drones: sp.dr || 0, droneAngle: sp.da || 0, auraBlockCd: sp.ab,
         };
         const old = oldMap.get(sp.id);
         if (old) {
@@ -3905,6 +3970,7 @@
             pl.y += (pl.targetY - pl.y) * lerpAlpha;
           }
           if (pl.orbitals > 0) pl.orbitalAngle += dt * (2.6 + pl.orbitals * 0.25);
+          if (pl.drones > 0) pl.droneAngle = (pl.droneAngle || 0) + dt * 2.2;
         }
         for (const e of state.enemies) {
           if (e.targetX !== undefined) {
@@ -4073,6 +4139,35 @@
         }
       }
 
+      // Sentinel Drones (Boss Relic: auto-aim & auto-fire!)
+      if (pl.drones > 0) {
+        pl.droneAngle = (pl.droneAngle || 0) + dt * 2.2;
+        pl.droneTimer = (pl.droneTimer || 0) - dt;
+        if (pl.droneTimer <= 0) {
+          pl.droneTimer = Math.max(0.22, 0.42 - pl.drones * 0.05);
+          for (let k = 0; k < pl.drones; k++) {
+            const a = pl.droneAngle + (Math.PI * 2 * k) / pl.drones;
+            const dx0 = pl.x + Math.cos(a) * 20;
+            const dy0 = pl.y + Math.sin(a) * 20;
+            let best = null, bestD = 240;
+            for (const e of state.enemies) {
+              if (e.dead || (e.isBoss && e.stunned)) continue;
+              const ed = dist(dx0, dy0, e.x, e.y);
+              if (ed < bestD) { bestD = ed; best = e; }
+            }
+            if (best) {
+              const ba = Math.atan2(best.y - dy0, best.x - dx0);
+              state.bullets.push({
+                x: dx0, y: dy0,
+                vx: Math.cos(ba) * 310, vy: Math.sin(ba) * 310,
+                radius: 2.4, damage: Math.max(12, Math.round(pl.damage * 0.6)),
+                pierceLeft: 0, bounceLeft: 0, isLaser: true, hitIds: new Set(), owner: pl, life: 1.0,
+              });
+            }
+          }
+        }
+      }
+
       // Orbital Canisters
       if (pl.orbitals > 0) {
         pl.orbitalAngle += dt * (2.6 + pl.orbitals * 0.25);
@@ -4110,11 +4205,28 @@
     // Player Bullets
     for (let i = state.bullets.length - 1; i >= 0; i--) {
       const b = state.bullets[i];
+      const prevX = b.x, prevY = b.y;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.life -= dt;
-      if (b.life <= 0 || pointHitsWallOrObstacle(b.x, b.y)) {
-        spawnParticles(b.x, b.y, 3, '#ffd147', 20, 60, 1, 2, 0.14);
+      if (pointHitsWallOrObstacle(b.x, b.y)) {
+        if (b.bounceLeft > 0) {
+          b.bounceLeft -= 1;
+          const hitX = pointHitsWallOrObstacle(b.x, prevY);
+          const hitY = pointHitsWallOrObstacle(prevX, b.y);
+          if (hitX) b.vx = -b.vx;
+          if (hitY || !hitX) b.vy = -b.vy;
+          b.x = prevX + b.vx * dt;
+          b.y = prevY + b.vy * dt;
+          b.hitIds.clear();
+          spawnParticles(prevX, prevY, 3, '#52ffea', 20, 60, 1, 2, 0.14);
+        } else {
+          spawnParticles(b.x, b.y, 3, '#ffd147', 20, 60, 1, 2, 0.14);
+          state.bullets.splice(i, 1);
+          continue;
+        }
+      }
+      if (b.life <= 0) {
         state.bullets.splice(i, 1);
         continue;
       }
@@ -5218,6 +5330,21 @@
         ctx.arc(0, 0, auraR, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
+      }
+
+      // Sentinel Drones (Boss Relic)
+      if (!p.downed && p.drones > 0) {
+        for (let k = 0; k < p.drones; k++) {
+          const a = (p.droneAngle || 0) + (Math.PI * 2 * k) / p.drones;
+          const dx0 = Math.round(p.x + Math.cos(a) * 20);
+          const dy0 = Math.round(p.y + Math.sin(a) * 20);
+          ctx.fillStyle = '#090a14';
+          ctx.fillRect(dx0 - 4, dy0 - 4, 8, 8);
+          ctx.fillStyle = '#4895ef';
+          ctx.fillRect(dx0 - 3, dy0 - 3, 6, 6);
+          ctx.fillStyle = '#52ffea';
+          ctx.fillRect(dx0 - 1, dy0 - 1, 2, 2);
+        }
       }
 
       // Orbital Raid Canisters

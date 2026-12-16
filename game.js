@@ -1614,9 +1614,13 @@
         music: isBoss ? 'boss' : w.music,
       }));
     }
-    updateHUD();
+    updateHUD(dt);
     if (mp.active && mp.isHost) {
-      sendWorldState();
+      mp.syncTimer -= dt;
+      if (mp.syncTimer <= 0) {
+        mp.syncTimer = 1 / 30;
+        sendWorldState();
+      }
     }
   }
 
@@ -2817,144 +2821,195 @@
 
   function sendWorldState() {
     if (!mp.active || !mp.isHost || !mp.ws || mp.ws.readyState !== 1) return;
+    if (mp.ws.bufferedAmount > 8192) return;
+
+    const r1 = (n) => Math.round(n * 10) / 10;
+    const r2 = (n) => Math.round(n * 100) / 100;
+
     mp.ws.send(JSON.stringify({
       type: 'world_state',
-      worldIdx: state.worldIdx,
-      stageInWorld: state.stageInWorld,
-      endlessLoop: state.endlessLoop,
-      speedMult: state.speedMult,
-      score: state.score,
-      kills: state.kills,
-      combo: state.combo,
-      spawnQueueLen: state.spawnQueue.length,
-      bossElapsed: state.bossElapsed,
-      players: mp.players.map((pl) => ({
+      w: state.worldIdx,
+      s: state.stageInWorld,
+      el: state.endlessLoop,
+      sm: state.speedMult,
+      sc: state.score,
+      kl: state.kills,
+      cb: state.combo,
+      sq: state.spawnQueue.length,
+      be: Math.round(state.bossElapsed),
+      pl: mp.players.map((pl) => ({
         id: pl.id, name: pl.name, skin: pl.skin,
-        x: Math.round(pl.x * 10) / 10, y: Math.round(pl.y * 10) / 10,
-        vx: Math.round((pl.vx || 0) * 10) / 10, vy: Math.round((pl.vy || 0) * 10) / 10,
-        angle: Math.round(pl.angle * 100) / 100,
-        hp: Math.round(pl.hp), maxHp: pl.maxHp,
-        dashTimer: Math.round(pl.dashTimer * 10) / 10, dashCooldown: pl.dashCooldown,
-        downed: pl.downed, reviveProgress: Math.round(pl.reviveProgress * 100) / 100,
-        recoil: pl.recoil, muzzleFlash: pl.muzzleFlash > 0 ? 1 : 0,
-        walkPhase: Math.round(pl.walkPhase * 10) / 10, invulnTimer: pl.invulnTimer,
-        raidAura: pl.raidAura, orbitals: pl.orbitals, orbitalAngle: Math.round(pl.orbitalAngle * 100) / 100,
-        auraBlockCd: pl.auraBlockCd,
+        x: r1(pl.x), y: r1(pl.y),
+        vx: Math.round(pl.vx || 0), vy: Math.round(pl.vy || 0),
+        a: r2(pl.angle),
+        hp: Math.round(pl.hp), mhp: pl.maxHp,
+        dt: r1(pl.dashTimer), dc: pl.dashCooldown,
+        dn: pl.downed ? 1 : 0, rp: r2(pl.reviveProgress),
+        rc: r1(pl.recoil), mf: pl.muzzleFlash > 0 ? 1 : 0,
+        wp: r1(pl.walkPhase), iv: r1(pl.invulnTimer),
+        ra: pl.raidAura, ob: pl.orbitals, oa: r2(pl.orbitalAngle),
+        ab: r1(pl.auraBlockCd),
       })),
-      enemies: state.enemies.map((e) => ({
-        id: e.id, type: e.type, isBoss: !!e.isBoss, name: e.name,
-        x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10,
-        vx: Math.round((e.vx || 0) * 10) / 10, vy: Math.round((e.vy || 0) * 10) / 10,
-        radius: e.radius, hp: e.hp, maxHp: e.maxHp,
-        angle: Math.round(e.angle * 100) / 100,
-        animTimer: Math.round(e.animTimer * 10) / 10, hitFlash: e.hitFlash,
-        barsLeft: e.barsLeft, totalBars: e.totalBars,
-        phase: e.phase, stunned: !!e.stunned, stunTimer: e.stunTimer || 0,
-        aiState: e.aiState, spinAngle: Math.round((e.spinAngle || 0) * 100) / 100,
-        dirX: e.dirX || 0, dirY: e.dirY || 0,
-        phaseShiftTimer: e.phaseShiftTimer || 0,
-        teleportTarget: e.teleportTarget || null,
-      })),
-      bullets: state.bullets.map((b) => ({
-        x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10,
-        vx: Math.round(b.vx), vy: Math.round(b.vy), radius: b.radius,
-      })),
-      enemyBullets: state.enemyBullets.map((eb) => ({
-        x: Math.round(eb.x * 10) / 10, y: Math.round(eb.y * 10) / 10,
-        vx: Math.round(eb.vx), vy: Math.round(eb.vy), radius: eb.radius, color: eb.color,
-      })),
-      hazards: state.hazards.map((h) => ({ x: Math.round(h.x), y: Math.round(h.y), radius: h.radius, life: h.life, maxLife: h.maxLife, armDelay: h.armDelay })),
-      mortars: state.mortars.map((m) => ({ x: Math.round(m.x), y: Math.round(m.y), radius: m.radius, timer: m.timer, maxTimer: m.maxTimer, color: m.color })),
-      lasers: state.lasers.map((ls) => ({ x: ls.x, y: ls.y, angle: ls.angle, warnTimer: ls.warnTimer })),
-      pickups: state.pickups.map((pk) => ({ x: Math.round(pk.x), y: Math.round(pk.y), life: pk.life, bobPhase: pk.bobPhase })),
+      en: state.enemies.map((e) => {
+        const obj = {
+          id: e.id, t: e.type, x: r1(e.x), y: r1(e.y),
+          vx: Math.round(e.vx || 0), vy: Math.round(e.vy || 0),
+          r: e.radius, hp: e.hp, mhp: e.maxHp,
+          a: r2(e.angle), at: r1(e.animTimer), hf: e.hitFlash > 0 ? 1 : 0,
+        };
+        if (e.isBoss) {
+          obj.b = 1; obj.nm = e.name;
+          obj.bl = e.barsLeft; obj.tb = e.totalBars;
+          obj.ph = e.phase; obj.st = e.stunned ? 1 : 0; obj.stm = r1(e.stunTimer || 0);
+          obj.ai = e.aiState; obj.sa = r2(e.spinAngle || 0);
+          obj.dx = r2(e.dirX || 0); obj.dy = r2(e.dirY || 0);
+          obj.ps = r1(e.phaseShiftTimer || 0);
+          if (e.teleportTarget) obj.tt = [Math.round(e.teleportTarget.x), Math.round(e.teleportTarget.y)];
+        }
+        return obj;
+      }),
+      bu: state.bullets.map((b) => [r1(b.x), r1(b.y), Math.round(b.vx), Math.round(b.vy), b.radius]),
+      eb: state.enemyBullets.map((eb) => [r1(eb.x), r1(eb.y), Math.round(eb.vx), Math.round(eb.vy), eb.radius, eb.color]),
+      hz: state.hazards.map((h) => [Math.round(h.x), Math.round(h.y), h.radius, r1(h.life), h.maxLife, r1(h.armDelay)]),
+      mt: state.mortars.map((m) => [Math.round(m.x), Math.round(m.y), m.radius, r2(m.timer), m.maxTimer, m.color]),
+      ls: state.lasers.map((ls) => [Math.round(ls.x), Math.round(ls.y), r2(ls.angle), r2(ls.warnTimer)]),
+      pk: state.pickups.map((pk) => [Math.round(pk.x), Math.round(pk.y), r1(pk.life), r1(pk.bobPhase)]),
     }));
   }
 
   function applyWorldSnapshot(snap) {
-    state.worldIdx = snap.worldIdx;
-    state.stageInWorld = snap.stageInWorld;
-    state.endlessLoop = snap.endlessLoop;
-    if (snap.speedMult) state.speedMult = snap.speedMult;
-    state.score = snap.score;
-    state.kills = snap.kills;
-    state.combo = snap.combo;
-    state.bossElapsed = snap.bossElapsed || 0;
-    state.spawnQueue = new Array(snap.spawnQueueLen || 0);
+    state.worldIdx = snap.w;
+    state.stageInWorld = snap.s;
+    state.endlessLoop = snap.el;
+    if (snap.sm) state.speedMult = snap.sm;
+    state.score = snap.sc;
+    state.kills = snap.kl;
+    state.combo = snap.cb;
+    state.bossElapsed = snap.be || 0;
+    state.spawnQueue = new Array(snap.sq || 0);
 
-    // Interpolar suavemente jugadores existentes y disparar feedback local (daño/curación)
-    if (snap.players) {
+    if (snap.pl) {
       const oldMap = new Map(mp.players.map((p) => [p.id, p]));
-      mp.players = snap.players.map((sp) => {
+      mp.players = snap.pl.map((sp) => {
+        const mapped = {
+          id: sp.id, name: sp.name, skin: sp.skin,
+          x: sp.x, y: sp.y, vx: sp.vx, vy: sp.vy, angle: sp.a,
+          hp: sp.hp, maxHp: sp.mhp, dashTimer: sp.dt, dashCooldown: sp.dc,
+          downed: !!sp.dn, reviveProgress: sp.rp, recoil: sp.rc, muzzleFlash: sp.mf,
+          walkPhase: sp.wp, invulnTimer: sp.iv, raidAura: sp.ra, orbitals: sp.ob,
+          orbitalAngle: sp.oa, auraBlockCd: sp.ab,
+        };
         const old = oldMap.get(sp.id);
         if (old) {
           const curX = old.x;
           const curY = old.y;
           const curAngle = old.angle;
           const prevHp = old.hp;
-          Object.assign(old, sp);
-          old.targetX = sp.x;
-          old.targetY = sp.y;
+          const isMe = sp.id === mp.myId;
 
           if (sp.hp < prevHp) {
             spawnParticles(curX, curY, 10, '#ff3859', 25, 80, 1, 3, 0.3);
             spawnFloatingText(curX, curY - 10, `-${Math.round(prevHp - sp.hp)}`, '#ff595e', true);
-            if (sp.id === mp.myId) { window.sound.playPlayerHurt(); addShake(6); }
+            if (isMe) { window.sound.playPlayerHurt(); addShake(6); }
           } else if (sp.hp > prevHp) {
             spawnParticles(curX, curY, 6, '#4ade80', 18, 55, 1, 2, 0.28);
-            if (sp.id === mp.myId) window.sound.playHeal();
+            if (isMe) window.sound.playHeal();
           }
 
-          if (Math.hypot(sp.x - curX, sp.y - curY) > 45) {
-            old.x = sp.x; old.y = sp.y;
+          if (isMe) {
+            const drift = Math.hypot(sp.x - curX, sp.y - curY);
+            const savedWalk = old.walkPhase;
+            const savedRecoil = old.recoil;
+            const savedFlash = old.muzzleFlash;
+            const savedDashAct = old.dashActiveTimer || 0;
+            const savedDashDirX = old.dashDirX || 0;
+            const savedDashDirY = old.dashDirY || 0;
+            const savedDashT = old.dashTimer;
+            Object.assign(old, mapped);
+            old.angle = curAngle;
+            old.walkPhase = savedWalk;
+            if (savedRecoil > old.recoil) old.recoil = savedRecoil;
+            if (savedFlash > 0) old.muzzleFlash = savedFlash;
+            if (savedDashAct > 0) {
+              old.dashActiveTimer = savedDashAct;
+              old.dashDirX = savedDashDirX;
+              old.dashDirY = savedDashDirY;
+              old.dashTimer = Math.max(old.dashTimer, savedDashT);
+            }
+            if (drift > 55) {
+              old.x = sp.x; old.y = sp.y;
+            } else if (drift > 14) {
+              old.x = curX + (sp.x - curX) * 0.35;
+              old.y = curY + (sp.y - curY) * 0.35;
+            } else {
+              old.x = curX; old.y = curY;
+            }
           } else {
-            old.x = curX; old.y = curY;
+            Object.assign(old, mapped);
+            old.targetX = sp.x;
+            old.targetY = sp.y;
+            if (Math.hypot(sp.x - curX, sp.y - curY) > 48) {
+              old.x = sp.x; old.y = sp.y;
+            } else {
+              old.x = curX; old.y = curY;
+            }
           }
-          if (sp.id === mp.myId) old.angle = curAngle;
           return old;
         }
-        sp.targetX = sp.x;
-        sp.targetY = sp.y;
-        return sp;
+        mapped.targetX = sp.x;
+        mapped.targetY = sp.y;
+        return mapped;
       });
       state.player = mp.players.find((p) => p.id === mp.myId) || mp.players[0];
     }
 
-    // Interpolar enemigos + detectar impactos, muertes y roturas de fase del jefe
     const oldEnemies = new Map(state.enemies.map((e) => [e.id, e]));
     const nextIds = new Set();
-    state.enemies = (snap.enemies || []).map((se) => {
-      if (se.id) nextIds.add(se.id);
-      const old = se.id ? oldEnemies.get(se.id) : null;
+    state.enemies = (snap.en || []).map((se) => {
+      const mapped = {
+        id: se.id, type: se.t, isBoss: !!se.b, name: se.nm,
+        x: se.x, y: se.y, vx: se.vx, vy: se.vy,
+        radius: se.r, hp: se.hp, maxHp: se.mhp,
+        angle: se.a, animTimer: se.at, hitFlash: se.hf ? 0.06 : 0,
+        barsLeft: se.bl, totalBars: se.tb, phase: se.ph,
+        stunned: !!se.st, stunTimer: se.stm || 0,
+        aiState: se.ai, spinAngle: se.sa || 0,
+        dirX: se.dx || 0, dirY: se.dy || 0,
+        phaseShiftTimer: se.ps || 0,
+        teleportTarget: se.tt ? { x: se.tt[0], y: se.tt[1] } : null,
+      };
+      if (mapped.id) nextIds.add(mapped.id);
+      const old = mapped.id ? oldEnemies.get(mapped.id) : null;
       if (old) {
         const curX = old.x;
         const curY = old.y;
         const prevHp = old.hp;
         const prevPhase = old.phase;
-        Object.assign(old, se);
-        old.targetX = se.x;
-        old.targetY = se.y;
+        Object.assign(old, mapped);
+        old.targetX = mapped.x;
+        old.targetY = mapped.y;
 
-        if (se.isBoss && se.phase > prevPhase) {
+        if (mapped.isBoss && mapped.phase > prevPhase) {
           window.sound.playPhaseBreak();
           addShake(9);
           spawnShockwave(curX, curY, 90, '#ffd147');
           spawnParticles(curX, curY, 24, '#ff6b35', 30, 120, 2, 4, 0.45);
           showBanner('¡JEFE ATURDIDO!', '¡LIMPIA EL ENJAMBRE PARA CURARTE!', 2.4);
-        } else if (se.hp < prevHp) {
+        } else if (mapped.hp < prevHp) {
           spawnParticles(curX, curY, 3, '#a6e637', 20, 65, 1, 2, 0.22);
-          spawnFloatingText(curX, curY - se.radius, `${Math.round(prevHp - se.hp)}`, '#ffffff', false);
+          spawnFloatingText(curX, curY - mapped.radius, `${Math.round(prevHp - mapped.hp)}`, '#ffffff', false);
         }
 
-        if (Math.hypot(se.x - curX, se.y - curY) > 48) {
-          old.x = se.x; old.y = se.y;
+        if (Math.hypot(mapped.x - curX, mapped.y - curY) > 55) {
+          old.x = mapped.x; old.y = mapped.y;
         } else {
           old.x = curX; old.y = curY;
         }
         return old;
       }
-      se.targetX = se.x;
-      se.targetY = se.y;
-      return se;
+      mapped.targetX = mapped.x;
+      mapped.targetY = mapped.y;
+      return mapped;
     });
 
     for (const [id, oldE] of oldEnemies.entries()) {
@@ -2970,18 +3025,17 @@
       }
     }
 
-    // Detectar explosión de morteros
-    if (state.mortars.length > (snap.mortars || []).length) {
+    if (state.mortars.length > (snap.mt || []).length) {
       window.sound.playExplosion();
       addShake(3.5);
     }
 
-    state.bullets = snap.bullets || [];
-    state.enemyBullets = snap.enemyBullets || [];
-    state.hazards = snap.hazards || [];
-    state.mortars = snap.mortars || [];
-    state.lasers = snap.lasers || [];
-    state.pickups = snap.pickups || [];
+    state.bullets = (snap.bu || []).map((b) => ({ x: b[0], y: b[1], vx: b[2], vy: b[3], radius: b[4] }));
+    state.enemyBullets = (snap.eb || []).map((eb) => ({ x: eb[0], y: eb[1], vx: eb[2], vy: eb[3], radius: eb[4], color: eb[5] }));
+    state.hazards = (snap.hz || []).map((h) => ({ x: h[0], y: h[1], radius: h[2], life: h[3], maxLife: h[4], armDelay: h[5] }));
+    state.mortars = (snap.mt || []).map((m) => ({ x: m[0], y: m[1], radius: m[2], timer: m[3], maxTimer: m[4], color: m[5] }));
+    state.lasers = (snap.ls || []).map((ls) => ({ x: ls[0], y: ls[1], angle: ls[2], warnTimer: ls[3] }));
+    state.pickups = (snap.pk || []).map((pk) => ({ x: pk[0], y: pk[1], life: pk[2], bobPhase: pk[3] }));
 
     const boss = state.enemies.find((e) => e.isBoss);
     if (boss) updateBossHUD(boss);
@@ -3043,27 +3097,60 @@
     }
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
 
-    // Cliente MP: interpolación y extrapolación a 60+ FPS + envío de controles a 40 Hz
+    // Cliente MP: Predicción local 0ms para el jugador + interpolación 60+ FPS + envío a 30 Hz
     if (mp.active && !mp.isHost) {
       if (state.mode === 'playing' && state.player) {
-        const inp = getLocalPlayerInput(state.player);
-        state.player.angle = inp.angle; // Rotación instantánea 0ms
+        const me = state.player;
+        const inp = getLocalPlayerInput(me);
+        me.angle = inp.angle;
+
         mp.inputTimer -= dt;
-        if (mp.inputTimer <= 0 && mp.ws && mp.ws.readyState === 1) {
-          mp.inputTimer = 1 / 40;
+        if (mp.inputTimer <= 0 && mp.ws && mp.ws.readyState === 1 && mp.ws.bufferedAmount < 4096) {
+          mp.inputTimer = 1 / 30;
           mp.ws.send(JSON.stringify({ type: 'player_input', input: inp }));
         }
 
-        // Feedback de sonido local en cliente al disparar
-        if (state.player.fireTimer > 0) state.player.fireTimer -= dt;
-        if (inp.shoot && !state.player.downed && state.player.fireTimer <= 0) {
-          window.sound.playShoot();
-          state.player.fireTimer = 1 / state.player.fireRate;
+        // Predicción local inmediata (0ms latencia en movimiento, dash y disparo)
+        if (!me.downed) {
+          if (me.recoil > 0) me.recoil = Math.max(0, me.recoil - dt * 16);
+          if (me.muzzleFlash > 0) me.muzzleFlash = Math.max(0, me.muzzleFlash - dt);
+          if (me.dashTimer > 0) me.dashTimer = Math.max(0, me.dashTimer - dt);
+
+          if (inp.dash && me.dashTimer <= 0 && !(me.dashActiveTimer > 0)) {
+            me.dashDirX = inp.mx !== 0 || inp.my !== 0 ? inp.mx : Math.cos(me.angle);
+            me.dashDirY = inp.mx !== 0 || inp.my !== 0 ? inp.my : Math.sin(me.angle);
+            const dl = Math.hypot(me.dashDirX, me.dashDirY) || 1;
+            me.dashDirX /= dl; me.dashDirY /= dl;
+            me.dashActiveTimer = me.dashDuration || 0.16;
+            me.dashTimer = me.dashCooldown || 1.5;
+            window.sound.playDash();
+            addShake(2.0);
+          }
+
+          if (me.dashActiveTimer > 0) {
+            me.dashActiveTimer -= dt;
+            me.x += me.dashDirX * me.speed * 3.0 * dt;
+            me.y += me.dashDirY * me.speed * 3.0 * dt;
+            state.afterimages.push({ x: me.x, y: me.y, angle: me.angle, skin: me.skin, life: 0.15, maxLife: 0.15 });
+          } else {
+            if (inp.mx !== 0 || inp.my !== 0) me.walkPhase += dt * 10;
+            me.x += inp.mx * me.speed * dt;
+            me.y += inp.my * me.speed * dt;
+          }
+          resolveObstacles(me);
+
+          if (me.fireTimer > 0) me.fireTimer -= dt;
+          if (inp.shoot && me.fireTimer <= 0) {
+            me.recoil = 2.5;
+            me.muzzleFlash = 0.05;
+            window.sound.playShoot();
+            me.fireTimer = 1 / me.fireRate;
+          }
         }
 
         const lerpAlpha = Math.min(1, dt * 20);
         for (const pl of mp.players) {
-          if (pl.targetX !== undefined) {
+          if (pl.id !== mp.myId && pl.targetX !== undefined) {
             pl.targetX += (pl.vx || 0) * dt;
             pl.targetY += (pl.vy || 0) * dt;
             pl.x += (pl.targetX - pl.x) * lerpAlpha;
@@ -3574,9 +3661,13 @@
       }
     }
 
-    updateHUD();
+    updateHUD(dt);
     if (mp.active && mp.isHost) {
-      sendWorldState();
+      mp.syncTimer -= dt;
+      if (mp.syncTimer <= 0) {
+        mp.syncTimer = 1 / 30;
+        sendWorldState();
+      }
     }
   }
 

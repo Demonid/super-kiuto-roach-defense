@@ -79,11 +79,12 @@ function encodeWsFrame(str) {
   return Buffer.concat([header, payload]);
 }
 
-function decodeWsFrames(buffer, onMessage, onClose, onPing) {
+function decodeWsFrames(buffer, state, onMessage, onClose, onPing) {
   let offset = 0;
   while (offset + 2 <= buffer.length) {
     const byte1 = buffer[offset];
     const byte2 = buffer[offset + 1];
+    const fin = (byte1 & 0x80) !== 0;
     const opcode = byte1 & 0x0f;
     const masked = (byte2 & 0x80) !== 0;
     let payloadLen = byte2 & 0x7f;
@@ -122,12 +123,21 @@ function decodeWsFrames(buffer, onMessage, onClose, onPing) {
       return buffer.subarray(offset);
     }
     if (opcode === 0x9) {
-      // Ping -> reply with Pong (0x8A) so proxies like Cloudflare/Render keep socket alive
       if (onPing) onPing(payload);
       continue;
     }
+    if (opcode === 0xA) {
+      // Pong -> ignore
+      continue;
+    }
     if (opcode === 0x1 || opcode === 0x0) {
-      onMessage(payload.toString('utf8'));
+      if (opcode === 0x1) state.fragChunks = [payload];
+      else state.fragChunks.push(payload);
+      if (fin && state.fragChunks.length > 0) {
+        const full = state.fragChunks.length === 1 ? state.fragChunks[0] : Buffer.concat(state.fragChunks);
+        state.fragChunks = [];
+        onMessage(full.toString('utf8'));
+      }
     }
   }
   return buffer.subarray(offset);
@@ -201,6 +211,7 @@ server.on('upgrade', (req, socket) => {
     .update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
     .digest('base64');
 
+  socket.setNoDelay(true);
   socket.write(
     [
       'HTTP/1.1 101 Switching Protocols',
@@ -221,6 +232,7 @@ server.on('upgrade', (req, socket) => {
   };
 
   let recvBuf = Buffer.alloc(0);
+  const wsDecodeState = { fragChunks: [] };
 
   const handleMessage = (raw) => {
     let msg;
@@ -331,10 +343,11 @@ server.on('upgrade', (req, socket) => {
 
   socket.on('data', (chunk) => {
     recvBuf = Buffer.concat([recvBuf, chunk]);
-    recvBuf = decodeWsFrames(recvBuf, handleMessage, () => socket.end(), (pingPayload) => {
+    recvBuf = decodeWsFrames(recvBuf, wsDecodeState, handleMessage, () => socket.end(), (pingPayload) => {
       try {
         const hdr = Buffer.from([0x8a, pingPayload.length]);
-        socket.write(Buffer.concat([hdr, pingPayload]));
+        socket.setNoDelay(true);
+  socket.write(Buffer.concat([hdr, pingPayload]));
       } catch (_) {}
     });
   });

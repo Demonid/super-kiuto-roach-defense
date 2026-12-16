@@ -349,11 +349,13 @@
 
   let mpWakeTimer = null;
   let mpWakeCheckTimer = null;
+  let mpWakeGraceTimer = null;
   let mpServerOnline = false;
 
   function stopServerWakeCheck() {
     if (mpWakeTimer) { clearInterval(mpWakeTimer); mpWakeTimer = null; }
     if (mpWakeCheckTimer) { clearInterval(mpWakeCheckTimer); mpWakeCheckTimer = null; }
+    if (mpWakeGraceTimer) { clearTimeout(mpWakeGraceTimer); mpWakeGraceTimer = null; }
   }
 
   function startServerWakeCheck() {
@@ -362,11 +364,36 @@
     const rawUrl = (mpServerInput.value || '').trim();
     const healthUrl = rawUrl.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://').replace(/\/+$/, '') + '/health';
 
+    // Estado inicial neutro sin animación de "levantando" hasta confirmar si realmente está dormido
+    mpServerBanner.classList.remove('online', 'offline', 'waking');
+    mpWakeText.textContent = 'VERIFICANDO ESTADO DEL SERVIDOR...';
+    mpWakeFill.style.width = '0%';
+
     let elapsed = 0;
-    mpServerBanner.classList.remove('online', 'offline');
-    mpServerBanner.classList.add('waking');
-    mpWakeText.textContent = 'DESPERTANDO SERVIDOR... (0s / ~30s)';
-    mpWakeFill.style.width = '8%';
+    let wakeAnimStarted = false;
+    let isChecking = false;
+
+    const beginWakeAnimation = () => {
+      if (mpServerOnline || wakeAnimStarted) return;
+      wakeAnimStarted = true;
+      mpServerBanner.classList.add('waking');
+      mpWakeText.textContent = 'LEVANTANDO SERVIDOR ONLINE... (1s / ~30s)';
+      mpWakeFill.style.width = '10%';
+
+      mpWakeTimer = setInterval(() => {
+        if (mpServerOnline) return;
+        elapsed += 0.5;
+        const pct = Math.min(92, Math.round((elapsed / 30) * 84) + 8);
+        mpWakeFill.style.width = `${pct}%`;
+        if (elapsed > 45) {
+          mpServerBanner.classList.remove('waking');
+          mpServerBanner.classList.add('offline');
+          mpWakeText.textContent = `EL SERVIDOR SIGUE INICIANDO... (${Math.floor(elapsed)}s)`;
+        } else {
+          mpWakeText.textContent = `LEVANTANDO SERVIDOR ONLINE... (${Math.floor(elapsed)}s / ~30s)`;
+        }
+      }, 500);
+    };
 
     const markOnline = () => {
       if (mpServerOnline) return;
@@ -376,47 +403,38 @@
       mpServerBanner.classList.add('online');
       mpWakeText.textContent = '¡SERVIDOR ONLINE Y LISTO PARA JUGAR!';
       mpWakeFill.style.width = '100%';
-      window.sound.playHeal();
+      if (wakeAnimStarted) window.sound.playHeal();
     };
 
     const pingHealth = async () => {
+      if (mpServerOnline || isChecking) return;
+      isChecking = true;
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 4500);
+      const tid = setTimeout(() => ctrl.abort(), 3500);
       try {
         const res = await fetch(healthUrl, { cache: 'no-store', signal: ctrl.signal });
         clearTimeout(tid);
         if (res.ok) markOnline();
       } catch (err) {
         clearTimeout(tid);
-        // Si falló por CORS pero el servidor sí está vivo, verificar con no-cors
         if (err && err.name !== 'AbortError') {
           try {
             const ctrl2 = new AbortController();
-            const tid2 = setTimeout(() => ctrl2.abort(), 3500);
+            const tid2 = setTimeout(() => ctrl2.abort(), 2500);
             const r2 = await fetch(healthUrl, { mode: 'no-cors', cache: 'no-store', signal: ctrl2.signal });
             clearTimeout(tid2);
             if (r2 && r2.type === 'opaque') markOnline();
           } catch (_) {}
         }
+      } finally {
+        isChecking = false;
       }
     };
 
-    mpWakeTimer = setInterval(() => {
-      if (mpServerOnline) return;
-      elapsed += 0.5;
-      const pct = Math.min(92, Math.round((elapsed / 32) * 85) + 8);
-      mpWakeFill.style.width = `${pct}%`;
-      if (elapsed > 45) {
-        mpServerBanner.classList.remove('waking');
-        mpServerBanner.classList.add('offline');
-        mpWakeText.textContent = `EL SERVIDOR SIGUE INICIANDO... (${Math.floor(elapsed)}s)`;
-      } else {
-        mpWakeText.textContent = `LEVANTANDO SERVIDOR ONLINE... (${Math.floor(elapsed)}s / ~30s)`;
-      }
-    }, 500);
-
+    // Si en 550ms no respondió, significa que está dormido -> activar animación y checar cada 1s
+    mpWakeGraceTimer = setTimeout(beginWakeAnimation, 550);
     pingHealth();
-    mpWakeCheckTimer = setInterval(pingHealth, 2500);
+    mpWakeCheckTimer = setInterval(pingHealth, 1000);
   }
 
   mpServerInput.addEventListener('change', () => {

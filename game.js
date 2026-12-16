@@ -499,7 +499,7 @@
     const me = mp.roster.find((p) => p.id === mp.myId);
     if (me) mpReadyBtn.textContent = me.ready ? 'NO LISTO' : 'LISTO';
     mpLobbyMsg.textContent = amHost
-      ? `Comparte el código "${mp.code}" con otros jugadores en tu red local y pulsa INICIAR.`
+      ? `Comparte el código "${mp.code}" con tus amigos y pulsa INICIAR.`
       : 'Elige tu skin, pulsa LISTO y espera a que el anfitrión inicie la partida.';
   }
 
@@ -1614,14 +1614,9 @@
         music: isBoss ? 'boss' : w.music,
       }));
     }
-    updateHUD(dt);
-
+    updateHUD();
     if (mp.active && mp.isHost) {
-      mp.syncTimer -= dt;
-      if (mp.syncTimer <= 0) {
-        mp.syncTimer = 1 / 40;
-        sendWorldState();
-      }
+      sendWorldState();
     }
   }
 
@@ -3579,14 +3574,9 @@
       }
     }
 
-    updateHUD(dt);
-
+    updateHUD();
     if (mp.active && mp.isHost) {
-      mp.syncTimer -= dt;
-      if (mp.syncTimer <= 0) {
-        mp.syncTimer = 1 / 40;
-        sendWorldState();
-      }
+      sendWorldState();
     }
   }
 

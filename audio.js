@@ -1,0 +1,529 @@
+// SNES / 16-bit Chiptune Music Sequencer & Punchy Retro SFX Engine
+// Pure Web Audio API — 4 distinct looping SNES tracks + boss theme + crisp SFX
+
+class SNESAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.musicEnabled = true;
+    this.masterVol = 0.85;
+    this.musicVol = 0.38;
+    this.sfxVol = 0.85;
+    this.noiseBuffer = null;
+    this.masterGain = null;
+    this.musicGain = null;
+    this.sfxGain = null;
+
+    this.currentTrack = null;
+    this.step = 0;
+    this.seqTimer = null;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : this.masterVol;
+      this.masterGain.connect(this.ctx.destination);
+
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = this.musicEnabled ? this.musicVol : 0;
+      this.musicGain.connect(this.masterGain);
+
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = this.sfxVol;
+      this.sfxGain.connect(this.masterGain);
+
+      this._createNoiseBuffer();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  _createNoiseBuffer() {
+    const sr = this.ctx.sampleRate;
+    const len = sr * 1.0;
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noiseBuffer = buf;
+  }
+
+  setMasterVolume(v) {
+    this.masterVol = Math.max(0, Math.min(1, v));
+    if (this.masterGain && !this.muted) {
+      this.masterGain.gain.value = this.masterVol;
+    }
+  }
+
+  setMusicVolume(v) {
+    this.musicVol = Math.max(0, Math.min(1, v));
+    this.musicEnabled = this.musicVol > 0;
+    if (this.musicGain) {
+      this.musicGain.gain.value = this.musicVol * 0.55;
+    }
+  }
+
+  setSfxVolume(v) {
+    this.sfxVol = Math.max(0, Math.min(1, v));
+    if (this.sfxGain) {
+      this.sfxGain.gain.value = this.sfxVol;
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.masterGain) {
+      this.masterGain.gain.value = this.muted ? 0 : this.masterVol;
+    }
+    return this.muted;
+  }
+
+  toggleMusic() {
+    this.musicEnabled = !this.musicEnabled;
+    if (this.musicGain) {
+      this.musicGain.gain.value = this.musicEnabled ? this.musicVol * 0.55 : 0;
+    }
+    return this.musicEnabled;
+  }
+
+  // MIDI note number to Hz
+  _midi(n) {
+    return 440 * Math.pow(2, (n - 69) / 12);
+  }
+
+  // ---- SNES MUSIC SEQUENCER ----
+  // Tracks defined as 32-step 16th-note patterns (0 = rest)
+  getTracks() {
+    return {
+      // World 1: Streaming Room — Heroic upbeat 16-bit SNES action theme (A minor / C major)
+      world1: {
+        bpm: 136,
+        lead: [
+          69,0,72,0, 76,0,72,74, 76,0,79,0, 76,0,72,0,
+          74,0,72,0, 69,0,67,0, 69,0,72,74, 76,0,0,0,
+          81,0,79,0, 76,0,74,72, 74,0,76,0, 72,0,69,0,
+          67,0,69,0, 72,0,74,0, 76,0,74,72, 69,0,0,0,
+        ],
+        bass: [
+          45,45,0,45, 45,0,48,0, 43,43,0,43, 43,0,47,0,
+          41,41,0,41, 41,0,45,0, 40,40,0,40, 40,43,47,0,
+          45,45,0,45, 48,0,52,0, 50,50,0,50, 48,0,45,0,
+          43,43,0,43, 47,0,50,0, 45,45,0,43, 45,0,40,0,
+        ],
+        arp: [
+          57,60,64,60, 57,60,64,60, 55,59,62,59, 55,59,62,59,
+          53,57,60,57, 53,57,60,57, 52,55,59,55, 52,56,59,56,
+          57,60,64,60, 60,64,67,64, 50,53,57,53, 57,60,64,60,
+          55,59,62,59, 55,59,62,59, 57,60,64,60, 57,0,52,0,
+        ],
+      },
+      // World 2: Moldy Kitchen — Funky groovy SNES factory/sewer vibe (D minor)
+      world2: {
+        bpm: 128,
+        lead: [
+          62,0,65,67, 68,0,67,65, 62,0,0,60, 62,0,65,0,
+          69,0,68,67, 65,0,62,0, 60,0,62,0, 65,0,0,0,
+          74,0,72,0, 69,0,67,65, 67,0,69,0, 65,0,62,0,
+          60,0,62,65, 67,0,65,62, 62,0,0,0, 57,0,60,0,
+        ],
+        bass: [
+          38,0,38,41, 0,43,44,0, 38,0,38,36, 38,0,41,0,
+          45,0,45,43, 0,41,38,0, 36,0,38,0, 41,0,43,0,
+          38,0,50,0, 48,0,45,0, 43,0,41,0, 38,0,36,0,
+          34,0,36,0, 38,0,41,0, 38,38,0,36, 38,0,0,0,
+        ],
+        arp: [
+          50,53,57,53, 50,53,57,53, 50,53,57,53, 48,52,55,52,
+          57,60,64,60, 53,57,60,57, 48,52,55,52, 50,53,57,53,
+          50,53,57,62, 50,53,57,62, 55,58,62,58, 53,57,60,57,
+          46,50,53,50, 48,52,55,52, 50,53,57,53, 50,0,45,0,
+        ],
+      },
+      // World 3: Attic Hive — Dark gothic SNES castle/hive theme (E minor)
+      world3: {
+        bpm: 142,
+        lead: [
+          76,0,75,76, 79,0,76,0, 74,0,72,0, 71,0,0,0,
+          72,0,71,72, 76,0,72,0, 71,0,69,0, 67,0,66,0,
+          64,0,67,0, 71,0,76,0, 79,0,78,76, 75,0,71,0,
+          72,0,74,0, 76,0,79,0, 78,0,75,0, 76,0,0,0,
+        ],
+        bass: [
+          40,40,40,40, 43,43,40,40, 38,38,38,38, 35,35,35,35,
+          36,36,36,36, 40,40,36,36, 35,35,33,33, 31,31,30,30,
+          28,28,31,31, 35,35,40,40, 43,43,40,40, 39,39,35,35,
+          36,36,38,38, 40,40,43,43, 42,42,39,39, 40,40,40,0,
+        ],
+        arp: [
+          52,55,59,64, 52,55,59,64, 50,54,57,62, 47,51,54,59,
+          48,52,55,60, 48,52,55,60, 47,50,54,59, 43,47,50,55,
+          52,55,59,64, 52,55,59,64, 51,54,59,63, 51,54,59,63,
+          48,52,55,60, 50,54,57,62, 51,54,59,63, 52,55,59,0,
+        ],
+      },
+      // BOSS BATTLE THEME — Fast, aggressive SNES rock/metal boss rush!
+      boss: {
+        bpm: 162,
+        lead: [
+          64,64,67,64, 70,0,69,67, 64,64,67,64, 71,0,70,69,
+          76,0,75,74, 72,0,71,69, 70,0,67,0, 64,0,0,0,
+          76,76,79,76, 82,0,81,79, 76,76,79,76, 83,0,82,81,
+          84,0,83,81, 79,0,78,76, 75,0,71,0, 76,0,0,0,
+        ],
+        bass: [
+          40,40,40,40, 46,46,45,43, 40,40,40,40, 47,47,46,45,
+          48,48,48,48, 45,45,45,45, 46,46,43,43, 40,40,39,39,
+          40,40,40,40, 46,46,45,43, 40,40,40,40, 47,47,46,45,
+          48,48,47,45, 43,43,42,40, 39,39,35,35, 40,40,40,40,
+        ],
+        arp: [
+          52,55,58,64, 52,55,58,64, 52,55,59,64, 52,55,59,64,
+          60,64,67,72, 57,60,64,69, 58,62,65,70, 52,55,59,64,
+          52,55,58,64, 52,55,58,64, 52,55,59,64, 52,55,59,64,
+          60,64,67,72, 59,63,66,71, 59,63,66,71, 52,55,59,64,
+        ],
+      },
+    };
+  }
+
+  playMusic(trackName) {
+    this.init();
+    if (this.currentTrack === trackName && this.seqTimer) return;
+    this.stopMusic();
+    const tracks = this.getTracks();
+    const tr = tracks[trackName];
+    if (!tr) return;
+
+    this.currentTrack = trackName;
+    this.step = 0;
+    const stepMs = (60 / tr.bpm / 4) * 1000; // 16th note
+
+    const tick = () => {
+      if (!this.ctx || this.currentTrack !== trackName) return;
+      if (this.musicEnabled && !this.muted) {
+        const now = this.ctx.currentTime;
+        const dur = stepMs / 1000;
+        const idx = this.step % tr.lead.length;
+
+        // 1. SNES Lead (Square with subtle warmth filter)
+        const leadNote = tr.lead[idx];
+        if (leadNote > 0) {
+          this._playSynthNote(this._midi(leadNote), now, dur * 1.6, 'square', 0.16, 2600);
+          // Slight SNES echo repeat
+          this._playSynthNote(this._midi(leadNote), now + dur * 1.5, dur * 1.1, 'square', 0.045, 1600);
+        }
+
+        // 2. SNES Synth Bass (Sawtooth + lowpass punch)
+        const bassNote = tr.bass[idx];
+        if (bassNote > 0) {
+          this._playSynthNote(this._midi(bassNote), now, dur * 0.9, 'sawtooth', 0.24, 650);
+        }
+
+        // 3. Arpeggio / Harmony (Triangle)
+        const arpNote = tr.arp[idx];
+        if (arpNote > 0) {
+          this._playSynthNote(this._midi(arpNote), now, dur * 0.75, 'triangle', 0.14, 2200);
+        }
+
+        // 4. Percussion (Kick on 0,8; Snare on 4,12; Hi-hat every even)
+        const beatPos = idx % 16;
+        if (beatPos === 0 || beatPos === 8 || (trackName === 'boss' && beatPos === 10)) {
+          this._playKick(now);
+        }
+        if (beatPos === 4 || beatPos === 12) {
+          this._playSnare(now);
+        } else if (beatPos % 2 === 0) {
+          this._playHat(now);
+        }
+      }
+      this.step++;
+    };
+
+    tick();
+    this.seqTimer = setInterval(tick, stepMs);
+  }
+
+  stopMusic() {
+    if (this.seqTimer) {
+      clearInterval(this.seqTimer);
+      this.seqTimer = null;
+    }
+    this.currentTrack = null;
+  }
+
+  _playSynthNote(freq, startTime, duration, type, vol, cutoff) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, startTime);
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(vol, startTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  _playKick(now) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(135, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+    gain.gain.setValueAtTime(0.38, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
+
+  _playSnare(now) {
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 1100;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    noise.start(now);
+    noise.stop(now + 0.1);
+  }
+
+  _playHat(now) {
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 5500;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    noise.start(now);
+    noise.stop(now + 0.04);
+  }
+
+  // ---- RETRO 16-BIT SFX ----
+  playShoot() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(360 + (Math.random() - 0.5) * 45, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.075);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.085);
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 2200;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.14, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    noise.connect(f); f.connect(ng); ng.connect(this.sfxGain);
+    noise.start(now); noise.stop(now + 0.05);
+  }
+
+  playHit(isCrit = false) {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = isCrit ? 'sawtooth' : 'square';
+    osc.frequency.setValueAtTime(isCrit ? 760 : 340 + Math.random() * 80, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.06);
+    gain.gain.setValueAtTime(isCrit ? 0.18 : 0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
+  playSquish(big = false) {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(big ? 210 : 390, now);
+    osc.frequency.exponentialRampToValueAtTime(big ? 42 : 80, now + (big ? 0.24 : 0.1));
+    gain.gain.setValueAtTime(big ? 0.36 : 0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (big ? 0.26 : 0.11));
+    osc.connect(gain); gain.connect(this.sfxGain);
+    osc.start(now); osc.stop(now + (big ? 0.27 : 0.12));
+  }
+
+  playDash() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(520, now);
+    f.frequency.exponentialRampToValueAtTime(2600, now + 0.13);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.26, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    noise.connect(f); f.connect(g); g.connect(this.sfxGain);
+    noise.start(now); noise.stop(now + 0.16);
+  }
+
+  playPlayerHurt() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(185, now);
+    osc.frequency.exponentialRampToValueAtTime(45, now + 0.25);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain); gain.connect(this.sfxGain);
+    osc.start(now); osc.stop(now + 0.27);
+  }
+
+  playExplosion() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(1200, now);
+    f.frequency.exponentialRampToValueAtTime(110, now + 0.3);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.34, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    noise.connect(f); f.connect(g); g.connect(this.sfxGain);
+    noise.start(now); noise.stop(now + 0.33);
+  }
+
+  playLaser() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.28);
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(gain); gain.connect(this.sfxGain);
+    osc.start(now); osc.stop(now + 0.31);
+  }
+
+  playPhaseBreak() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.playExplosion();
+    const notes = [523.25, 466.16, 392, 311.13, 261.63];
+    notes.forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      const t = now + i * 0.055;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      osc.connect(g); g.connect(this.sfxGain);
+      osc.start(t); osc.stop(t + 0.13);
+    });
+  }
+
+  playBossRoar() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoG = this.ctx.createGain();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(118, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.65);
+    lfo.frequency.value = 30;
+    lfoG.gain.value = 26;
+    lfo.connect(lfoG); lfoG.connect(osc.frequency);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+    osc.connect(gain); gain.connect(this.sfxGain);
+    osc.start(now); lfo.start(now);
+    osc.stop(now + 0.7); lfo.stop(now + 0.7);
+  }
+
+  playUpgrade() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      const t = now + i * 0.055;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(g); g.connect(this.sfxGain);
+      osc.start(t); osc.stop(t + 0.17);
+    });
+  }
+
+  playHeal() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [587.33, 880, 1174.66].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      const t = now + i * 0.045;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(g); g.connect(this.sfxGain);
+      osc.start(t); osc.stop(t + 0.15);
+    });
+  }
+
+  playWaveClear() {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      const t = now + i * 0.075;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(g); g.connect(this.sfxGain);
+      osc.start(t); osc.stop(t + 0.25);
+    });
+  }
+}
+
+window.sound = new SNESAudioEngine();

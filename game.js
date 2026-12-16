@@ -58,8 +58,28 @@
   const startScreen = document.getElementById('start-screen');
   const menuCampaignBtn = document.getElementById('menu-campaign-btn');
   const menuEndlessBtn = document.getElementById('menu-endless-btn');
+  const menuMpBtn = document.getElementById('menu-mp-btn');
   const menuControlsBtn = document.getElementById('menu-controls-btn');
   const startAudioBtn = document.getElementById('start-audio-btn');
+
+  const mpScreen = document.getElementById('mp-screen');
+  const mpConnectView = document.getElementById('mp-connect-view');
+  const mpLobbyView = document.getElementById('mp-lobby-view');
+  const mpNameInput = document.getElementById('mp-name-input');
+  const mpServerInput = document.getElementById('mp-server-input');
+  const mpCodeInput = document.getElementById('mp-code-input');
+  const mpCreateBtn = document.getElementById('mp-create-btn');
+  const mpJoinBtn = document.getElementById('mp-join-btn');
+  const mpBackBtn = document.getElementById('mp-back-btn');
+  const mpStatusMsg = document.getElementById('mp-status-msg');
+  const mpRoomCodeEl = document.getElementById('mp-room-code');
+  const mpRosterEl = document.getElementById('mp-roster');
+  const mpSkinPillsEl = document.getElementById('mp-skin-pills');
+  const mpLobbyMsg = document.getElementById('mp-lobby-msg');
+  const mpLeaveBtn = document.getElementById('mp-leave-btn');
+  const mpReadyBtn = document.getElementById('mp-ready-btn');
+  const mpStartCampBtn = document.getElementById('mp-start-camp-btn');
+  const mpStartEndlessBtn = document.getElementById('mp-start-endless-btn');
 
   const skinScreen = document.getElementById('skin-screen');
   const skinModeTag = document.getElementById('skin-mode-tag');
@@ -259,8 +279,16 @@
 
   function returnToTitleMenu() {
     window.sound.stopMusic();
+    if (mp.ws && mp.active) {
+      try { mp.ws.send(JSON.stringify({ type: 'leave_room' })); } catch (_) {}
+      try { mp.ws.close(); } catch (_) {}
+    }
+    mp.active = false;
+    mp.isHost = false;
+    mp.players = [];
     audioModal.classList.add('hidden');
     controlsModal.classList.add('hidden');
+    mpScreen.classList.add('hidden');
     gameoverScreen.classList.add('hidden');
     upgradeScreen.classList.add('hidden');
     skinScreen.classList.add('hidden');
@@ -272,6 +300,244 @@
     gpMenu.lockTimer = 0.25;
     refreshGamepadFocus();
   }
+
+  // ---- MULTIJUGADOR LOCAL (WEBSOCKET) ----
+  const mp = {
+    active: false,
+    isHost: false,
+    ws: null,
+    myId: null,
+    hostId: null,
+    code: '',
+    roster: [],
+    players: [],
+    remoteInputs: {},
+    upgradePicks: {},
+    pendingChoices: {},
+    syncTimer: 0,
+    inputTimer: 0,
+  };
+
+  function getAllPlayers() {
+    if (mp.active && mp.players.length > 0) return mp.players;
+    return state.player ? [state.player] : [];
+  }
+
+  function setMpStatus(msg, isError = false) {
+    mpStatusMsg.textContent = msg;
+    mpStatusMsg.classList.toggle('error', isError);
+  }
+
+  function openMpModal() {
+    startScreen.classList.add('hidden');
+    mpScreen.classList.remove('hidden');
+    mpConnectView.classList.remove('hidden');
+    mpLobbyView.classList.add('hidden');
+    if (location.protocol.startsWith('http') && location.host) {
+      mpServerInput.value = `ws://${location.host}`;
+    }
+    state.mode = 'mp_lobby';
+    setMpStatus('Ejecuta "node server.js" en la carpeta del juego para abrir el servidor local.');
+  }
+
+  function closeMpModal() {
+    if (mp.ws) {
+      try { mp.ws.send(JSON.stringify({ type: 'leave_room' })); } catch (_) {}
+      try { mp.ws.close(); } catch (_) {}
+      mp.ws = null;
+    }
+    mp.active = false;
+    mp.isHost = false;
+    mpScreen.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+    state.mode = 'menu';
+    refreshGamepadFocus();
+  }
+
+  function renderMpSkinPills() {
+    mpSkinPillsEl.innerHTML = '';
+    SKIN_LIST.forEach((sk) => {
+      const btn = document.createElement('button');
+      btn.className = 'mp-skin-pill' + (state.selectedSkin === sk.id ? ' active' : '');
+      btn.textContent = sk.name;
+      btn.addEventListener('click', () => {
+        state.selectedSkin = sk.id;
+        renderMpSkinPills();
+        if (mp.ws && mp.ws.readyState === 1) {
+          mp.ws.send(JSON.stringify({ type: 'update_lobby_player', skin: sk.id }));
+        }
+      });
+      mpSkinPillsEl.appendChild(btn);
+    });
+  }
+
+  function renderMpRoster() {
+    mpRoomCodeEl.textContent = mp.code || '----';
+    mpRosterEl.innerHTML = '';
+    const amHost = mp.myId === mp.hostId;
+    mp.isHost = amHost;
+
+    mp.roster.forEach((p) => {
+      const slot = document.createElement('div');
+      slot.className = 'mp-player-slot' + (p.ready || p.isHost ? ' ready' : '');
+      const mini = document.createElement('canvas');
+      mini.width = 16; mini.height = 16;
+      const mg = mini.getContext('2d');
+      mg.imageSmoothingEnabled = false;
+      const sk = window.Sprites.skins[p.skin] || window.Sprites.skins.kiuto;
+      mg.drawImage(sk.portrait, 0, 0);
+
+      const info = document.createElement('div');
+      info.className = 'mp-slot-info';
+      const meTag = p.id === mp.myId ? ' (TÚ)' : '';
+      const roleTag = p.isHost ? 'ANFITRIÓN' : (p.ready ? 'LISTO' : 'ESPERANDO');
+      info.innerHTML = `<span>${p.name}${meTag}</span><span class="mp-slot-tag">${roleTag} • ${p.skin.toUpperCase()}</span>`;
+
+      slot.appendChild(mini);
+      slot.appendChild(info);
+      mpRosterEl.appendChild(slot);
+    });
+
+    mpReadyBtn.classList.toggle('hidden', amHost);
+    mpStartCampBtn.classList.toggle('hidden', !amHost);
+    mpStartEndlessBtn.classList.toggle('hidden', !amHost);
+    const me = mp.roster.find((p) => p.id === mp.myId);
+    if (me) mpReadyBtn.textContent = me.ready ? 'NO LISTO' : 'LISTO';
+    mpLobbyMsg.textContent = amHost
+      ? `Comparte el código "${mp.code}" con otros jugadores en tu red local y pulsa INICIAR.`
+      : 'Elige tu skin, pulsa LISTO y espera a que el anfitrión inicie la partida.';
+  }
+
+  function connectAndSend(actionPayload) {
+    const url = mpServerInput.value.trim() || 'ws://localhost:8765';
+    setMpStatus('Conectando al servidor...');
+    if (mp.ws) {
+      try { mp.ws.close(); } catch (_) {}
+    }
+    const ws = new WebSocket(url);
+    mp.ws = ws;
+
+    ws.onopen = () => {
+      ws.send(JSON.stringify(actionPayload));
+    };
+
+    ws.onerror = () => {
+      setMpStatus('No se pudo conectar. Asegúrate de ejecutar "node server.js" primero.', true);
+    };
+
+    ws.onclose = () => {
+      if (mp.active && state.mode !== 'menu' && state.mode !== 'mp_lobby') {
+        showBanner('CONEXIÓN PERDIDA', 'El servidor o anfitrión se desconectó', 2.6);
+      }
+    };
+
+    ws.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+
+      if (msg.type === 'error') {
+        setMpStatus(msg.message || 'Error de sala.', true);
+        return;
+      }
+
+      if (msg.type === 'room_joined' || msg.type === 'lobby_update') {
+        mp.code = msg.code;
+        if (msg.playerId) mp.myId = msg.playerId;
+        mp.hostId = msg.hostId;
+        mp.isHost = mp.myId === mp.hostId;
+        mp.roster = msg.players || [];
+        mpConnectView.classList.add('hidden');
+        mpLobbyView.classList.remove('hidden');
+        renderMpSkinPills();
+        renderMpRoster();
+        return;
+      }
+
+      if (msg.type === 'match_started') {
+        mp.active = true;
+        mp.roster = msg.players || mp.roster;
+        mpScreen.classList.add('hidden');
+        hudEl.classList.remove('hidden');
+        if (mp.isHost) {
+          resetGame(!!msg.endless);
+        } else {
+          // Cliente inicializa su estado visual y espera snapshots del host
+          mp.players = mp.roster.map((r, idx) => createPlayer(r, idx));
+          state.player = mp.players.find((p) => p.id === mp.myId) || mp.players[0];
+          state.upgradeLevels = {};
+          renderBuildBar();
+          state.mode = 'playing';
+          window.sound.playMusic('world1');
+        }
+        return;
+      }
+
+      if (msg.type === 'player_input' && mp.isHost) {
+        mp.remoteInputs[msg.playerId] = msg.input;
+        return;
+      }
+
+      if (msg.type === 'upgrade_pick' && mp.isHost) {
+        mp.upgradePicks[msg.playerId] = msg.upgradeId;
+        checkAllPlayersPickedUpgrades();
+        return;
+      }
+
+      if (msg.type === 'upgrade_open' && !mp.isHost) {
+        const choices = (msg.choices || []).map((id) => UPGRADES.find((u) => u.id === id)).filter(Boolean);
+        openClientUpgradeModal(msg.wasBoss, choices);
+        return;
+      }
+
+      if (msg.type === 'game_event' && !mp.isHost) {
+        handleMpClientEvent(msg);
+        return;
+      }
+
+      if (msg.type === 'world_state' && !mp.isHost) {
+        applyWorldSnapshot(msg);
+      }
+    };
+  }
+
+  mpCreateBtn.addEventListener('click', () => {
+    window.sound.init();
+    connectAndSend({
+      type: 'create_room',
+      name: mpNameInput.value.trim() || 'HOST',
+      skin: state.selectedSkin,
+    });
+  });
+
+  mpJoinBtn.addEventListener('click', () => {
+    window.sound.init();
+    const code = mpCodeInput.value.trim().toUpperCase();
+    if (!code) { setMpStatus('Ingresa el código de 4 letras de la sala.', true); return; }
+    connectAndSend({
+      type: 'join_room',
+      code,
+      name: mpNameInput.value.trim() || 'JUGADOR',
+      skin: state.selectedSkin,
+    });
+  });
+
+  mpReadyBtn.addEventListener('click', () => {
+    const me = mp.roster.find((p) => p.id === mp.myId);
+    if (!me || !mp.ws) return;
+    mp.ws.send(JSON.stringify({ type: 'update_lobby_player', ready: !me.ready }));
+  });
+
+  mpStartCampBtn.addEventListener('click', () => {
+    if (mp.ws && mp.isHost) mp.ws.send(JSON.stringify({ type: 'start_match', endless: false }));
+  });
+
+  mpStartEndlessBtn.addEventListener('click', () => {
+    if (mp.ws && mp.isHost) mp.ws.send(JSON.stringify({ type: 'start_match', endless: true }));
+  });
+
+  mpLeaveBtn.addEventListener('click', closeMpModal);
+  mpBackBtn.addEventListener('click', closeMpModal);
+  menuMpBtn.addEventListener('click', () => { window.sound.init(); openMpModal(); });
 
   function toggleFullscreen() {
     window.sound.init();
@@ -474,7 +740,7 @@
     lockTimer: 0,
   };
 
-  const titleMenuBtns = [menuCampaignBtn, menuEndlessBtn, menuControlsBtn, startAudioBtn];
+  const titleMenuBtns = [menuCampaignBtn, menuEndlessBtn, menuMpBtn, menuControlsBtn, startAudioBtn];
 
   function getAudioMenuEls() {
     const els = [
@@ -1026,14 +1292,21 @@
     return state.endlessLoop * (WORLDS.length * ROOMS_PER_WORLD) + state.worldIdx * ROOMS_PER_WORLD + state.stageInWorld;
   }
 
-  function createPlayer() {
+  function createPlayer(rosterInfo = null, idx = 0) {
+    const spreadX = mp.active ? (idx - (mp.roster.length - 1) / 2) * 28 : 0;
     return {
-      x: W / 2,
+      id: rosterInfo ? rosterInfo.id : 'local',
+      name: rosterInfo ? rosterInfo.name : 'KIUTO',
+      skin: rosterInfo ? rosterInfo.skin : state.selectedSkin,
+      x: W / 2 + spreadX,
       y: H / 2 + 28,
       radius: 7,
       angle: 0,
       hp: 100,
       maxHp: 100,
+      downed: false,
+      reviveProgress: 0,
+      upgradeLevels: {},
       speed: 112,
       damage: 20,
       fireRate: 5.2,
@@ -1081,7 +1354,15 @@
     state.shake = 0;
     state.hitStop = 0;
     state.upgradeLevels = {};
-    state.player = createPlayer();
+
+    if (mp.active) {
+      mp.players = mp.roster.map((r, idx) => createPlayer(r, idx));
+      state.player = mp.players.find((p) => p.id === mp.myId) || mp.players[0];
+    } else {
+      mp.players = [];
+      state.player = createPlayer();
+    }
+
     bossBarContainer.classList.add('hidden');
     renderBuildBar();
     startStage(0, 1);
@@ -1140,8 +1421,12 @@
     if (stageNum === 1) {
       state.decals = [];
       generateClutter(currentWorld().id);
-      state.player.x = W / 2;
-      state.player.y = H - WALL - 42;
+      const pls = getAllPlayers();
+      pls.forEach((pl, idx) => {
+        const offX = pls.length > 1 ? (idx - (pls.length - 1) / 2) * 26 : 0;
+        pl.x = W / 2 + offX;
+        pl.y = H - WALL - 42;
+      });
     }
 
     state.spawnQueue = buildStageQueue(wIdx, stageNum);
@@ -1162,7 +1447,28 @@
       window.sound.playMusic(w.music);
       showBanner(`NIVEL ${totalStageNumber()} • MUNDO ${displayWorld}-${stageNum}`, roomTitle, 2.0);
     }
+    if (mp.active && mp.isHost && mp.ws) {
+      mp.ws.send(JSON.stringify({
+        type: 'game_event',
+        event: 'stage_start',
+        worldIdx: wIdx,
+        stageInWorld: stageNum,
+        endlessLoop: state.endlessLoop,
+        isBoss,
+        title: isBoss ? `JEFE: ${w.bossName}` : `NIVEL ${totalStageNumber()} • MUNDO ${displayWorld}-${stageNum}`,
+        sub: isBoss ? `MUNDO ${displayWorld}-${stageNum} • ¡${w.bossBars + state.endlessLoop} FASES!` : roomTitle,
+        music: isBoss ? 'boss' : w.music,
+      }));
+    }
     updateHUD();
+
+    if (mp.active && mp.isHost) {
+      mp.syncTimer -= dt;
+      if (mp.syncTimer <= 0) {
+        mp.syncTimer = 1 / 25;
+        sendWorldState();
+      }
+    }
   }
 
   function spawnEnemy(type, xOverride, yOverride) {
@@ -1170,9 +1476,11 @@
     const x = xOverride !== undefined ? xOverride : sp.x + rand(-6, 6);
     const y = yOverride !== undefined ? yOverride : sp.y + rand(-6, 6);
     const diff = totalStageNumber();
+    const playerCount = getAllPlayers().length;
+    const mpHpMult = 1 + (playerCount - 1) * 0.55;
     // Smooth 15-level HP scaling; -25% HP for regular enemies in World 3
     const world3Factor = state.worldIdx === 2 ? 0.75 : 1.0;
-    const hpScale = Math.pow(1.15, diff - 1) * world3Factor;
+    const hpScale = Math.pow(1.15, diff - 1) * world3Factor * mpHpMult;
     const spdBonus = (diff - 1) * 1.9;
 
     // Boss Spawns — 25% reduced HP per phase + Stun/Swarm recovery intermissions
@@ -1180,7 +1488,7 @@
       const w = currentWorld();
       const totalBars = w.bossBars + state.endlessLoop;
       const baseBarHp = type === 'boss1' ? 2040 : type === 'boss2' ? 2680 : 3315;
-      const hpPerBar = Math.round(baseBarHp * (1 + state.endlessLoop * 0.5));
+      const hpPerBar = Math.round(baseBarHp * (1 + state.endlessLoop * 0.5) * (1 + (playerCount - 1) * 0.65));
       const targetSecPerBar = type === 'boss1' ? 22 : type === 'boss2' ? 21 : 20;
 
       const boss = {
@@ -1336,8 +1644,8 @@
     return false;
   }
 
-  function shootWeapon() {
-    const p = state.player;
+  function shootWeapon(p = state.player) {
+    if (!p) return;
     const count = p.multishot;
     const spread = 0.12;
     const startA = p.angle - ((count - 1) * spread) / 2;
@@ -1354,31 +1662,38 @@
         damage: p.damage,
         pierceLeft: p.pierce,
         hitIds: new Set(),
+        owner: p,
         life: 1.3,
       });
     }
     p.recoil = 2.5;
     p.muzzleFlash = 0.05;
-    window.sound.playShoot();
-    addShake(1.1);
+    if (p === state.player) {
+      window.sound.playShoot();
+      addShake(1.1);
+    }
     spawnParticles(mx, my, 3, '#ffe066', 35, 95, 1, 2, 0.12);
   }
 
-  function triggerDash() {
-    const p = state.player;
-    if (p.dashTimer > 0 || p.dashActiveTimer > 0) return;
+  function triggerDash(p = state.player, inputDx = null, inputDy = null) {
+    if (!p || p.downed || p.dashTimer > 0 || p.dashActiveTimer > 0) return;
 
     let dx = 0, dy = 0;
-    if (keys['w'] || keys['arrowup']) dy -= 1;
-    if (keys['s'] || keys['arrowdown']) dy += 1;
-    if (keys['a'] || keys['arrowleft']) dx -= 1;
-    if (keys['d'] || keys['arrowright']) dx += 1;
-    if (gpState.moveX !== 0 || gpState.moveY !== 0) {
-      dx = gpState.moveX;
-      dy = gpState.moveY;
-    } else if (touchState.moveX !== 0 || touchState.moveY !== 0) {
-      dx = touchState.moveX;
-      dy = touchState.moveY;
+    if (inputDx !== null && inputDy !== null) {
+      dx = inputDx;
+      dy = inputDy;
+    } else {
+      if (keys['w'] || keys['arrowup']) dy -= 1;
+      if (keys['s'] || keys['arrowdown']) dy += 1;
+      if (keys['a'] || keys['arrowleft']) dx -= 1;
+      if (keys['d'] || keys['arrowright']) dx += 1;
+      if (gpState.moveX !== 0 || gpState.moveY !== 0) {
+        dx = gpState.moveX;
+        dy = gpState.moveY;
+      } else if (touchState.moveX !== 0 || touchState.moveY !== 0) {
+        dx = touchState.moveX;
+        dy = touchState.moveY;
+      }
     }
     if (dx === 0 && dy === 0) {
       dx = Math.cos(p.angle);
@@ -1394,8 +1709,10 @@
     p.dashTimer = p.dashCooldown;
     p.invulnTimer = Math.max(p.invulnTimer, p.dashDuration + 0.14);
 
-    window.sound.playDash();
-    addShake(2.2);
+    if (p === state.player) {
+      window.sound.playDash();
+      addShake(2.2);
+    }
     spawnParticles(p.x, p.y, 10, '#72efdd', 28, 80, 1, 3, 0.25);
 
     if (p.dashNova > 0) {
@@ -1406,7 +1723,7 @@
       for (const e of state.enemies) {
         const d = dist(p.x, p.y, e.x, e.y);
         if (d < nr + e.radius) {
-          damageEnemy(e, nd, false, ((e.x - p.x) / (d || 1)) * 120, ((e.y - p.y) / (d || 1)) * 120);
+          damageEnemy(e, nd, false, ((e.x - p.x) / (d || 1)) * 120, ((e.y - p.y) / (d || 1)) * 120, p);
         }
       }
     }
@@ -1439,13 +1756,13 @@
     });
   }
 
-  function healPlayer(amount, silent = false) {
-    const p = state.player;
-    if (!p || p.hp >= p.maxHp) return;
+  function healPlayer(amount, silent = false, targetPlayer = state.player) {
+    const p = targetPlayer;
+    if (!p || p.downed || p.hp >= p.maxHp) return;
     const actual = Math.min(amount, p.maxHp - p.hp);
     if (actual <= 0) return;
     p.hp += actual;
-    if (!silent) window.sound.playHeal();
+    if (!silent && p === state.player) window.sound.playHeal();
     spawnFloatingText(p.x, p.y - 10, `+${Math.round(actual)} HP`, '#4ade80', actual >= 10);
     spawnParticles(p.x, p.y, 6, '#4ade80', 18, 55, 1, 2, 0.28);
   }
@@ -1476,11 +1793,11 @@
     });
   }
 
-  function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0) {
+  function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, attacker = state.player) {
     if (e.dead) return;
     if (e.isBoss && (e.phaseShiftTimer > 0 || e.stunned)) return;
 
-    const p = state.player;
+    const p = attacker || state.player;
     const isCrit = allowCrit && Math.random() < p.critChance;
     let dmg = Math.round(isCrit ? baseDmg * 2.0 : baseDmg);
 
@@ -1510,7 +1827,7 @@
       if (p.bossHitCounter >= 8) {
         p.bossHitCounter = 0;
         p.leechCooldown = 0.28;
-        healPlayer(p.lifeSteal, true);
+        healPlayer(p.lifeSteal, true, p);
       }
     }
 
@@ -1602,9 +1919,11 @@
       spawnDecal(e.x, e.y, e.radius + 1, e.type === 'egg' ? 'rgba(150, 60, 210, 0.45)' : 'rgba(95, 145, 40, 0.42)');
       spawnParticles(e.x, e.y, 10, e.type === 'egg' ? '#b54cff' : '#a6e637', 20, 85, 1, 3, 0.35);
 
-      // Balanced life-steal on kill
-      if (state.player.lifeSteal > 0) {
-        healPlayer(2 * state.player.lifeSteal, true);
+      // Balanced life-steal on kill (for all players with lifeSteal)
+      for (const pl of getAllPlayers()) {
+        if (!pl.downed && pl.lifeSteal > 0) {
+          healPlayer(2 * pl.lifeSteal, true, pl);
+        }
       }
 
       // Random health pickup drop chance (boosted on tanks & boss-stun swarm adds!)
@@ -1615,25 +1934,48 @@
     }
   }
 
-  function damagePlayer(amt) {
-    const p = state.player;
-    if (p.invulnTimer > 0 || state.mode !== 'playing') return;
+  function damagePlayer(amt, targetPlayer = state.player) {
+    const p = targetPlayer;
+    if (!p || p.downed || p.invulnTimer > 0 || state.mode !== 'playing') return;
     p.hp = Math.max(0, p.hp - amt);
     p.invulnTimer = 0.7;
-    state.combo = 0;
-    state.hitStop = 0.04;
-    addShake(6);
-    window.sound.playPlayerHurt();
+    if (p === state.player) {
+      state.combo = 0;
+      state.hitStop = 0.04;
+      addShake(6);
+      window.sound.playPlayerHurt();
+    }
     spawnParticles(p.x, p.y, 12, '#ff3859', 30, 90, 1, 3, 0.32);
     spawnFloatingText(p.x, p.y - 10, `-${amt}`, '#ff595e', true);
+
     if (p.hp <= 0) {
-      triggerEndScreen(false);
+      if (mp.active && getAllPlayers().length > 1) {
+        p.downed = true;
+        p.reviveProgress = 0;
+        spawnFloatingText(p.x, p.y - 16, '¡CAÍDO!', '#ff3859', true);
+        if (getAllPlayers().every((pl) => pl.downed)) {
+          triggerEndScreen(false);
+        }
+      } else {
+        triggerEndScreen(false);
+      }
     }
   }
 
   function triggerEndScreen(isVictory) {
     state.mode = isVictory ? 'victory' : 'gameover';
     window.sound.stopMusic();
+    if (mp.active && mp.isHost && mp.ws) {
+      mp.ws.send(JSON.stringify({
+        type: 'game_event',
+        event: 'end_screen',
+        isVictory,
+        worldIdx: state.worldIdx,
+        stageInWorld: state.stageInWorld,
+        kills: state.kills,
+        score: state.score,
+      }));
+    }
     const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
     finalWaveEl.textContent = `${displayWorld}-${state.stageInWorld}`;
     finalKillsEl.textContent = state.kills;
@@ -1670,22 +2012,8 @@
     }
   }
 
-  function openUpgradeModal(wasBoss) {
-    state.mode = 'upgrade';
-    window.sound.playWaveClear();
-
-    if (wasBoss) {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 50);
-      upgradeTag.textContent = `¡MUNDO ${state.endlessLoop * 3 + state.worldIdx + 1} COMPLETADO! (+50 VIDA)`;
-      upgradeHeading.textContent = 'RECOMPENSA DE JEFE';
-    } else {
-      const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
-      upgradeTag.textContent = `¡SALA ${displayWorld}-${state.stageInWorld} COMPLETADA!`;
-      upgradeHeading.textContent = 'ELIGE UNA MEJORA';
-    }
-
-    // Filter out maxed upgrades
-    const pool = UPGRADES.filter((u) => (state.upgradeLevels[u.id] || 0) < u.maxLevel);
+  function buildUpgradeChoicesFor(levelsObj) {
+    const pool = UPGRADES.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
     const choices = [];
     for (let i = 0; i < 3 && pool.length > 0; i++) {
       choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
@@ -1697,12 +2025,15 @@
         apply: (p) => { p.maxHp += 20; p.hp = p.maxHp; p.damage = Math.round(p.damage * 1.1); },
       });
     }
-    state.currentUpgradeChoices = choices;
+    return choices;
+  }
 
+  function renderUpgradeCards(choices, levelsObj, onPick) {
+    state.currentUpgradeChoices = choices;
     const xboxKeys = ['X', 'Y', 'B'];
     upgradeCardsEl.innerHTML = '';
     choices.forEach((upg, idx) => {
-      const curLv = state.upgradeLevels[upg.id] || 0;
+      const curLv = levelsObj[upg.id] || 0;
       const nextLv = curLv + 1;
       const lvLabel = curLv === 0 ? 'NUEVA • NV.1' : (nextLv >= upg.maxLevel ? `NV.${curLv} → MÁX` : `NV.${curLv} → NV.${nextLv}`);
       const card = document.createElement('button');
@@ -1714,17 +2045,132 @@
         <div class="upgrade-desc">${upg.desc}</div>
         <div class="upgrade-tag"><span>${upg.tag}</span><span class="upgrade-lvl">${lvLabel}</span></div>
       `;
-      card.addEventListener('click', () => applyUpgrade(upg));
+      card.addEventListener('click', () => onPick(upg));
       upgradeCardsEl.appendChild(card);
     });
-
     upgradeScreen.classList.remove('hidden');
     gpMenu.upgradeIdx = 0;
     gpMenu.lockTimer = 0.28;
     refreshGamepadFocus();
   }
 
+  function openClientUpgradeModal(wasBoss, choices) {
+    state.mode = 'upgrade';
+    window.sound.playWaveClear();
+    const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
+    upgradeTag.textContent = wasBoss
+      ? `¡MUNDO ${displayWorld} COMPLETADO! (+50 VIDA)`
+      : `¡SALA ${displayWorld}-${state.stageInWorld} COMPLETADA!`;
+    upgradeHeading.textContent = 'ELIGE UNA MEJORA';
+    renderUpgradeCards(choices, state.upgradeLevels, (upg) => {
+      upg.apply(state.player);
+      state.upgradeLevels[upg.id] = (state.upgradeLevels[upg.id] || 0) + 1;
+      renderBuildBar();
+      window.sound.playUpgrade();
+      upgradeScreen.classList.add('hidden');
+      if (mp.ws) {
+        mp.ws.send(JSON.stringify({ type: 'upgrade_pick', upgradeId: upg.id }));
+      }
+      showBanner('MEJORA ELEGIDA', 'Esperando a los demás jugadores...', 3.0);
+    });
+  }
+
+  function checkAllPlayersPickedUpgrades() {
+    if (!mp.active || !mp.isHost) return;
+    if (Object.keys(mp.upgradePicks).length < mp.players.length) return;
+
+    for (const pl of mp.players) {
+      const uid = mp.upgradePicks[pl.id];
+      const upg = UPGRADES.find((u) => u.id === uid);
+      if (upg) {
+        upg.apply(pl);
+        pl.upgradeLevels[upg.id] = (pl.upgradeLevels[upg.id] || 0) + 1;
+      } else {
+        pl.maxHp += 20; pl.hp = pl.maxHp; pl.damage = Math.round(pl.damage * 1.1);
+      }
+    }
+    state.upgradeLevels = { ...state.player.upgradeLevels };
+    renderBuildBar();
+    mp.upgradePicks = {};
+
+    let nextW = state.worldIdx;
+    let nextS = state.stageInWorld + 1;
+    if (nextS > ROOMS_PER_WORLD) {
+      nextS = 1;
+      nextW += 1;
+      if (nextW >= WORLDS.length) {
+        nextW = 0;
+        state.endlessLoop += 1;
+      }
+    }
+    startStage(nextW, nextS);
+  }
+
+  function openUpgradeModal(wasBoss) {
+    state.mode = 'upgrade';
+    window.sound.playWaveClear();
+
+    for (const pl of getAllPlayers()) {
+      pl.downed = false;
+      pl.reviveProgress = 0;
+      if (wasBoss) {
+        pl.hp = Math.min(pl.maxHp, pl.hp + 50);
+      } else if (pl.hp <= 0) {
+        pl.hp = Math.round(pl.maxHp * 0.4);
+      }
+    }
+
+    if (wasBoss) {
+      upgradeTag.textContent = `¡MUNDO ${state.endlessLoop * 3 + state.worldIdx + 1} COMPLETADO! (+50 VIDA)`;
+      upgradeHeading.textContent = 'RECOMPENSA DE JEFE';
+    } else {
+      const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
+      upgradeTag.textContent = `¡SALA ${displayWorld}-${state.stageInWorld} COMPLETADA!`;
+      upgradeHeading.textContent = 'ELIGE UNA MEJORA';
+    }
+
+    if (mp.active && mp.isHost) {
+      mp.upgradePicks = {};
+      for (const pl of mp.players) {
+        if (pl.id !== mp.myId && mp.ws) {
+          const rChoices = buildUpgradeChoicesFor(pl.upgradeLevels);
+          mp.ws.send(JSON.stringify({
+            type: 'upgrade_open',
+            targetId: pl.id,
+            wasBoss,
+            choices: rChoices.map((c) => c.id),
+          }));
+        }
+      }
+    }
+
+    const hostChoices = buildUpgradeChoicesFor(state.upgradeLevels);
+    renderUpgradeCards(hostChoices, state.upgradeLevels, (upg) => applyUpgrade(upg));
+  }
+
   function applyUpgrade(upg) {
+    if (mp.active && !mp.isHost) {
+      upg.apply(state.player);
+      state.upgradeLevels[upg.id] = (state.upgradeLevels[upg.id] || 0) + 1;
+      renderBuildBar();
+      window.sound.playUpgrade();
+      upgradeScreen.classList.add('hidden');
+      if (mp.ws) mp.ws.send(JSON.stringify({ type: 'upgrade_pick', upgradeId: upg.id }));
+      showBanner('MEJORA ELEGIDA', 'Esperando a los demás jugadores...', 3.0);
+      return;
+    }
+
+    if (mp.active && mp.isHost) {
+      mp.upgradePicks[mp.myId] = upg.id;
+      window.sound.playUpgrade();
+      upgradeScreen.classList.add('hidden');
+      if (Object.keys(mp.upgradePicks).length < mp.players.length) {
+        showBanner('MEJORA ELEGIDA', 'Esperando a los demás jugadores...', 3.0);
+      }
+      checkAllPlayersPickedUpgrades();
+      return;
+    }
+
     upg.apply(state.player);
     state.upgradeLevels[upg.id] = (state.upgradeLevels[upg.id] || 0) + 1;
     renderBuildBar();
@@ -2152,6 +2598,161 @@
     }
   }
 
+  // ---- MULTIPLAYER SNAPSHOT & CLIENT SYNC ----
+  function getLocalPlayerInput(p) {
+    let angle = p.angle;
+    if (isTouchMobile) {
+      let best = null, bestD = Infinity;
+      for (const e of state.enemies) {
+        if (e.dead || (e.isBoss && e.stunned)) continue;
+        const d = dist(p.x, p.y, e.x, e.y);
+        if (d < bestD) { bestD = d; best = e; }
+      }
+      if (best) {
+        state.mobileTarget = best;
+        angle = Math.atan2(best.y - p.y, best.x - p.x);
+      } else if (touchState.moveX !== 0 || touchState.moveY !== 0) {
+        angle = Math.atan2(touchState.moveY, touchState.moveX);
+      }
+    } else {
+      angle = Math.atan2(mouse.y - p.y, mouse.x - p.x);
+    }
+
+    let mx = 0, my = 0;
+    if (keys['w'] || keys['arrowup']) my -= 1;
+    if (keys['s'] || keys['arrowdown']) my += 1;
+    if (keys['a'] || keys['arrowleft']) mx -= 1;
+    if (keys['d'] || keys['arrowright']) mx += 1;
+    if (gpState.moveX !== 0 || gpState.moveY !== 0) {
+      mx = gpState.moveX;
+      my = gpState.moveY;
+    } else if (touchState.moveX !== 0 || touchState.moveY !== 0) {
+      mx = touchState.moveX;
+      my = touchState.moveY;
+    }
+    const l = Math.hypot(mx, my);
+    if (l > 1) { mx /= l; my /= l; }
+
+    return {
+      mx,
+      my,
+      angle,
+      shoot: !!(mouse.down || gpState.shoot || touchState.shooting),
+      dash: !!(keys['space'] || keys['shift'] || gpState.dash || touchState.dash),
+    };
+  }
+
+  function sendWorldState() {
+    if (!mp.active || !mp.isHost || !mp.ws || mp.ws.readyState !== 1) return;
+    mp.ws.send(JSON.stringify({
+      type: 'world_state',
+      worldIdx: state.worldIdx,
+      stageInWorld: state.stageInWorld,
+      endlessLoop: state.endlessLoop,
+      score: state.score,
+      kills: state.kills,
+      combo: state.combo,
+      spawnQueueLen: state.spawnQueue.length,
+      bossElapsed: state.bossElapsed,
+      players: mp.players.map((pl) => ({
+        id: pl.id, name: pl.name, skin: pl.skin,
+        x: Math.round(pl.x * 10) / 10, y: Math.round(pl.y * 10) / 10,
+        angle: Math.round(pl.angle * 100) / 100,
+        hp: Math.round(pl.hp), maxHp: pl.maxHp,
+        dashTimer: Math.round(pl.dashTimer * 10) / 10, dashCooldown: pl.dashCooldown,
+        downed: pl.downed, reviveProgress: Math.round(pl.reviveProgress * 100) / 100,
+        recoil: pl.recoil, muzzleFlash: pl.muzzleFlash > 0 ? 1 : 0,
+        walkPhase: pl.walkPhase, invulnTimer: pl.invulnTimer,
+        raidAura: pl.raidAura, orbitals: pl.orbitals, orbitalAngle: pl.orbitalAngle,
+        auraBlockCd: pl.auraBlockCd,
+      })),
+      enemies: state.enemies.map((e) => ({
+        type: e.type, isBoss: !!e.isBoss, name: e.name,
+        x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10,
+        radius: e.radius, hp: e.hp, maxHp: e.maxHp,
+        angle: Math.round(e.angle * 100) / 100,
+        animTimer: e.animTimer, hitFlash: e.hitFlash,
+        barsLeft: e.barsLeft, totalBars: e.totalBars,
+        phase: e.phase, stunned: !!e.stunned, stunTimer: e.stunTimer || 0,
+        aiState: e.aiState, spinAngle: e.spinAngle || 0,
+        dirX: e.dirX || 0, dirY: e.dirY || 0,
+        phaseShiftTimer: e.phaseShiftTimer || 0,
+        teleportTarget: e.teleportTarget || null,
+      })),
+      bullets: state.bullets.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y), radius: b.radius })),
+      enemyBullets: state.enemyBullets.map((eb) => ({ x: Math.round(eb.x), y: Math.round(eb.y), radius: eb.radius, color: eb.color })),
+      hazards: state.hazards.map((h) => ({ x: Math.round(h.x), y: Math.round(h.y), radius: h.radius, life: h.life, maxLife: h.maxLife, armDelay: h.armDelay })),
+      mortars: state.mortars.map((m) => ({ x: Math.round(m.x), y: Math.round(m.y), radius: m.radius, timer: m.timer, maxTimer: m.maxTimer, color: m.color })),
+      lasers: state.lasers.map((ls) => ({ x: ls.x, y: ls.y, angle: ls.angle, warnTimer: ls.warnTimer })),
+      pickups: state.pickups.map((pk) => ({ x: Math.round(pk.x), y: Math.round(pk.y), life: pk.life, bobPhase: pk.bobPhase })),
+    }));
+  }
+
+  function applyWorldSnapshot(snap) {
+    state.worldIdx = snap.worldIdx;
+    state.stageInWorld = snap.stageInWorld;
+    state.endlessLoop = snap.endlessLoop;
+    state.score = snap.score;
+    state.kills = snap.kills;
+    state.combo = snap.combo;
+    state.bossElapsed = snap.bossElapsed || 0;
+    state.spawnQueue = new Array(snap.spawnQueueLen || 0);
+
+    if (snap.players) {
+      mp.players = snap.players;
+      state.player = mp.players.find((p) => p.id === mp.myId) || mp.players[0];
+    }
+    state.enemies = snap.enemies || [];
+    state.bullets = snap.bullets || [];
+    state.enemyBullets = snap.enemyBullets || [];
+    state.hazards = snap.hazards || [];
+    state.mortars = snap.mortars || [];
+    state.lasers = snap.lasers || [];
+    state.pickups = snap.pickups || [];
+
+    const boss = state.enemies.find((e) => e.isBoss);
+    if (boss) updateBossHUD(boss);
+    else bossBarContainer.classList.add('hidden');
+    updateHUD();
+  }
+
+  function handleMpClientEvent(msg) {
+    if (msg.event === 'stage_start') {
+      state.worldIdx = msg.worldIdx;
+      state.stageInWorld = msg.stageInWorld;
+      state.endlessLoop = msg.endlessLoop;
+      state.mode = 'playing';
+      if (msg.stageInWorld === 1) {
+        state.decals = [];
+        generateClutter(currentWorld().id);
+      }
+      window.sound.playMusic(msg.music);
+      if (msg.isBoss) {
+        window.sound.playBossRoar();
+        addShake(8);
+      }
+      showBanner(msg.title, msg.sub, msg.isBoss ? 2.8 : 2.0);
+    } else if (msg.event === 'end_screen') {
+      state.worldIdx = msg.worldIdx;
+      state.stageInWorld = msg.stageInWorld;
+      state.kills = msg.kills;
+      state.score = msg.score;
+      triggerEndScreen(!!msg.isVictory);
+    }
+  }
+
+  function nearestLivingPlayer(x, y) {
+    const pls = getAllPlayers();
+    let best = pls[0] || state.player;
+    let bestD = Infinity;
+    for (const pl of pls) {
+      if (pl.downed) continue;
+      const d = dist(x, y, pl.x, pl.y);
+      if (d < bestD) { bestD = d; best = pl; }
+    }
+    return best;
+  }
+
   // ---- UPDATE LOOP ----
   function update(dt) {
     state.time += dt;
@@ -2159,6 +2760,19 @@
     if (state.bannerTimer > 0) {
       state.bannerTimer -= dt;
       if (state.bannerTimer <= 0) waveBanner.classList.add('hidden');
+    }
+
+    // Cliente MP: envía sus controles al Host y no corre simulación local
+    if (mp.active && !mp.isHost) {
+      if (state.mode === 'playing' && state.player) {
+        mp.inputTimer -= dt;
+        if (mp.inputTimer <= 0 && mp.ws && mp.ws.readyState === 1) {
+          mp.inputTimer = 1 / 30;
+          const inp = getLocalPlayerInput(state.player);
+          mp.ws.send(JSON.stringify({ type: 'player_input', input: inp }));
+        }
+      }
+      return;
     }
 
     if (state.mode !== 'playing') return;
@@ -2175,116 +2789,110 @@
     }
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
 
-    // Apuntado: Auto-Aim automático SOLO en teléfono; en PC siempre manual (Mouse / Stick derecho Xbox)
+    // Actualizar a TODOS los jugadores (1 en Singleplayer, 2-4 en Multijugador)
+    const allPlayers = getAllPlayers();
     state.mobileTarget = null;
-    if (isTouchMobile) {
-      let best = null, bestD = Infinity;
-      for (const e of state.enemies) {
-        if (e.dead || (e.isBoss && e.stunned)) continue;
-        const d = dist(p.x, p.y, e.x, e.y);
-        if (d < bestD) { bestD = d; best = e; }
+
+    for (const pl of allPlayers) {
+      if (pl.downed) {
+        // Comprobar si algún compañero vivo está cerca para revivirlo
+        const healer = allPlayers.find((o) => !o.downed && o !== pl && dist(o.x, o.y, pl.x, pl.y) < 22);
+        if (healer) {
+          pl.reviveProgress += dt / 2.2;
+          if (pl.reviveProgress >= 1) {
+            pl.downed = false;
+            pl.reviveProgress = 0;
+            pl.hp = Math.round(pl.maxHp * 0.45);
+            pl.invulnTimer = 1.5;
+            window.sound.playHeal();
+            spawnFloatingText(pl.x, pl.y - 12, '¡REVIVIDO!', '#4ade80', true);
+          }
+        } else {
+          pl.reviveProgress = Math.max(0, pl.reviveProgress - dt * 0.35);
+        }
+        continue;
       }
-      if (best) {
-        state.mobileTarget = best;
-        p.angle = Math.atan2(best.y - p.y, best.x - p.x);
-      } else if (touchState.moveX !== 0 || touchState.moveY !== 0) {
-        p.angle = Math.atan2(touchState.moveY, touchState.moveX);
+
+      const inp = (!mp.active || pl.id === mp.myId)
+        ? getLocalPlayerInput(pl)
+        : (mp.remoteInputs[pl.id] || { mx: 0, my: 0, angle: pl.angle, shoot: false, dash: false });
+
+      pl.angle = inp.angle;
+      if (inp.dash) triggerDash(pl, inp.mx, inp.my);
+      if (pl.dashTimer > 0) pl.dashTimer = Math.max(0, pl.dashTimer - dt);
+      if (pl.invulnTimer > 0) pl.invulnTimer = Math.max(0, pl.invulnTimer - dt);
+      if (pl.leechCooldown > 0) pl.leechCooldown = Math.max(0, pl.leechCooldown - dt);
+      if (pl.recoil > 0) pl.recoil = Math.max(0, pl.recoil - dt * 16);
+      if (pl.muzzleFlash > 0) pl.muzzleFlash = Math.max(0, pl.muzzleFlash - dt);
+
+      if (pl.dashActiveTimer > 0) {
+        pl.dashActiveTimer -= dt;
+        pl.x += pl.dashDirX * pl.speed * 3.0 * dt;
+        pl.y += pl.dashDirY * pl.speed * 3.0 * dt;
+        state.afterimages.push({ x: pl.x, y: pl.y, angle: pl.angle, skin: pl.skin, life: 0.15, maxLife: 0.15 });
+      } else {
+        if (inp.mx !== 0 || inp.my !== 0) {
+          pl.walkPhase += dt * 10;
+        }
+        pl.x += inp.mx * pl.speed * dt;
+        pl.y += inp.my * pl.speed * dt;
       }
-    } else {
-      p.angle = Math.atan2(mouse.y - p.y, mouse.x - p.x);
-    }
+      resolveObstacles(pl);
 
-    if (keys['space'] || keys['shift'] || gpState.dash || touchState.dash) triggerDash();
-    if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
-    if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
-    if (p.leechCooldown > 0) p.leechCooldown = Math.max(0, p.leechCooldown - dt);
-    if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 16);
-    if (p.muzzleFlash > 0) p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
-
-    if (p.dashActiveTimer > 0) {
-      p.dashActiveTimer -= dt;
-      p.x += p.dashDirX * p.speed * 3.0 * dt;
-      p.y += p.dashDirY * p.speed * 3.0 * dt;
-      state.afterimages.push({ x: p.x, y: p.y, angle: p.angle, life: 0.15, maxLife: 0.15 });
-    } else {
-      let mx = 0, my = 0;
-      if (keys['w'] || keys['arrowup']) my -= 1;
-      if (keys['s'] || keys['arrowdown']) my += 1;
-      if (keys['a'] || keys['arrowleft']) mx -= 1;
-      if (keys['d'] || keys['arrowright']) mx += 1;
-      if (gpState.moveX !== 0 || gpState.moveY !== 0) {
-        mx = gpState.moveX;
-        my = gpState.moveY;
-      } else if (touchState.moveX !== 0 || touchState.moveY !== 0) {
-        mx = touchState.moveX;
-        my = touchState.moveY;
+      if (pl.fireTimer > 0) pl.fireTimer -= dt;
+      if (inp.shoot && pl.fireTimer <= 0) {
+        shootWeapon(pl);
+        pl.fireTimer = 1 / pl.fireRate;
       }
-      if (mx !== 0 || my !== 0) {
-        const l = Math.hypot(mx, my);
-        if (l > 1) { mx /= l; my /= l; }
-        p.walkPhase += dt * 10;
-      }
-      p.x += mx * p.speed * dt;
-      p.y += my * p.speed * dt;
-    }
-    resolveObstacles(p);
 
-    if (p.fireTimer > 0) p.fireTimer -= dt;
-    if ((mouse.down || gpState.shoot || touchState.shooting) && p.fireTimer <= 0) {
-      shootWeapon();
-      p.fireTimer = 1 / p.fireRate;
-    }
-
-    // ---- RAID AURA SHIELD (damage nearby roaches + block enemy shots) ----
-    if (p.raidAura > 0) {
-      const auraR = 24 + p.raidAura * 5;
-      p.auraTick -= dt;
-      if (p.auraBlockCd > 0) p.auraBlockCd -= dt;
-
-      if (p.auraTick <= 0) {
-        p.auraTick = Math.max(0.18, 0.4 - p.raidAura * 0.04);
-        const auraDmg = Math.round(7 + p.raidAura * 5);
-        for (const e of state.enemies) {
-          if (e.dead) continue;
-          const d = dist(p.x, p.y, e.x, e.y);
-          if (d < auraR + e.radius) {
-            damageEnemy(e, auraDmg, false, ((e.x - p.x) / (d || 1)) * 42, ((e.y - p.y) / (d || 1)) * 42);
+      // Raid Aura Shield
+      if (pl.raidAura > 0) {
+        const auraR = 24 + pl.raidAura * 5;
+        pl.auraTick -= dt;
+        if (pl.auraBlockCd > 0) pl.auraBlockCd -= dt;
+        if (pl.auraTick <= 0) {
+          pl.auraTick = Math.max(0.18, 0.4 - pl.raidAura * 0.04);
+          const auraDmg = Math.round(7 + pl.raidAura * 5);
+          for (const e of state.enemies) {
+            if (e.dead) continue;
+            const d = dist(pl.x, pl.y, e.x, e.y);
+            if (d < auraR + e.radius) {
+              damageEnemy(e, auraDmg, false, ((e.x - pl.x) / (d || 1)) * 42, ((e.y - pl.y) / (d || 1)) * 42, pl);
+            }
+          }
+        }
+        if (pl.auraBlockCd <= 0) {
+          for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+            const eb = state.enemyBullets[i];
+            if (dist(pl.x, pl.y, eb.x, eb.y) < auraR + eb.radius) {
+              spawnParticles(eb.x, eb.y, 5, '#72efdd', 20, 65, 1, 2, 0.22);
+              state.enemyBullets.splice(i, 1);
+              pl.auraBlockCd = Math.max(0.28, 1.15 - pl.raidAura * 0.18);
+              break;
+            }
           }
         }
       }
 
-      // Periodically vaporize enemy bullets touching the Raid Aura Shield
-      if (p.auraBlockCd <= 0) {
-        for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
-          const eb = state.enemyBullets[i];
-          if (dist(p.x, p.y, eb.x, eb.y) < auraR + eb.radius) {
-            spawnParticles(eb.x, eb.y, 5, '#72efdd', 20, 65, 1, 2, 0.22);
-            state.enemyBullets.splice(i, 1);
-            p.auraBlockCd = Math.max(0.28, 1.15 - p.raidAura * 0.18);
-            break;
-          }
+      // Orbital Canisters
+      if (pl.orbitals > 0) {
+        pl.orbitalAngle += dt * (2.6 + pl.orbitals * 0.25);
+        const orbR = 22 + Math.min(8, pl.raidAura * 2);
+        for (const [e, cd] of pl.orbitalHitCd.entries()) {
+          if (cd - dt <= 0 || e.dead) pl.orbitalHitCd.delete(e);
+          else pl.orbitalHitCd.set(e, cd - dt);
         }
-      }
-    }
-
-    // ---- ORBITAL CANISTERS ----
-    if (p.orbitals > 0) {
-      p.orbitalAngle += dt * (2.6 + p.orbitals * 0.25);
-      const orbR = 22 + Math.min(8, p.raidAura * 2);
-      for (const [e, cd] of p.orbitalHitCd.entries()) {
-        if (cd - dt <= 0 || e.dead) p.orbitalHitCd.delete(e);
-        else p.orbitalHitCd.set(e, cd - dt);
-      }
-      for (let k = 0; k < p.orbitals; k++) {
-        const a = p.orbitalAngle + (Math.PI * 2 * k) / p.orbitals;
-        const ox = p.x + Math.cos(a) * orbR;
-        const oy = p.y + Math.sin(a) * orbR;
-        for (const e of state.enemies) {
-          if (e.dead || p.orbitalHitCd.has(e)) continue;
-          if (dist(ox, oy, e.x, e.y) < e.radius + 5.5) {
-            p.orbitalHitCd.set(e, 0.38);
-            const d = dist(p.x, p.y, e.x, e.y) || 1;
-            damageEnemy(e, Math.round(14 + p.orbitals * 6), false, ((e.x - p.x) / d) * 85, ((e.y - p.y) / d) * 85);
+        for (let k = 0; k < pl.orbitals; k++) {
+          const a = pl.orbitalAngle + (Math.PI * 2 * k) / pl.orbitals;
+          const ox = pl.x + Math.cos(a) * orbR;
+          const oy = pl.y + Math.sin(a) * orbR;
+          for (const e of state.enemies) {
+            if (e.dead || pl.orbitalHitCd.has(e)) continue;
+            if (dist(ox, oy, e.x, e.y) < e.radius + 5.5) {
+              pl.orbitalHitCd.set(e, 0.38);
+              const d = dist(pl.x, pl.y, e.x, e.y) || 1;
+              damageEnemy(e, Math.round(14 + pl.orbitals * 6), false, ((e.x - pl.x) / d) * 85, ((e.y - pl.y) / d) * 85, pl);
+            }
           }
         }
       }
@@ -2315,17 +2923,18 @@
         if (e.dead || b.hitIds.has(e)) continue;
         if (dist(b.x, b.y, e.x, e.y) < e.radius + b.radius) {
           b.hitIds.add(e);
+          const owner = b.owner || state.player;
           const l = Math.hypot(b.vx, b.vy) || 1;
-          damageEnemy(e, b.damage, true, (b.vx / l) * 58, (b.vy / l) * 58);
+          damageEnemy(e, b.damage, true, (b.vx / l) * 58, (b.vy / l) * 58, owner);
 
           // Frost Spray chill effect
-          if (p.frostLevel > 0) {
-            e.chillTimer = 2.0 + p.frostLevel * 0.4;
+          if (owner.frostLevel > 0) {
+            e.chillTimer = 2.0 + owner.frostLevel * 0.4;
           }
 
           // Chain Lightning arc!
-          if (p.chainLightning > 0 && Math.random() < p.chainLightning * 0.22) {
-            const maxJumps = 1 + p.chainLightning;
+          if (owner.chainLightning > 0 && Math.random() < owner.chainLightning * 0.22) {
+            const maxJumps = 1 + owner.chainLightning;
             let cur = e;
             const zapped = new Set([e]);
             for (let j = 0; j < maxJumps; j++) {
@@ -2338,18 +2947,18 @@
               if (!best) break;
               zapped.add(best);
               state.lightningArcs.push({ x1: cur.x, y1: cur.y, x2: best.x, y2: best.y, life: 0.14 });
-              damageEnemy(best, Math.round(b.damage * 0.65), false);
+              damageEnemy(best, Math.round(b.damage * 0.65), false, 0, 0, owner);
               cur = best;
             }
           }
 
-          if (p.explosiveChance > 0 && Math.random() < p.explosiveChance) {
+          if (owner.explosiveChance > 0 && Math.random() < owner.explosiveChance) {
             spawnShockwave(b.x, b.y, 30, '#ff9f43');
             window.sound.playExplosion();
             addShake(2.5);
             for (const o of state.enemies) {
               if (o !== e && !o.dead && dist(b.x, b.y, o.x, o.y) < 30 + o.radius) {
-                damageEnemy(o, Math.round(b.damage * 0.65), false);
+                damageEnemy(o, Math.round(b.damage * 0.65), false, 0, 0, owner);
               }
             }
           }
@@ -2381,9 +2990,12 @@
         state.enemyBullets.splice(i, 1);
         continue;
       }
-      if (dist(eb.x, eb.y, p.x, p.y) < p.radius + eb.radius - 1) {
-        damagePlayer(eb.damage);
-        state.enemyBullets.splice(i, 1);
+      for (const pl of allPlayers) {
+        if (!pl.downed && dist(eb.x, eb.y, pl.x, pl.y) < pl.radius + eb.radius - 1) {
+          damagePlayer(eb.damage, pl);
+          state.enemyBullets.splice(i, 1);
+          break;
+        }
       }
     }
 
@@ -2396,8 +3008,10 @@
         addShake(4);
         spawnShockwave(m.x, m.y, m.radius + 10, m.color);
         spawnParticles(m.x, m.y, 12, m.color, 20, 80, 1, 3, 0.3);
-        if (dist(p.x, p.y, m.x, m.y) < m.radius + p.radius) {
-          damagePlayer(18);
+        for (const pl of allPlayers) {
+          if (!pl.downed && dist(pl.x, pl.y, m.x, m.y) < m.radius + pl.radius) {
+            damagePlayer(18, pl);
+          }
         }
         for (let s = 0; s < m.burstShots; s++) {
           const a = (Math.PI * 2 * s) / m.burstShots;
@@ -2422,9 +3036,15 @@
       }
       h.life -= dt;
       h.tick -= dt;
-      if (dist(p.x, p.y, h.x, h.y) < h.radius + p.radius - 2 && h.tick <= 0) {
-        damagePlayer(10);
-        h.tick = 0.55;
+      if (h.tick <= 0) {
+        let hitAny = false;
+        for (const pl of allPlayers) {
+          if (!pl.downed && dist(pl.x, pl.y, h.x, h.y) < h.radius + pl.radius - 2) {
+            damagePlayer(10, pl);
+            hitAny = true;
+          }
+        }
+        if (hitAny) h.tick = 0.55;
       }
       if (h.life <= 0) state.hazards.splice(i, 1);
     }
@@ -2444,11 +3064,14 @@
         if (ls.rotSpeed) ls.angle += ls.rotSpeed * dt;
         const ux = Math.cos(ls.angle);
         const uy = Math.sin(ls.angle);
-        const px = p.x - ls.x;
-        const py = p.y - ls.y;
-        const perpDist = Math.abs(px * uy - py * ux);
-        if (perpDist < p.radius + 5) {
-          damagePlayer(20);
+        for (const pl of allPlayers) {
+          if (pl.downed) continue;
+          const px = pl.x - ls.x;
+          const py = pl.y - ls.y;
+          const perpDist = Math.abs(px * uy - py * ux);
+          if (perpDist < pl.radius + 5) {
+            damagePlayer(20, pl);
+          }
         }
         if (ls.fireTimer <= 0) state.lasers.splice(i, 1);
       }
@@ -2462,8 +3085,9 @@
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.chillTimer > 0) e.chillTimer -= dt;
 
-      const dx = p.x - e.x;
-      const dy = p.y - e.y;
+      const targetPl = nearestLivingPlayer(e.x, e.y);
+      const dx = targetPl.x - e.x;
+      const dy = targetPl.y - e.y;
       const d = Math.hypot(dx, dy) || 1;
       const dirX = dx / d;
       const dirY = dy / d;
@@ -2529,8 +3153,12 @@
         resolveObstacles(e);
       }
 
-      if (e.type !== 'egg' && !(e.isBoss && e.stunned) && dist(e.x, e.y, p.x, p.y) < e.radius + p.radius - 1) {
-        damagePlayer(e.damage);
+      if (e.type !== 'egg' && !(e.isBoss && e.stunned)) {
+        for (const pl of allPlayers) {
+          if (!pl.downed && dist(e.x, e.y, pl.x, pl.y) < e.radius + pl.radius - 1) {
+            damagePlayer(e.damage, pl);
+          }
+        }
       }
     }
 
@@ -2540,22 +3168,21 @@
       bossBarContainer.classList.add('hidden');
     }
 
-    // Health Pickups (gentle magnet when close)
+    // Health Pickups (gentle magnet when close to any living player)
     for (let i = state.pickups.length - 1; i >= 0; i--) {
       const pk = state.pickups[i];
       pk.life -= dt;
       pk.bobPhase += dt * 6;
-      const dToP = dist(pk.x, pk.y, p.x, p.y);
+      const nearPl = nearestLivingPlayer(pk.x, pk.y);
+      const dToP = dist(pk.x, pk.y, nearPl.x, nearPl.y);
       if (dToP < 38) {
-        pk.x += ((p.x - pk.x) / (dToP || 1)) * 95 * dt;
-        pk.y += ((p.y - pk.y) / (dToP || 1)) * 95 * dt;
+        pk.x += ((nearPl.x - pk.x) / (dToP || 1)) * 95 * dt;
+        pk.y += ((nearPl.y - pk.y) / (dToP || 1)) * 95 * dt;
       }
-      if (dToP < p.radius + 7) {
-        if (p.hp < p.maxHp) {
-          healPlayer(pk.heal, false);
-          state.pickups.splice(i, 1);
-          continue;
-        }
+      if (dToP < nearPl.radius + 7 && !nearPl.downed && nearPl.hp < nearPl.maxHp) {
+        healPlayer(pk.heal, false, nearPl);
+        state.pickups.splice(i, 1);
+        continue;
       }
       if (pk.life <= 0) state.pickups.splice(i, 1);
     }
@@ -2601,6 +3228,14 @@
     }
 
     updateHUD();
+
+    if (mp.active && mp.isHost) {
+      mp.syncTimer -= dt;
+      if (mp.syncTimer <= 0) {
+        mp.syncTimer = 1 / 25;
+        sendWorldState();
+      }
+    }
   }
 
   function updateBossHUD(boss) {
@@ -2952,7 +3587,7 @@
 
   function render() {
     ctx.clearRect(0, 0, W, H);
-    if (state.mode === 'menu' || state.mode === 'skin') {
+    if (state.mode === 'menu' || state.mode === 'skin' || state.mode === 'mp_lobby') {
       drawTitleCover();
       return;
     }
@@ -3057,10 +3692,10 @@
       ctx.fillRect(hx - 2, hy - 2, 1, 1);
     }
 
-    // Dash Afterimages (usa la skin seleccionada)
-    const activeSkinFrames = (window.Sprites.skins[state.selectedSkin] || window.Sprites.skins.kiuto).frames;
+    // Dash Afterimages (usa la skin de cada jugador)
     for (const ai of state.afterimages) {
-      drawRotatedSprite(activeSkinFrames[0], ai.x, ai.y, ai.angle, 1, (ai.life / ai.maxLife) * 0.45);
+      const aiFrames = (window.Sprites.skins[ai.skin || state.selectedSkin] || window.Sprites.skins.kiuto).frames;
+      drawRotatedSprite(aiFrames[0], ai.x, ai.y, ai.angle, 1, (ai.life / ai.maxLife) * 0.45);
     }
 
     // Enemies & Bosses
@@ -3155,12 +3790,12 @@
       }
     }
 
-    // Player + Raid Aura Shield + Orbital Canisters
-    if (state.player) {
-      const p = state.player;
+    // Players + Raid Aura Shield + Orbital Canisters (1 en Singleplayer, 2-4 en Multijugador)
+    for (const p of getAllPlayers()) {
+      const pFrames = (window.Sprites.skins[p.skin || state.selectedSkin] || window.Sprites.skins.kiuto).frames;
 
       // Raid Aura Shield Ring
-      if (p.raidAura > 0) {
+      if (!p.downed && p.raidAura > 0) {
         const auraR = 24 + p.raidAura * 5;
         ctx.save();
         ctx.translate(Math.round(p.x), Math.round(p.y));
@@ -3179,7 +3814,7 @@
       }
 
       // Orbital Raid Canisters
-      if (p.orbitals > 0) {
+      if (!p.downed && p.orbitals > 0) {
         const orbR = 22 + Math.min(8, p.raidAura * 2);
         for (let k = 0; k < p.orbitals; k++) {
           const a = p.orbitalAngle + (Math.PI * 2 * k) / p.orbitals;
@@ -3191,13 +3826,31 @@
 
       ctx.fillStyle = 'rgba(0,0,0,0.38)';
       ctx.fillRect(Math.round(p.x - 6), Math.round(p.y + 4), 12, 4);
-      const alpha = p.invulnTimer > 0 && p.dashActiveTimer <= 0 && Math.floor(state.time * 24) % 2 === 0 ? 0.4 : 1;
-      const frame = activeSkinFrames[Math.floor(p.walkPhase) % 2];
+      const alpha = p.downed ? 0.45 : (p.invulnTimer > 0 && p.dashActiveTimer <= 0 && Math.floor(state.time * 24) % 2 === 0 ? 0.4 : 1);
+      const frame = pFrames[Math.floor(p.walkPhase) % 2];
       drawRotatedSprite(frame, p.x - Math.cos(p.angle) * p.recoil, p.y - Math.sin(p.angle) * p.recoil, p.angle, 1.15, alpha);
 
-      if (p.muzzleFlash > 0) {
+      if (!p.downed && p.muzzleFlash > 0) {
         ctx.fillStyle = '#fff59d';
         ctx.fillRect(Math.round(p.x + Math.cos(p.angle) * 11 - 2), Math.round(p.y + Math.sin(p.angle) * 11 - 2), 5, 5);
+      }
+
+      // Nombre en Multijugador o indicador de Caído / Revivir
+      if (mp.active) {
+        ctx.font = 'bold 6px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#090a14';
+        ctx.fillText(p.name, Math.round(p.x + 1), Math.round(p.y - 11));
+        ctx.fillStyle = p.downed ? '#ff3859' : (p.id === mp.myId ? '#ffd147' : '#8ce8ff');
+        ctx.fillText(p.downed ? '¡CAÍDO!' : p.name, Math.round(p.x), Math.round(p.y - 12));
+
+        if (p.downed) {
+          ctx.strokeStyle = '#4ade80';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(Math.round(p.x), Math.round(p.y), 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p.reviveProgress || 0));
+          ctx.stroke();
+        }
       }
 
       // Mini barras nítidas de VIDA y DASH pegadas debajo del jugador

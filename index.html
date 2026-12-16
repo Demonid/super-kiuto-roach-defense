@@ -132,6 +132,7 @@
         <div class="snes-box title-menu">
           <button id="menu-campaign-btn" class="snes-btn menu-item primary-btn">▶ MODO CAMPAÑA (15 NIVELES)</button>
           <button id="menu-endless-btn" class="snes-btn menu-item secondary-btn">▶ MODO INFINITO</button>
+          <button id="menu-mp-btn" class="snes-btn menu-item secondary-btn">▶ MULTIJUGADOR (LOCAL)</button>
           <button id="menu-controls-btn" class="snes-btn menu-item secondary-btn">▶ CONTROLES</button>
           <button id="start-audio-btn" class="snes-btn menu-item secondary-btn">▶ OPCIONES DE AUDIO</button>
           <button id="title-fullscreen-btn" class="snes-btn menu-item secondary-btn mobile-only">▶ PANTALLA COMPLETA</button>
@@ -152,6 +153,55 @@
         <div class="modal-actions">
           <button id="skin-back-btn" class="snes-btn secondary-btn">VOLVER</button>
           <button id="skin-play-btn" class="snes-btn primary-btn">¡JUGAR!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Multijugador Local (WebSocket) -->
+    <div id="mp-screen" class="overlay hidden">
+      <div class="snes-box panel mp-panel">
+        <div class="snes-tag">COOPERATIVO 2–4 JUGADORES • WEBSOCKET LOCAL</div>
+        <h2>SALA MULTIJUGADOR</h2>
+
+        <div id="mp-connect-view">
+          <div class="mp-form-row">
+            <label for="mp-name-input">TU NOMBRE</label>
+            <input id="mp-name-input" class="mp-input" type="text" maxlength="12" value="KIUTO" />
+          </div>
+          <div class="mp-form-row">
+            <label for="mp-server-input">SERVIDOR LOCAL</label>
+            <input id="mp-server-input" class="mp-input" type="text" value="ws://localhost:8765" />
+          </div>
+          <div class="mp-actions-split">
+            <button id="mp-create-btn" class="snes-btn primary-btn">CREAR SALA</button>
+            <div class="mp-join-box">
+              <input id="mp-code-input" class="mp-input code-input" type="text" maxlength="4" placeholder="CÓDIGO" />
+              <button id="mp-join-btn" class="snes-btn secondary-btn">UNIRSE</button>
+            </div>
+          </div>
+          <p id="mp-status-msg" class="mp-status">Ejecuta "node server.js" en la carpeta del juego para abrir el servidor local.</p>
+          <div class="modal-actions">
+            <button id="mp-back-btn" class="snes-btn secondary-btn">VOLVER</button>
+          </div>
+        </div>
+
+        <div id="mp-lobby-view" class="hidden">
+          <div class="mp-code-banner">
+            <span>CÓDIGO DE SALA:</span>
+            <strong id="mp-room-code">----</strong>
+          </div>
+          <div id="mp-roster" class="mp-roster"></div>
+          <div class="mp-skin-strip">
+            <span class="mp-strip-label">TU SKIN:</span>
+            <div id="mp-skin-pills" class="mp-skin-pills"></div>
+          </div>
+          <p id="mp-lobby-msg" class="mp-status">Esperando jugadores...</p>
+          <div class="modal-actions">
+            <button id="mp-leave-btn" class="snes-btn danger-btn">SALIR</button>
+            <button id="mp-ready-btn" class="snes-btn secondary-btn hidden">LISTO</button>
+            <button id="mp-start-camp-btn" class="snes-btn primary-btn hidden">INICIAR CAMPAÑA</button>
+            <button id="mp-start-endless-btn" class="snes-btn secondary-btn hidden">INICIAR INFINITO</button>
+          </div>
         </div>
       </div>
     </div>

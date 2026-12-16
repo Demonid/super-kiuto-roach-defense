@@ -334,6 +334,10 @@
     pendingChoices: {},
     syncTimer: 0,
     inputTimer: 0,
+    predBullets: [],
+    pendingDash: false,
+    lastSentShoot: false,
+    lastMoving: false,
   };
 
   function getAllPlayers() {
@@ -1618,7 +1622,7 @@
     if (mp.active && mp.isHost) {
       mp.syncTimer -= dt;
       if (mp.syncTimer <= 0) {
-        mp.syncTimer = 1 / 30;
+        mp.syncTimer = 1 / 20;
         sendWorldState();
       }
     }
@@ -2821,7 +2825,7 @@
 
   function sendWorldState() {
     if (!mp.active || !mp.isHost || !mp.ws || mp.ws.readyState !== 1) return;
-    if (mp.ws.bufferedAmount > 8192) return;
+    if (mp.ws.bufferedAmount > 32768) return;
 
     const r1 = (n) => Math.round(n * 10) / 10;
     const r2 = (n) => Math.round(n * 100) / 100;
@@ -2843,7 +2847,10 @@
         vx: Math.round(pl.vx || 0), vy: Math.round(pl.vy || 0),
         a: r2(pl.angle),
         hp: Math.round(pl.hp), mhp: pl.maxHp,
-        dt: r1(pl.dashTimer), dc: pl.dashCooldown,
+        dt: r1(pl.dashTimer), dc: pl.dashCooldown, dd: r2(pl.dashDuration || 0.16),
+        spd: Math.round(pl.speed || 105), fr: r2(pl.fireRate || 6.5),
+        ms: pl.multiShot || 1, sp: r2(pl.spread || 0.12),
+        bs: Math.round(pl.bulletSpeed || 320), br: r1(pl.bulletRadius || 2.8),
         dn: pl.downed ? 1 : 0, rp: r2(pl.reviveProgress),
         rc: r1(pl.recoil), mf: pl.muzzleFlash > 0 ? 1 : 0,
         wp: r1(pl.walkPhase), iv: r1(pl.invulnTimer),
@@ -2851,22 +2858,23 @@
         ab: r1(pl.auraBlockCd),
       })),
       en: state.enemies.map((e) => {
-        const obj = {
-          id: e.id, t: e.type, x: r1(e.x), y: r1(e.y),
-          vx: Math.round(e.vx || 0), vy: Math.round(e.vy || 0),
-          r: e.radius, hp: e.hp, mhp: e.maxHp,
-          a: r2(e.angle), at: r1(e.animTimer), hf: e.hitFlash > 0 ? 1 : 0,
-        };
+        const arr = [
+          e.id, e.type, r1(e.x), r1(e.y),
+          Math.round(e.vx || 0), Math.round(e.vy || 0),
+          e.radius, Math.round(e.hp), e.maxHp,
+          r2(e.angle), r1(e.animTimer), e.hitFlash > 0 ? 1 : 0,
+        ];
         if (e.isBoss) {
-          obj.b = 1; obj.nm = e.name;
-          obj.bl = e.barsLeft; obj.tb = e.totalBars;
-          obj.ph = e.phase; obj.st = e.stunned ? 1 : 0; obj.stm = r1(e.stunTimer || 0);
-          obj.ai = e.aiState; obj.sa = r2(e.spinAngle || 0);
-          obj.dx = r2(e.dirX || 0); obj.dy = r2(e.dirY || 0);
-          obj.ps = r1(e.phaseShiftTimer || 0);
-          if (e.teleportTarget) obj.tt = [Math.round(e.teleportTarget.x), Math.round(e.teleportTarget.y)];
+          arr.push(
+            1, e.name, e.barsLeft, e.totalBars,
+            e.phase, e.stunned ? 1 : 0, r1(e.stunTimer || 0),
+            e.aiState, r2(e.spinAngle || 0),
+            r2(e.dirX || 0), r2(e.dirY || 0),
+            r1(e.phaseShiftTimer || 0),
+            e.teleportTarget ? [Math.round(e.teleportTarget.x), Math.round(e.teleportTarget.y)] : null
+          );
         }
-        return obj;
+        return arr;
       }),
       bu: state.bullets.map((b) => [r1(b.x), r1(b.y), Math.round(b.vx), Math.round(b.vy), b.radius]),
       eb: state.enemyBullets.map((eb) => [r1(eb.x), r1(eb.y), Math.round(eb.vx), Math.round(eb.vy), eb.radius, eb.color]),
@@ -2895,6 +2903,10 @@
           id: sp.id, name: sp.name, skin: sp.skin,
           x: sp.x, y: sp.y, vx: sp.vx, vy: sp.vy, angle: sp.a,
           hp: sp.hp, maxHp: sp.mhp, dashTimer: sp.dt, dashCooldown: sp.dc,
+          dashDuration: sp.dd || 0.16,
+          speed: sp.spd || 105, fireRate: sp.fr || 6.5,
+          multiShot: sp.ms || 1, spread: sp.sp || 0.12,
+          bulletSpeed: sp.bs || 320, bulletRadius: sp.br || 2.8,
           downed: !!sp.dn, reviveProgress: sp.rp, recoil: sp.rc, muzzleFlash: sp.mf,
           walkPhase: sp.wp, invulnTimer: sp.iv, raidAura: sp.ra, orbitals: sp.ob,
           orbitalAngle: sp.oa, auraBlockCd: sp.ab,
@@ -2921,6 +2933,7 @@
             const savedWalk = old.walkPhase;
             const savedRecoil = old.recoil;
             const savedFlash = old.muzzleFlash;
+            const savedFireT = old.fireTimer || 0;
             const savedDashAct = old.dashActiveTimer || 0;
             const savedDashDirX = old.dashDirX || 0;
             const savedDashDirY = old.dashDirY || 0;
@@ -2928,6 +2941,7 @@
             Object.assign(old, mapped);
             old.angle = curAngle;
             old.walkPhase = savedWalk;
+            old.fireTimer = savedFireT;
             if (savedRecoil > old.recoil) old.recoil = savedRecoil;
             if (savedFlash > 0) old.muzzleFlash = savedFlash;
             if (savedDashAct > 0) {
@@ -2936,11 +2950,14 @@
               old.dashDirY = savedDashDirY;
               old.dashTimer = Math.max(old.dashTimer, savedDashT);
             }
-            if (drift > 55) {
+            if (drift > 110) {
               old.x = sp.x; old.y = sp.y;
-            } else if (drift > 14) {
-              old.x = curX + (sp.x - curX) * 0.35;
-              old.y = curY + (sp.y - curY) * 0.35;
+            } else if (drift > 55) {
+              old.x = curX + (sp.x - curX) * 0.18;
+              old.y = curY + (sp.y - curY) * 0.18;
+            } else if (!mp.lastMoving && !(old.dashActiveTimer > 0) && drift > 3) {
+              old.x = curX + (sp.x - curX) * 0.2;
+              old.y = curY + (sp.y - curY) * 0.2;
             } else {
               old.x = curX; old.y = curY;
             }
@@ -2948,7 +2965,8 @@
             Object.assign(old, mapped);
             old.targetX = sp.x;
             old.targetY = sp.y;
-            if (Math.hypot(sp.x - curX, sp.y - curY) > 48) {
+            old.extrapTime = 0;
+            if (Math.hypot(sp.x - curX, sp.y - curY) > 65) {
               old.x = sp.x; old.y = sp.y;
             } else {
               old.x = curX; old.y = curY;
@@ -2958,6 +2976,7 @@
         }
         mapped.targetX = sp.x;
         mapped.targetY = sp.y;
+        mapped.extrapTime = 0;
         return mapped;
       });
       state.player = mp.players.find((p) => p.id === mp.myId) || mp.players[0];
@@ -2966,7 +2985,19 @@
     const oldEnemies = new Map(state.enemies.map((e) => [e.id, e]));
     const nextIds = new Set();
     state.enemies = (snap.en || []).map((se) => {
-      const mapped = {
+      const isArr = Array.isArray(se);
+      const mapped = isArr ? {
+        id: se[0], type: se[1], x: se[2], y: se[3],
+        vx: se[4], vy: se[5], radius: se[6], hp: se[7], maxHp: se[8],
+        angle: se[9], animTimer: se[10], hitFlash: se[11] ? 0.06 : 0,
+        isBoss: !!se[12], name: se[13],
+        barsLeft: se[14], totalBars: se[15], phase: se[16],
+        stunned: !!se[17], stunTimer: se[18] || 0,
+        aiState: se[19], spinAngle: se[20] || 0,
+        dirX: se[21] || 0, dirY: se[22] || 0,
+        phaseShiftTimer: se[23] || 0,
+        teleportTarget: se[24] ? { x: se[24][0], y: se[24][1] } : null,
+      } : {
         id: se.id, type: se.t, isBoss: !!se.b, name: se.nm,
         x: se.x, y: se.y, vx: se.vx, vy: se.vy,
         radius: se.r, hp: se.hp, maxHp: se.mhp,
@@ -2988,6 +3019,7 @@
         Object.assign(old, mapped);
         old.targetX = mapped.x;
         old.targetY = mapped.y;
+        old.extrapTime = 0;
 
         if (mapped.isBoss && mapped.phase > prevPhase) {
           window.sound.playPhaseBreak();
@@ -3000,7 +3032,7 @@
           spawnFloatingText(curX, curY - mapped.radius, `${Math.round(prevHp - mapped.hp)}`, '#ffffff', false);
         }
 
-        if (Math.hypot(mapped.x - curX, mapped.y - curY) > 55) {
+        if (Math.hypot(mapped.x - curX, mapped.y - curY) > 75) {
           old.x = mapped.x; old.y = mapped.y;
         } else {
           old.x = curX; old.y = curY;
@@ -3009,6 +3041,7 @@
       }
       mapped.targetX = mapped.x;
       mapped.targetY = mapped.y;
+      mapped.extrapTime = 0;
       return mapped;
     });
 
@@ -3045,6 +3078,8 @@
 
   function handleMpClientEvent(msg) {
     if (msg.event === 'stage_start') {
+      mp.predBullets = [];
+      mp.pendingDash = false;
       hideMpWait();
       upgradeScreen.classList.add('hidden');
       state.worldIdx = msg.worldIdx;
@@ -3066,6 +3101,8 @@
         showMpWait('ESPERANDO AL EQUIPO', `${msg.pickedCount} / ${msg.totalCount} jugadores han elegido mejora...`);
       }
     } else if (msg.event === 'end_screen') {
+      mp.predBullets = [];
+      mp.pendingDash = false;
       hideMpWait();
       state.worldIdx = msg.worldIdx;
       state.stageInWorld = msg.stageInWorld;
@@ -3103,11 +3140,26 @@
         const me = state.player;
         const inp = getLocalPlayerInput(me);
         me.angle = inp.angle;
+        mp.lastMoving = (inp.mx !== 0 || inp.my !== 0);
+        if (inp.dash) mp.pendingDash = true;
 
         mp.inputTimer -= dt;
-        if (mp.inputTimer <= 0 && mp.ws && mp.ws.readyState === 1 && mp.ws.bufferedAmount < 4096) {
+        const urgentInput = mp.pendingDash || (inp.shoot !== mp.lastSentShoot);
+        if ((mp.inputTimer <= 0 || urgentInput) && mp.ws && mp.ws.readyState === 1 && mp.ws.bufferedAmount < 4096) {
           mp.inputTimer = 1 / 30;
-          mp.ws.send(JSON.stringify({ type: 'player_input', input: inp }));
+          mp.lastSentShoot = inp.shoot;
+          const sendDash = mp.pendingDash;
+          mp.pendingDash = false;
+          mp.ws.send(JSON.stringify({
+            type: 'player_input',
+            input: {
+              mx: Math.round(inp.mx * 100) / 100,
+              my: Math.round(inp.my * 100) / 100,
+              angle: Math.round(inp.angle * 100) / 100,
+              shoot: inp.shoot,
+              dash: sendDash,
+            },
+          }));
         }
 
         // Predicción local inmediata (0ms latencia en movimiento, dash y disparo)
@@ -3144,15 +3196,35 @@
             me.recoil = 2.5;
             me.muzzleFlash = 0.05;
             window.sound.playShoot();
-            me.fireTimer = 1 / me.fireRate;
+            me.fireTimer = 1 / (me.fireRate || 6.5);
+            const count = me.multiShot || 1;
+            const spr = me.spread || 0.12;
+            const bSpd = me.bulletSpeed || 320;
+            const bRad = me.bulletRadius || 2.8;
+            for (let i = 0; i < count; i++) {
+              const offset = count === 1 ? 0 : (i - (count - 1) / 2) * spr;
+              const a = me.angle + offset;
+              mp.predBullets.push({
+                x: me.x + Math.cos(a) * 10,
+                y: me.y + Math.sin(a) * 10,
+                vx: Math.cos(a) * bSpd,
+                vy: Math.sin(a) * bSpd,
+                radius: bRad,
+                life: 0.14,
+              });
+            }
           }
         }
 
-        const lerpAlpha = Math.min(1, dt * 20);
+        const lerpAlpha = Math.min(1, dt * 16);
         for (const pl of mp.players) {
           if (pl.id !== mp.myId && pl.targetX !== undefined) {
-            pl.targetX += (pl.vx || 0) * dt;
-            pl.targetY += (pl.vy || 0) * dt;
+            if ((pl.extrapTime || 0) < 0.07) {
+              const step = Math.min(dt, 0.07 - (pl.extrapTime || 0));
+              pl.extrapTime = (pl.extrapTime || 0) + step;
+              pl.targetX += (pl.vx || 0) * step;
+              pl.targetY += (pl.vy || 0) * step;
+            }
             pl.x += (pl.targetX - pl.x) * lerpAlpha;
             pl.y += (pl.targetY - pl.y) * lerpAlpha;
           }
@@ -3160,12 +3232,25 @@
         }
         for (const e of state.enemies) {
           if (e.targetX !== undefined) {
-            e.targetX += (e.vx || 0) * dt;
-            e.targetY += (e.vy || 0) * dt;
+            if ((e.extrapTime || 0) < 0.07) {
+              const step = Math.min(dt, 0.07 - (e.extrapTime || 0));
+              e.extrapTime = (e.extrapTime || 0) + step;
+              e.targetX += (e.vx || 0) * step;
+              e.targetY += (e.vy || 0) * step;
+            }
             e.x += (e.targetX - e.x) * lerpAlpha;
             e.y += (e.targetY - e.y) * lerpAlpha;
           }
           e.animTimer += dt * 10;
+        }
+        for (let i = mp.predBullets.length - 1; i >= 0; i--) {
+          const pb = mp.predBullets[i];
+          pb.x += pb.vx * dt;
+          pb.y += pb.vy * dt;
+          pb.life -= dt;
+          if (pb.life <= 0 || pb.x < WALL || pb.x > W - WALL || pb.y < WALL || pb.y > H - WALL) {
+            mp.predBullets.splice(i, 1);
+          }
         }
         for (const b of state.bullets) {
           if (b.vx !== undefined) { b.x += b.vx * dt; b.y += b.vy * dt; }
@@ -3665,7 +3750,7 @@
     if (mp.active && mp.isHost) {
       mp.syncTimer -= dt;
       if (mp.syncTimer <= 0) {
-        mp.syncTimer = 1 / 30;
+        mp.syncTimer = 1 / 20;
         sendWorldState();
       }
     }
@@ -4345,6 +4430,13 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - 1), 2, 2);
     }
+    for (const b of mp.predBullets) {
+      const s = Math.max(3, Math.round(b.radius * 1.6));
+      ctx.fillStyle = '#ff9f1c';
+      ctx.fillRect(Math.round(b.x - s / 2), Math.round(b.y - s / 2), s, s);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - 1), 2, 2);
+    }
 
     // Enemy Bullets
     for (const eb of state.enemyBullets) {
@@ -4373,15 +4465,45 @@
       ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
     }
 
+    // Mira SNES de alto contraste (siempre visible sobre cualquier fondo o proyectil)
+    if (!isTouchMobile && state.mode === 'playing') {
+      const cx = Math.round(mouse.x);
+      const cy = Math.round(mouse.y);
+      const spread = mouse.down ? 4 : 5;
+      const len = 5;
+      // Contorno negro grueso
+      ctx.fillStyle = '#090a14';
+      ctx.fillRect(cx - spread - len - 1, cy - 2, len + 2, 4);
+      ctx.fillRect(cx + spread - 1, cy - 2, len + 2, 4);
+      ctx.fillRect(cx - 2, cy - spread - len - 1, 4, len + 2);
+      ctx.fillRect(cx - 2, cy + spread - 1, 4, len + 2);
+      ctx.fillRect(cx - 2, cy - 2, 4, 4);
+      // Cruz brillante dorada / blanca al disparar
+      ctx.fillStyle = mouse.down ? '#ffffff' : '#ffd147';
+      ctx.fillRect(cx - spread - len, cy - 1, len, 2);
+      ctx.fillRect(cx + spread, cy - 1, len, 2);
+      ctx.fillRect(cx - 1, cy - spread - len, 2, len);
+      ctx.fillRect(cx - 1, cy + spread, 2, len);
+      // Punto central rojo intenso
+      ctx.fillStyle = '#ff3859';
+      ctx.fillRect(cx - 1, cy - 1, 2, 2);
+    }
+
     ctx.restore();
   }
 
   let lastTime = performance.now();
+  let lastCursorStyle = '';
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     if (mobileControlsEl) {
       mobileControlsEl.classList.toggle('hidden', !isTouchMobile || state.mode !== 'playing');
+    }
+    const wantCursor = (!isTouchMobile && state.mode === 'playing') ? 'none' : 'crosshair';
+    if (lastCursorStyle !== wantCursor) {
+      lastCursorStyle = wantCursor;
+      canvas.style.cursor = wantCursor;
     }
     pollGamepad(dt);
     if (state.speedMult > 1 && state.mode === 'playing') {

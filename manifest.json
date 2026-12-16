@@ -1,7 +1,7 @@
 {
   "name": "Super Kiuto Roach Defense",
   "short_name": "Kiuto Defense",
-  "start_url": "/",
+  "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0b0a10",

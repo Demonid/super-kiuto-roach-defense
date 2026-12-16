@@ -1,14 +1,14 @@
-const CACHE_NAME = 'kiuto-roach-v1';
+const CACHE_NAME = 'kiuto-roach-v2';
 const ASSETS = [
-  '/',
-  '/index.html',
-  '/style.css',
-  '/sprites.js',
-  '/audio.js',
-  '/game.js',
-  '/manifest.json',
-  '/icon-192.png',
-  '/icon-512.png',
+  './',
+  './index.html',
+  './style.css',
+  './sprites.js',
+  './audio.js',
+  './game.js',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
 ];
 
 self.addEventListener('install', (e) => {

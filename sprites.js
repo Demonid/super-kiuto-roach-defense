@@ -687,6 +687,67 @@ window.Sprites = (() => {
   const boss6Normal = buildBoss6(false);
   const boss6Enraged = buildBoss6(true);
 
+  // ---- NEW ENEMY TYPES (Worlds 2-6) ----
+  // 5. Bomber Roach (Glowing Orange Fuse)
+  const bomber = [0, 1].map((step) =>
+    fromAscii([
+      '....KKKKKK....',
+      '..KKOOOOOOKK..',
+      '.KOOYYYYYYOOK.',
+      'KOOYYWWWWYYOOK',
+      'KOOYYWWWWYYOOK',
+      '.KOOYYYYYYOOK.',
+      step === 0 ? '.K.KOOOOOOK.K.' : 'K..KOOOOOOK..K',
+      '....KKKKKK....',
+    ], { 'K': '#1c0a06', 'O': '#d9480f', 'Y': '#ffd43b', 'W': '#fff9db' })
+  );
+  bomber.push(makeFlash(bomber[0]));
+
+  // 6. Charger Roach (Armored Horned Bull-Roach)
+  const charger = [0, 1].map((step) =>
+    fromAscii([
+      '..KK......KK..',
+      '.KGGK....KGGK.',
+      '..KDDKKKKDDK..',
+      '.KDRRRRRRRRDK.',
+      'KDRRWWWWWWWRDK',
+      'KDRRRRRRRRRRDK',
+      step === 0 ? '.K.KDDDDDDK.K.' : 'K..KDDDDDDK..K',
+      '....KKKKKK....',
+    ], { 'K': '#140808', 'D': '#4a1515', 'R': '#a61e1e', 'G': '#adb5bd', 'W': '#ffe066' })
+  );
+  charger.push(makeFlash(charger[0]));
+
+  // 7. Frost/Ember Acolyte (Hooded Caster Roach)
+  const frostmage = [0, 1].map((step) =>
+    fromAscii([
+      '....KKKKKK....',
+      '...KBBBBBBK...',
+      '..KBBCCCCBBK..',
+      '.KBCWWKKWWCBK.',
+      '.KBBBBBBBBBBK.',
+      '..KBBCCCCBBK..',
+      step === 0 ? '..K.KBBBBK.K..' : '.K..KBBBBK..K.',
+      '....KKKKKK....',
+    ], { 'K': '#08121c', 'B': '#1864ab', 'C': '#52ffea', 'W': '#ffffff' })
+  );
+  frostmage.push(makeFlash(frostmage[0]));
+
+  // 8. Void Stalker (Blinking Eldritch Roach)
+  const voidstalker = [0, 1].map((step) =>
+    fromAscii([
+      '..KK......KK..',
+      '.KPPK....KPPK.',
+      '.KVVKKKKKKVVK.',
+      'KVVEEVVVVEEVVK',
+      'KVVVVDDDDVVVVK',
+      '.KVVVVVVVVVVK.',
+      step === 0 ? '..K.KVVVVK.K..' : '.K..KVVVVK..K.',
+      '....KKKKKK....',
+    ], { 'K': '#0d0414', 'V': '#4f1b78', 'P': '#b54cff', 'D': '#280d40', 'E': '#ff3859' })
+  );
+  voidstalker.push(makeFlash(voidstalker[0]));
+
   return {
     player: [playerFrame0, playerFrame1],
     skins: SKINS,
@@ -694,6 +755,10 @@ window.Sprites = (() => {
     runner,
     tank,
     spitter,
+    bomber,
+    charger,
+    frostmage,
+    voidstalker,
     boss1: { normal: boss1Normal, enraged: boss1Enraged, flash: makeFlash(boss1Normal) },
     boss2: { normal: boss2Normal, curled: boss2Curled, flash: makeFlash(boss2Normal) },
     boss3: { normal: boss3Normal, desp: boss3Desp, flash: makeFlash(boss3Normal) },

@@ -1847,19 +1847,28 @@
 
     if (stageNum === ROOMS_PER_WORLD) {
       q.push(w.bossType);
-      const escorts = 6 + wIdx * 3 + state.endlessLoop * 4;
+      const escorts = 6 + Math.min(4, wIdx) * 2 + state.endlessLoop * 3;
+      const escortPool = wIdx >= 4 ? ['voidstalker', 'frostmage', 'charger', 'runner']
+        : wIdx >= 3 ? ['frostmage', 'charger', 'bomber', 'runner']
+        : wIdx >= 2 ? ['charger', 'bomber', 'spitter', 'runner']
+        : ['tank', 'runner', 'scuttler'];
       for (let i = 0; i < escorts; i++) {
-        q.push(i % 3 === 0 ? 'tank' : i % 2 === 0 ? 'runner' : 'scuttler');
+        q.push(escortPool[i % escortPool.length]);
       }
       return q;
     }
 
-    const total = 13 + diff * 3;
+    // Cantidad de enemigos balanceada (sin llegar a 100+ por sala) + variedad progresiva por mundo
+    const total = Math.round(13 + Math.min(18, diff) * 1.6);
     for (let i = 0; i < total; i++) {
       const r = Math.random();
-      if (diff >= 3 && r < 0.22) q.push('spitter');
-      else if (diff >= 2 && r < 0.42) q.push('tank');
-      else if (r < 0.7) q.push('runner');
+      if (wIdx >= 4 && r < 0.16) q.push('voidstalker');
+      else if (wIdx >= 3 && r < 0.30) q.push('frostmage');
+      else if (wIdx >= 2 && r < 0.44) q.push('charger');
+      else if (wIdx >= 1 && r < 0.56) q.push('bomber');
+      else if (diff >= 3 && r < 0.70) q.push('spitter');
+      else if (diff >= 2 && r < 0.82) q.push('tank');
+      else if (r < 0.92) q.push('runner');
       else q.push('scuttler');
     }
     return q;
@@ -1938,10 +1947,10 @@
     const diff = totalStageNumber();
     const playerCount = getAllPlayers().length;
     const mpHpMult = 1 + (playerCount - 1) * 0.55;
-    // Smooth 30-level HP scaling (tapered after level 15 so Worlds 4-6 stay crisp, not spongy)
-    const world3Factor = state.worldIdx === 2 ? 0.75 : 1.0;
-    const hpScale = Math.pow(1.15, Math.min(14, diff - 1)) * Math.pow(1.07, Math.max(0, diff - 15)) * world3Factor * mpHpMult;
-    const spdBonus = Math.min(14, diff - 1) * 1.9 + Math.max(0, diff - 15) * 0.9;
+    // Escalado lineal justo para 30 niveles (de 1.0x en Nv.1 a ~5.0x en Nv.30, sin esponjas de balas)
+    const world3Factor = state.worldIdx === 2 ? 0.82 : 1.0;
+    const hpScale = (1 + (diff - 1) * 0.14) * world3Factor * mpHpMult;
+    const spdBonus = Math.min(18, diff - 1) * 1.4;
 
     // Boss Spawns — 6 World Bosses with multi-phase Stun/Swarm recovery intermissions
     if (type === 'boss1' || type === 'boss2' || type === 'boss3' || type === 'boss4' || type === 'boss5' || type === 'boss6') {
@@ -2019,10 +2028,14 @@
     }
 
     const cfgs = {
-      scuttler: { radius: 6.5, hp: 26 * hpScale, speed: 55 + spdBonus,        damage: 12 + Math.floor(diff / 2), score: 55 },
-      runner:   { radius: 5.5, hp: 18 * hpScale, speed: 84 + spdBonus * 1.15, damage: 11 + Math.floor(diff / 2), score: 80 },
-      tank:     { radius: 9.5, hp: 82 * hpScale, speed: 36 + spdBonus * 0.65, damage: 18 + diff,                 score: 150 },
-      spitter:  { radius: 7,   hp: 36 * hpScale, speed: 48 + spdBonus * 0.75, damage: 14 + Math.floor(diff / 2), score: 125 },
+      scuttler:    { radius: 6.5, hp: 26 * hpScale, speed: 55 + spdBonus,        damage: 12 + Math.floor(diff / 3), score: 55 },
+      runner:      { radius: 5.5, hp: 18 * hpScale, speed: 84 + spdBonus * 1.1,  damage: 11 + Math.floor(diff / 3), score: 80 },
+      tank:        { radius: 9.5, hp: 78 * hpScale, speed: 36 + spdBonus * 0.65, damage: 18 + Math.floor(diff / 2), score: 150 },
+      spitter:     { radius: 7,   hp: 34 * hpScale, speed: 48 + spdBonus * 0.75, damage: 14 + Math.floor(diff / 3), score: 125 },
+      bomber:      { radius: 7,   hp: 30 * hpScale, speed: 62 + spdBonus * 0.8,  damage: 18 + Math.floor(diff / 3), score: 140 },
+      charger:     { radius: 8,   hp: 52 * hpScale, speed: 42 + spdBonus * 0.7,  damage: 17 + Math.floor(diff / 3), score: 160 },
+      frostmage:   { radius: 7,   hp: 38 * hpScale, speed: 44 + spdBonus * 0.6,  damage: 15 + Math.floor(diff / 3), score: 175 },
+      voidstalker: { radius: 7,   hp: 42 * hpScale, speed: 58 + spdBonus * 0.8,  damage: 16 + Math.floor(diff / 3), score: 190 },
     };
     const cfg = cfgs[type] || cfgs.scuttler;
     state.enemies.push({
@@ -2040,6 +2053,10 @@
       hitFlash: 0,
       shootTimer: rand(0.9, 1.9),
       zigPhase: rand(0, Math.PI * 2),
+      aiState: 'chase',
+      aiTimer: rand(1.4, 2.4),
+      dirX: 0,
+      dirY: 1,
     });
   }
 
@@ -3200,12 +3217,13 @@
             window.sound.playBossRoar();
             b.aiTimer = 1.2;
           } else if (p2) {
-            // Falling Cinder Meteors
-            const mCount = p5 ? 5 : 3;
-            for (let k = 0; k < mCount; k++) {
-              spawnMortar(target.x + rand(-55, 55), target.y + rand(-45, 45), '#ff9f1c', 0.95, 10, p4 ? 20 : 0);
-            }
-            b.aiTimer = 1.15;
+            // Soulslike Chain Fire Pillars (+ or X pattern across the arena!)
+            const cx = target.x, cy = target.y;
+            const offsets = [[0, 0], [-42, 0], [42, 0], [0, -42], [0, 42]];
+            offsets.forEach(([ox, oy], idx) => {
+              spawnMortar(cx + ox, cy + oy, '#ff9f1c', 0.85 + idx * 0.14, p5 ? 8 : 6, p4 ? 18 : 0);
+            });
+            b.aiTimer = 1.35;
           } else {
             b.aiTimer = 1.0;
           }
@@ -3258,40 +3276,55 @@
 
         if (b.aiTimer <= 0) {
           const r = Math.random();
-          if (r < 0.32) {
-            // Profanar (Defile): shadow-frost pool under player with fair 0.85s arm delay
+          if (r < 0.30) {
+            // Profanar (Defile): shadow-frost pool under players with fair 0.85s arm delay
             for (const pl of getAllPlayers()) {
               if (!pl.downed) spawnHazard(pl.x, pl.y, p5 ? 28 : 22, 6.0, 0.85);
             }
             spawnShockwave(b.x, b.y, 48, '#52ffea');
-            b.aiTimer = p4 ? 1.1 : 1.4;
-          } else if (p2 && r < 0.62) {
-            // Invierno sin Remordimientos (Frost Spiral)
-            b.aiState = 'frostSpiral';
-            b.aiTimer = 0.08;
-            b.subCount = p5 ? 14 : 10;
-            b.spinAngle = Math.atan2(dy, dx);
-          } else if (p4 && r < 0.82) {
-            // Cruz Rúnica (4-way Frost Lasers)
-            const base = rand(0, Math.PI / 4);
-            for (let k = 0; k < 4; k++) {
-              state.lasers.push({
-                x: b.x, y: b.y,
-                angle: base + (Math.PI / 2) * k,
-                rotSpeed: p5 ? 0.45 : 0,
-                warnTimer: 0.65,
-                fireTimer: 0.9,
-                fired: false,
-              });
+            b.aiTimer = p4 ? 1.15 : 1.45;
+          } else if (p2 && r < 0.56) {
+            // Orbe de Escarcha (Frozen Orb): slow giant orb pulsing radial bolts as it travels!
+            const a = Math.atan2(dy, dx);
+            state.enemyBullets.push({
+              x: b.x + Math.cos(a) * 14, y: b.y + Math.sin(a) * 14,
+              vx: Math.cos(a) * 52, vy: Math.sin(a) * 52,
+              radius: 7.5, damage: 20, life: 4.5, color: '#52ffea',
+              frozenOrb: true, pulseTimer: 0.45,
+            });
+            window.sound.playShoot();
+            b.aiTimer = 1.25;
+          } else if (p4 && r < 0.80) {
+            // Muro de Escarcha (WoW Raid Ice Wall with a clear Safe Gap!)
+            const horiz = Math.random() < 0.5;
+            const gapIdx = Math.floor(rand(2, 9));
+            if (horiz) {
+              const fromTop = b.y < H / 2;
+              const startY = fromTop ? WALL + 10 : H - WALL - 10;
+              const vy = fromTop ? 86 * spdMult : -86 * spdMult;
+              for (let k = 0; k <= 11; k++) {
+                if (k === gapIdx || k === gapIdx + 1) continue;
+                const bx = WALL + 24 + k * ((W - WALL * 2 - 48) / 11);
+                state.enemyBullets.push({ x: bx, y: startY, vx: 0, vy, radius: 4.0, damage: 18, life: 3.6, color: '#72efdd' });
+              }
+            } else {
+              const fromLeft = b.x < W / 2;
+              const startX = fromLeft ? WALL + 10 : W - WALL - 10;
+              const vx = fromLeft ? 95 * spdMult : -95 * spdMult;
+              for (let k = 0; k <= 8; k++) {
+                if (k === Math.min(6, gapIdx) || k === Math.min(7, gapIdx + 1)) continue;
+                const by = WALL + 20 + k * ((H - WALL * 2 - 40) / 8);
+                state.enemyBullets.push({ x: startX, y: by, vx, vy: 0, radius: 4.0, damage: 18, life: 4.6, color: '#72efdd' });
+              }
             }
-            b.aiState = 'laserHold';
-            b.aiTimer = 1.4;
-          } else if (p3 && r < 0.94 && state.enemies.length < 10) {
-            // Alzar a los Caídos
-            spawnEnemy('runner', rand(WALL + 30, W - WALL - 30), rand(WALL + 30, H - WALL - 30));
-            spawnEnemy('spitter', rand(WALL + 30, W - WALL - 30), rand(WALL + 30, H - WALL - 30));
             window.sound.playBossRoar();
-            b.aiTimer = 1.3;
+            b.aiTimer = p5 ? 1.25 : 1.55;
+          } else if (p3 && r < 0.93 && state.enemies.length < 9) {
+            // Alzar a los Caídos (Scourge adds)
+            spawnEnemy('charger', rand(WALL + 30, W - WALL - 30), rand(WALL + 30, H - WALL - 30));
+            spawnEnemy('frostmage', rand(WALL + 30, W - WALL - 30), rand(WALL + 30, H - WALL - 30));
+            window.sound.playBossRoar();
+            b.aiTimer = 1.4;
           } else {
             // Frostmourne Fan
             const aim = Math.atan2(dy, dx);
@@ -3305,34 +3338,16 @@
             b.aiTimer = 1.1;
           }
         }
-      } else if (b.aiState === 'frostSpiral') {
-        b.angle = b.spinAngle;
-        if (b.aiTimer <= 0) {
-          const arms = p5 ? 5 : 4;
-          for (let k = 0; k < arms; k++) {
-            const a = b.spinAngle + (Math.PI * 2 * k) / arms;
-            state.enemyBullets.push({
-              x: b.x, y: b.y, vx: Math.cos(a) * 102 * spdMult, vy: Math.sin(a) * 102 * spdMult,
-              radius: 3.2, damage: 16, life: 2.8, color: '#72efdd',
-            });
-          }
-          b.spinAngle += 0.34;
-          b.subCount -= 1;
-          b.aiTimer = 0.14;
-          if (b.subCount <= 0) { b.aiState = 'chase'; b.aiTimer = 1.05; }
-        }
-      } else if (b.aiState === 'laserHold' && b.aiTimer <= 0) {
-        b.aiState = 'chase'; b.aiTimer = 1.1;
       }
     }
 
-    // ---- BOSS 6: DIOS ANTIGUO DEL ENJAMBRE (Eldritch Raid Boss, 6 Phases) ----
+    // ---- BOSS 6: DIOS ANTIGUO DEL ENJAMBRE (Old God Raid Boss, 6 Phases) ----
     if (b.type === 'boss6') {
       const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5, p6 = b.phase >= 6;
       const spdMult = 1 + (b.phase - 1) * 0.11;
 
       if (p4 && b.aiState === 'chase' && b.passiveTimer <= 0) {
-        b.passiveTimer = p6 ? 1.8 : 2.6;
+        b.passiveTimer = p6 ? 2.0 : 2.8;
         const a = Math.atan2(dy, dx);
         state.enemyBullets.push({
           x: b.x, y: b.y, vx: Math.cos(a) * 74, vy: Math.sin(a) * 74,
@@ -3348,94 +3363,65 @@
 
         if (b.aiTimer <= 0) {
           const r = Math.random();
-          if (r < 0.34) {
-            b.aiState = 'blinkOut';
-            b.aiTimer = p5 ? 0.35 : 0.48;
-            b.teleportTarget = {
-              x: clamp(rand(WALL + 45, W - WALL - 45), WALL + 35, W - WALL - 35),
-              y: clamp(rand(WALL + 40, H - WALL - 40), WALL + 35, H - WALL - 35),
-            };
-            spawnParticles(b.x, b.y, 20, '#b54cff', 25, 95, 2, 3, 0.35);
-          } else if (p3 && r < 0.64) {
-            b.aiState = 'voidSpiral';
-            b.aiTimer = 0.08;
-            b.subCount = p6 ? 16 : 11;
-            b.spinAngle = Math.atan2(dy, dx);
-          } else if (p3 && r < 0.84) {
-            const count = p6 ? 6 : 4;
-            for (let k = 0; k < count; k++) {
-              spawnMortar(target.x + rand(-65, 65), target.y + rand(-50, 50), '#b54cff', 0.9, 10, p5 ? 18 : 0);
+          if (r < 0.32) {
+            // Mirada de C'thun: Rayo Ocular Barrido (1 rayo masivo giratorio, obliga a rotar!)
+            const startA = Math.atan2(dy, dx) + 0.65;
+            const beams = p5 ? 2 : 1;
+            for (let k = 0; k < beams; k++) {
+              state.lasers.push({
+                x: b.x, y: b.y,
+                angle: startA + k * Math.PI,
+                rotSpeed: (Math.random() < 0.5 ? 1 : -1) * (p6 ? 1.05 : 0.82),
+                warnTimer: 0.95,
+                fireTimer: p5 ? 2.1 : 1.8,
+                fired: false,
+              });
             }
-            b.aiTimer = 1.15;
+            window.sound.playBossRoar();
+            b.aiState = 'eyeBeamHold';
+            b.aiTimer = p5 ? 3.05 : 2.75;
+          } else if (p2 && r < 0.58) {
+            // Prisión del Vacío: anillo que se cierra alrededor del jugador con un hueco para escapar
+            const ring = p6 ? 14 : 11;
+            const gap = Math.floor(rand(0, ring));
+            for (let k = 0; k < ring; k++) {
+              if (k === gap || k === (gap + 1) % ring) continue;
+              const a = (Math.PI * 2 * k) / ring;
+              const sx = clamp(target.x + Math.cos(a) * 86, WALL + 12, W - WALL - 12);
+              const sy = clamp(target.y + Math.sin(a) * 86, WALL + 12, H - WALL - 12);
+              const inA = Math.atan2(target.y - sy, target.x - sx);
+              state.enemyBullets.push({
+                x: sx, y: sy, vx: Math.cos(inA) * 58, vy: Math.sin(inA) * 58,
+                radius: 3.4, damage: 17, life: 1.9, color: '#b54cff',
+              });
+            }
+            spawnShockwave(target.x, target.y, 86, '#b54cff');
+            b.aiTimer = 1.4;
+          } else if (p3 && r < 0.80) {
+            // Tentáculos y Acechadores del Abismo
+            if (state.enemies.length < 9) {
+              spawnEnemy('voidstalker', rand(WALL + 35, W - WALL - 35), rand(WALL + 35, H - WALL - 35));
+              if (p5) spawnEnemy('frostmage', rand(WALL + 35, W - WALL - 35), rand(WALL + 35, H - WALL - 35));
+            } else {
+              for (let k = 0; k < 4; k++) {
+                spawnMortar(target.x + rand(-65, 65), target.y + rand(-50, 50), '#b54cff', 0.9, 8, 0);
+              }
+            }
+            b.aiTimer = 1.3;
           } else {
             const ring = p6 ? 16 : 12;
             for (let k = 0; k < ring; k++) {
-              const a = (Math.PI * 2 * k) / ring + rand(-0.05, 0.05);
+              const a = (Math.PI * 2 * k) / ring;
               state.enemyBullets.push({
                 x: b.x, y: b.y, vx: Math.cos(a) * 112 * spdMult, vy: Math.sin(a) * 112 * spdMult,
                 radius: 3.5, damage: 18, life: 2.7, color: '#d66bff',
               });
             }
-            b.aiTimer = 1.0;
+            b.aiTimer = 1.05;
           }
         }
-      } else if (b.aiState === 'blinkOut') {
-        if (b.aiTimer <= 0) {
-          const oldX = b.x, oldY = b.y;
-          b.x = b.teleportTarget.x;
-          b.y = b.teleportTarget.y;
-          resolveObstacles(b);
-          spawnShockwave(b.x, b.y, 48, '#b54cff');
-
-          if (p2) {
-            const cDur = p5 ? 1.65 : 1.25;
-            state.bossClones.push({
-              x: oldX, y: oldY, angle: Math.atan2(target.y - oldY, target.x - oldX),
-              life: cDur, maxLife: cDur, type: 'boss6',
-            });
-            state.lasers.push({
-              x: oldX, y: oldY,
-              angle: Math.atan2(target.y - oldY, target.x - oldX),
-              rotSpeed: p5 ? -0.45 : 0,
-              warnTimer: 0.65,
-              fireTimer: 1.0,
-              fired: false,
-            });
-          }
-
-          const angles = p5 ? [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4] : [0, Math.PI / 2];
-          const base = rand(0, Math.PI / 4);
-          for (const a of angles) {
-            state.lasers.push({
-              x: b.x, y: b.y,
-              angle: a + base,
-              rotSpeed: p5 ? 0.5 : 0,
-              warnTimer: p6 ? 0.5 : 0.68,
-              fireTimer: 1.05,
-              fired: false,
-            });
-          }
-          b.aiState = 'laserHold';
-          b.aiTimer = 1.5;
-        }
-      } else if (b.aiState === 'laserHold' && b.aiTimer <= 0) {
-        b.aiState = 'chase'; b.aiTimer = p6 ? 0.75 : 1.1;
-      } else if (b.aiState === 'voidSpiral') {
-        b.angle = b.spinAngle;
-        if (b.aiTimer <= 0) {
-          const arms = p6 ? 6 : 5;
-          for (let k = 0; k < arms; k++) {
-            const a = b.spinAngle + (Math.PI * 2 * k) / arms;
-            state.enemyBullets.push({
-              x: b.x, y: b.y, vx: Math.cos(a) * 108 * spdMult, vy: Math.sin(a) * 108 * spdMult,
-              radius: 3.3, damage: 18, life: 2.8, color: p6 ? '#ff3859' : '#b54cff',
-            });
-          }
-          b.spinAngle += 0.34;
-          b.subCount -= 1;
-          b.aiTimer = 0.12;
-          if (b.subCount <= 0) { b.aiState = 'chase'; b.aiTimer = 1.0; }
-        }
+      } else if (b.aiState === 'eyeBeamHold' && b.aiTimer <= 0) {
+        b.aiState = 'chase'; b.aiTimer = p6 ? 0.85 : 1.2;
       }
     }
   }
@@ -4195,6 +4181,19 @@
         eb.vx = eb.vx * 0.96 + Math.cos(toP) * curSpd * 0.04;
         eb.vy = eb.vy * 0.96 + Math.sin(toP) * curSpd * 0.04;
       }
+      if (eb.frozenOrb) {
+        eb.pulseTimer -= dt;
+        if (eb.pulseTimer <= 0) {
+          eb.pulseTimer = 0.45;
+          for (let k = 0; k < 4; k++) {
+            const a = state.time * 2 + (Math.PI / 2) * k;
+            state.enemyBullets.push({
+              x: eb.x, y: eb.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95,
+              radius: 2.8, damage: 15, life: 1.8, color: '#72efdd',
+            });
+          }
+        }
+      }
       eb.x += eb.vx * dt;
       eb.y += eb.vy * dt;
       eb.life -= dt;
@@ -4343,6 +4342,78 @@
                 vx: Math.cos(baseA + offset) * bSpd,
                 vy: Math.sin(baseA + offset) * bSpd,
                 radius: 2.9, damage: 12 + Math.floor(diff / 2), life: 2.3, color: '#b6ff3b',
+              });
+            }
+          }
+        } else if (e.type === 'bomber') {
+          if (e.aiState === 'fuse') {
+            e.aiTimer -= dt;
+            mx = 0; my = 0;
+            e.hitFlash = Math.floor(e.aiTimer * 20) % 2 === 0 ? 0.05 : 0;
+            if (e.aiTimer <= 0) {
+              e.dead = true;
+              window.sound.playExplosion();
+              spawnShockwave(e.x, e.y, 44, '#ff9f1c');
+              spawnParticles(e.x, e.y, 14, '#ff9f1c', 30, 100, 1, 3, 0.35);
+              for (let k = 0; k < 6; k++) {
+                const a = (Math.PI * 2 * k) / 6;
+                state.enemyBullets.push({
+                  x: e.x, y: e.y, vx: Math.cos(a) * 115, vy: Math.sin(a) * 115,
+                  radius: 3.1, damage: 15, life: 1.6, color: '#ff9f1c',
+                });
+              }
+              continue;
+            }
+          } else if (d < 38) {
+            e.aiState = 'fuse';
+            e.aiTimer = 0.52;
+          }
+        } else if (e.type === 'charger') {
+          e.aiTimer -= dt;
+          if (e.aiState === 'telegraph') {
+            mx = 0; my = 0;
+            if (e.aiTimer <= 0) {
+              e.aiState = 'charge';
+              e.aiTimer = 0.42;
+            }
+          } else if (e.aiState === 'charge') {
+            e.x += e.dirX * 165 * dt;
+            e.y += e.dirY * 165 * dt;
+            resolveObstacles(e);
+            if (e.aiTimer <= 0) {
+              e.aiState = 'chase';
+              e.aiTimer = rand(1.8, 2.6);
+            }
+            continue;
+          } else if (e.aiTimer <= 0 && d < 200) {
+            e.aiState = 'telegraph';
+            e.aiTimer = 0.65;
+            e.dirX = dirX; e.dirY = dirY;
+          }
+        } else if (e.type === 'frostmage') {
+          e.shootTimer -= dt;
+          if (d < 130) { mx = -dirX * 0.4; my = -dirY * 0.4; }
+          if (e.shootTimer <= 0 && d < 260) {
+            e.shootTimer = rand(2.2, 3.0);
+            const col = state.worldIdx === 3 ? '#ff9f1c' : '#52ffea';
+            spawnMortar(p.x + rand(-18, 18), p.y + rand(-18, 18), col, 1.0, 6, 0);
+          }
+        } else if (e.type === 'voidstalker') {
+          e.aiTimer -= dt;
+          if (e.aiTimer <= 0) {
+            e.aiTimer = rand(2.2, 3.2);
+            spawnParticles(e.x, e.y, 8, '#b54cff', 20, 65, 1, 2, 0.25);
+            const ang = rand(0, Math.PI * 2);
+            e.x = clamp(p.x + Math.cos(ang) * rand(75, 115), WALL + 14, W - WALL - 14);
+            e.y = clamp(p.y + Math.sin(ang) * rand(65, 100), WALL + 14, H - WALL - 14);
+            resolveObstacles(e);
+            spawnShockwave(e.x, e.y, 20, '#b54cff');
+            const aim = Math.atan2(p.y - e.y, p.x - e.x);
+            for (let k = -1; k <= 1; k++) {
+              const a = aim + k * 0.26;
+              state.enemyBullets.push({
+                x: e.x, y: e.y, vx: Math.cos(a) * 125, vy: Math.sin(a) * 125,
+                radius: 3.0, damage: 15, life: 2.0, color: '#d66bff',
               });
             }
           }
@@ -5023,6 +5094,24 @@
         ctx.lineTo(e.x + e.dirX * 220, e.y + e.dirY * 220);
         ctx.stroke();
         ctx.restore();
+      }
+      if (e.type === 'charger' && e.aiState === 'telegraph') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 56, 89, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x + e.dirX * 110, e.y + e.dirY * 110);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (e.type === 'bomber' && e.aiState === 'fuse') {
+        ctx.strokeStyle = '#ff9f1c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(Math.round(e.x), Math.round(e.y), 16, 0, Math.PI * 2);
+        ctx.stroke();
       }
       if ((e.type === 'boss3' || e.type === 'boss6') && e.aiState === 'blinkOut' && e.teleportTarget) {
         ctx.strokeStyle = e.type === 'boss6' ? '#b54cff' : '#52ffea';

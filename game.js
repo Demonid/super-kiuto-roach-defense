@@ -349,11 +349,15 @@
     mpScreen.classList.remove('hidden');
     mpConnectView.classList.remove('hidden');
     mpLobbyView.classList.add('hidden');
-    if (location.protocol.startsWith('http') && location.host) {
+    const isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || /^192\.168\.|^10\.|^172\./.test(location.hostname);
+    if (isLocalHost && location.host) {
       mpServerInput.value = `ws://${location.host}`;
+      setMpStatus('Conectado al modo local. Crea una sala o únete con un código.');
+    } else {
+      mpServerInput.value = 'wss://super-kiuto-server.onrender.com';
+      setMpStatus('Listo para jugar online. Crea una sala o únete con un código.');
     }
     state.mode = 'mp_lobby';
-    setMpStatus('Ejecuta "node server.js" en la carpeta del juego para abrir el servidor local.');
   }
 
   function closeMpModal() {
@@ -425,8 +429,10 @@
   }
 
   function connectAndSend(actionPayload) {
-    const url = mpServerInput.value.trim() || 'ws://localhost:8765';
-    setMpStatus('Conectando al servidor...');
+    const url = mpServerInput.value.trim() || 'wss://super-kiuto-server.onrender.com';
+    setMpStatus(url.includes('onrender.com')
+      ? 'Conectando al servidor online... (puede tardar ~25s si estaba dormido)'
+      : 'Conectando al servidor...');
     if (mp.ws) {
       try { mp.ws.close(); } catch (_) {}
     }
@@ -438,7 +444,7 @@
     };
 
     ws.onerror = () => {
-      setMpStatus('No se pudo conectar. Asegúrate de ejecutar "node server.js" primero.', true);
+      setMpStatus('No se pudo conectar al servidor. Verifica la URL o inténtalo de nuevo.', true);
     };
 
     ws.onclose = () => {

@@ -132,7 +132,7 @@
         <div class="snes-box title-menu">
           <button id="menu-campaign-btn" class="snes-btn menu-item primary-btn">▶ MODO CAMPAÑA (15 NIVELES)</button>
           <button id="menu-endless-btn" class="snes-btn menu-item secondary-btn">▶ MODO INFINITO</button>
-          <button id="menu-mp-btn" class="snes-btn menu-item secondary-btn">▶ MULTIJUGADOR (LOCAL)</button>
+          <button id="menu-mp-btn" class="snes-btn menu-item secondary-btn">▶ MULTIJUGADOR ONLINE</button>
           <button id="menu-controls-btn" class="snes-btn menu-item secondary-btn">▶ CONTROLES</button>
           <button id="start-audio-btn" class="snes-btn menu-item secondary-btn">▶ OPCIONES DE AUDIO</button>
           <button id="title-fullscreen-btn" class="snes-btn menu-item secondary-btn mobile-only">▶ PANTALLA COMPLETA</button>
@@ -157,10 +157,10 @@
       </div>
     </div>
 
-    <!-- Modal Multijugador Local (WebSocket) -->
+    <!-- Modal Multijugador Online (WebSocket) -->
     <div id="mp-screen" class="overlay hidden">
       <div class="snes-box panel mp-panel">
-        <div class="snes-tag">COOPERATIVO 2–4 JUGADORES • WEBSOCKET LOCAL</div>
+        <div class="snes-tag">COOPERATIVO 2–4 JUGADORES • ONLINE</div>
         <h2>SALA MULTIJUGADOR</h2>
 
         <div id="mp-connect-view">
@@ -169,8 +169,8 @@
             <input id="mp-name-input" class="mp-input" type="text" maxlength="12" value="KIUTO" />
           </div>
           <div class="mp-form-row">
-            <label for="mp-server-input">SERVIDOR LOCAL</label>
-            <input id="mp-server-input" class="mp-input" type="text" value="ws://localhost:8765" />
+            <label for="mp-server-input">SERVIDOR</label>
+            <input id="mp-server-input" class="mp-input" type="text" value="wss://super-kiuto-server.onrender.com" />
           </div>
           <div class="mp-actions-split">
             <button id="mp-create-btn" class="snes-btn primary-btn">CREAR SALA</button>
@@ -179,7 +179,7 @@
               <button id="mp-join-btn" class="snes-btn secondary-btn">UNIRSE</button>
             </div>
           </div>
-          <p id="mp-status-msg" class="mp-status">Ejecuta "node server.js" en la carpeta del juego para abrir el servidor local.</p>
+          <p id="mp-status-msg" class="mp-status">Listo para jugar online. Crea una sala o únete con un código.</p>
           <div class="modal-actions">
             <button id="mp-back-btn" class="snes-btn secondary-btn">VOLVER</button>
           </div>

@@ -2472,14 +2472,17 @@
       bossBarContainer.classList.add('hidden');
       state.enemyBullets = [];
       state.lasers = [];
+      state.bossClones = [];
+      state.spawnQueue = [];
       spawnShockwave(e.x, e.y, 110, '#ffd147');
       spawnDecal(e.x, e.y, 24, 'rgba(110, 175, 42, 0.55)');
       spawnParticles(e.x, e.y, 45, '#a6e637', 30, 150, 2, 4, 0.7);
       spawnParticles(e.x, e.y, 30, '#ff6b35', 35, 130, 2, 4, 0.6);
       spawnFloatingText(e.x, e.y - 12, '¡JEFE DERROTADO!', '#ffd147', true);
-      // Clear any remaining eggs when boss dies
+      showBanner('¡JEFE DERROTADO!', '¡RELIQUIA ÚNICA DE JEFE DESBLOQUEADA!', 2.4);
+      // Clear any remaining minions/eggs when boss dies so reward opens immediately
       for (const other of state.enemies) {
-        if (other.type === 'egg') other.dead = true;
+        if (!other.isBoss) other.dead = true;
       }
     } else {
       addShake(e.type === 'tank' ? 3.5 : 1.6);
@@ -2604,7 +2607,7 @@
     return choices;
   }
 
-  function renderUpgradeCards(choices, levelsObj, onPick) {
+  function renderUpgradeCards(choices, levelsObj, onPick, isBoss = false) {
     state.currentUpgradeChoices = choices;
     const xboxKeys = ['X', 'Y', 'B'];
     upgradeCardsEl.innerHTML = '';
@@ -2613,7 +2616,7 @@
       const nextLv = curLv + 1;
       const lvLabel = curLv === 0 ? 'NUEVA • NV.1' : (nextLv >= upg.maxLevel ? `NV.${curLv} → MÁX` : `NV.${curLv} → NV.${nextLv}`);
       const card = document.createElement('button');
-      card.className = 'upgrade-card';
+      card.className = 'upgrade-card' + (isBoss ? ' boss-relic' : '');
       card.innerHTML = `
         <span class="upgrade-key">[${idx + 1} / ${xboxKeys[idx]}]</span>
         <div class="upgrade-icon">${upg.icon}</div>
@@ -2638,7 +2641,7 @@
     upgradeTag.textContent = wasBoss
       ? `¡MUNDO ${displayWorld} COMPLETADO! (+50 VIDA)`
       : `¡SALA ${displayWorld}-${state.stageInWorld} COMPLETADA!`;
-    upgradeHeading.textContent = 'ELIGE UNA MEJORA';
+    upgradeHeading.textContent = wasBoss ? '★ RELIQUIA ÚNICA DE JEFE ★' : 'ELIGE UNA MEJORA';
     renderUpgradeCards(choices, state.upgradeLevels, (upg) => {
       upg.apply(state.player);
       state.upgradeLevels[upg.id] = (state.upgradeLevels[upg.id] || 0) + 1;
@@ -2714,7 +2717,7 @@
 
     if (wasBoss) {
       upgradeTag.textContent = `¡MUNDO ${state.endlessLoop * WORLDS.length + state.worldIdx + 1} COMPLETADO! (+50 VIDA)`;
-      upgradeHeading.textContent = 'RECOMPENSA DE JEFE';
+      upgradeHeading.textContent = '★ RELIQUIA ÚNICA DE JEFE ★';
     } else {
       const displayWorld = state.endlessLoop * WORLDS.length + state.worldIdx + 1;
       upgradeTag.textContent = `¡SALA ${displayWorld}-${state.stageInWorld} COMPLETADA!`;
@@ -2737,7 +2740,7 @@
     }
 
     const hostChoices = buildUpgradeChoicesFor(state.upgradeLevels, wasBoss);
-    renderUpgradeCards(hostChoices, state.upgradeLevels, (upg) => applyUpgrade(upg));
+    renderUpgradeCards(hostChoices, state.upgradeLevels, (upg) => applyUpgrade(upg), wasBoss);
   }
 
   function applyUpgrade(upg) {
@@ -3793,6 +3796,7 @@
         if (oldE.isBoss) {
           addShake(11);
           spawnShockwave(oldE.x, oldE.y, 110, '#ffd147');
+          showBanner('¡JEFE DERROTADO!', '¡RELIQUIA ÚNICA DE JEFE DESBLOQUEADA!', 2.4);
           spawnFloatingText(oldE.x, oldE.y - 12, '¡JEFE DERROTADO!', '#ffd147', true);
         }
       }

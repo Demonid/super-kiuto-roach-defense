@@ -1588,3 +1588,12 @@ input[type="range"] {
     grid-template-columns: 1fr;
   }
 }
+
+.upgrade-card.boss-relic {
+  border-color: #ffd147;
+  box-shadow: 0 0 14px rgba(255, 209, 71, 0.35), inset 0 0 10px rgba(255, 209, 71, 0.15);
+  background: linear-gradient(180deg, #3b2412 0%, #1c1008 100%);
+}
+.upgrade-card.boss-relic .upgrade-title {
+  color: #ffd147;
+}

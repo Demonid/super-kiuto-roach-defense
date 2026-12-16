@@ -326,8 +326,8 @@
       }
       state.enemies = [];
       cheatScreen.classList.add('hidden');
-      if (audioScreen && !audioScreen.classList.contains('hidden')) {
-        audioScreen.classList.add('hidden');
+      if (audioModal && !audioModal.classList.contains('hidden')) {
+        audioModal.classList.add('hidden');
         state.mode = 'playing';
       }
     });
@@ -1903,13 +1903,10 @@
         music: isBoss ? 'boss' : w.music,
       }));
     }
-    updateHUD(dt);
+    updateHUD();
     if (mp.active && mp.isHost) {
-      mp.syncTimer -= dt;
-      if (mp.syncTimer <= 0) {
-        mp.syncTimer = 1 / 20;
-        sendWorldState();
-      }
+      mp.syncTimer = 1 / 20;
+      sendWorldState();
     }
   }
 
@@ -2689,6 +2686,7 @@
 
   // ---- BOSS AI BEHAVIORS (3 DISTINCT BOSSES, 3-5 PHASES WITH STUN INTERMISSIONS) ----
   function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
+    const target = nearestLivingPlayer(b.x, b.y) || state.player;
     state.bossElapsed += dt;
     b.dpsBucket = Math.max(0, b.dpsBucket - b.maxDps * dt);
 
@@ -4423,13 +4421,10 @@
       }
     }
 
-    updateHUD(dt);
+    updateHUD();
     if (mp.active && mp.isHost) {
-      mp.syncTimer -= dt;
-      if (mp.syncTimer <= 0) {
-        mp.syncTimer = 1 / 20;
-        sendWorldState();
-      }
+      mp.syncTimer = 1 / 20;
+      sendWorldState();
     }
   }
 

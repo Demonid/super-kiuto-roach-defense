@@ -340,6 +340,93 @@
     lastMoving: false,
   };
 
+  // ---- DIAGNÓSTICO Y LOGS DE BUGS / RED ----
+  const diag = {
+    startMs: Date.now(),
+    events: [],
+    lastLogAt: {},
+    lastSnapRxMs: 0,
+    stats: {
+      fpsDrops: 0,
+      maxFrameMs: 0,
+      snapCount: 0,
+      snapDropped: 0,
+      snapGaps: 0,
+      maxSnapGapMs: 0,
+      maxSnapBytes: 0,
+      maxBuffered: 0,
+      desyncs: 0,
+      maxDrift: 0,
+      wsCloses: 0,
+    },
+    log(tag, msg, throttleKey = null, throttleMs = 1500) {
+      const now = Date.now();
+      if (throttleKey) {
+        if (now - (this.lastLogAt[throttleKey] || 0) < throttleMs) return;
+        this.lastLogAt[throttleKey] = now;
+      }
+      const sec = ((now - this.startMs) / 1000).toFixed(1);
+      this.events.push(`${sec}s [${tag}] ${msg}`);
+      if (this.events.length > 120) this.events.shift();
+    },
+    exportText() {
+      const verEl = document.getElementById('version-badge');
+      const ver = verEl ? verEl.textContent.trim() : 'unknown';
+      const role = mp.active ? (mp.isHost ? 'HOST' : 'GUEST') : 'SOLO';
+      const dev = isTouchMobile ? 'MOBILE' : 'PC';
+      const s = this.stats;
+      const lines = [
+        `=== SUPER KIUTO DIAGNOSTICS ===`,
+        `Ver: ${ver} | Role: ${role} | Dev: ${dev} | Mode: ${state.mode}`,
+        `World: ${state.worldIdx + 1}-${state.stageInWorld} | Enemies: ${state.enemies.length} | Bullets: ${state.bullets.length}/${state.enemyBullets.length}`,
+        `Stats: fpsDrops=${s.fpsDrops} maxFrame=${s.maxFrameMs}ms snaps=${s.snapCount} dropped=${s.snapDropped}`,
+        `Net: snapGaps=${s.snapGaps} maxGap=${s.maxSnapGapMs}ms maxSnap=${s.maxSnapBytes}B maxBuf=${s.maxBuffered}B desyncs=${s.desyncs} maxDrift=${s.maxDrift}px wsCloses=${s.wsCloses}`,
+        `--- Events (last ${this.events.length}) ---`,
+        ...this.events,
+      ];
+      return lines.join('\n');
+    },
+    copy(btn = null) {
+      const text = this.exportText();
+      const done = () => {
+        if (btn) {
+          const orig = btn.dataset.orig || btn.textContent;
+          btn.dataset.orig = orig;
+          btn.textContent = '¡LOGS COPIADOS!';
+          setTimeout(() => { btn.textContent = orig; }, 1600);
+        } else if (state.mode === 'playing') {
+          showBanner('LOGS COPIADOS', 'Pégalos en el chat con Ctrl+V', 1.8);
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          done();
+        });
+      } else {
+        done();
+      }
+    },
+  };
+
+  window.addEventListener('error', (ev) => {
+    diag.log('ERR', `${ev.message} @ ${ev.filename}:${ev.lineno}`);
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    diag.log('PROMISE', String(ev.reason || 'rejected'));
+  });
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === 'F9') {
+      ev.preventDefault();
+      diag.copy();
+    }
+  });
+
   function getAllPlayers() {
     if (mp.active && mp.players.length > 0) return mp.players;
     return state.player ? [state.player] : [];
@@ -517,16 +604,21 @@
     }
     const ws = new WebSocket(url);
     mp.ws = ws;
+    diag.log('NET', `Connecting ${url} (${actionPayload.type})`);
 
     ws.onopen = () => {
+      diag.log('NET', 'WS open');
       ws.send(JSON.stringify(actionPayload));
     };
 
     ws.onerror = () => {
+      diag.log('ERR', 'WS error');
       setMpStatus('No se pudo conectar al servidor. Verifica la URL o inténtalo de nuevo.', true);
     };
 
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
+      diag.stats.wsCloses++;
+      diag.log('NET', `WS close code=${ev.code} clean=${ev.wasClean}`);
       if (mp.active && state.mode !== 'menu' && state.mode !== 'mp_lobby') {
         showBanner('CONEXIÓN PERDIDA', 'El servidor o anfitrión se desconectó', 2.6);
       }
@@ -2825,12 +2917,17 @@
 
   function sendWorldState() {
     if (!mp.active || !mp.isHost || !mp.ws || mp.ws.readyState !== 1) return;
-    if (mp.ws.bufferedAmount > 32768) return;
+    if (mp.ws.bufferedAmount > diag.stats.maxBuffered) diag.stats.maxBuffered = mp.ws.bufferedAmount;
+    if (mp.ws.bufferedAmount > 32768) {
+      diag.stats.snapDropped++;
+      diag.log('NET', `Host drop snap buf=${mp.ws.bufferedAmount}`, 'hdrop', 2000);
+      return;
+    }
 
     const r1 = (n) => Math.round(n * 10) / 10;
     const r2 = (n) => Math.round(n * 100) / 100;
 
-    mp.ws.send(JSON.stringify({
+    const payload = JSON.stringify({
       type: 'world_state',
       w: state.worldIdx,
       s: state.stageInWorld,
@@ -2882,10 +2979,25 @@
       mt: state.mortars.map((m) => [Math.round(m.x), Math.round(m.y), m.radius, r2(m.timer), m.maxTimer, m.color]),
       ls: state.lasers.map((ls) => [Math.round(ls.x), Math.round(ls.y), r2(ls.angle), r2(ls.warnTimer)]),
       pk: state.pickups.map((pk) => [Math.round(pk.x), Math.round(pk.y), r1(pk.life), r1(pk.bobPhase)]),
-    }));
+    });
+    diag.stats.snapCount++;
+    if (payload.length > diag.stats.maxSnapBytes) diag.stats.maxSnapBytes = payload.length;
+    mp.ws.send(payload);
   }
 
   function applyWorldSnapshot(snap) {
+    const nowMs = performance.now();
+    diag.stats.snapCount++;
+    if (diag.lastSnapRxMs > 0) {
+      const gap = Math.round(nowMs - diag.lastSnapRxMs);
+      if (gap > diag.stats.maxSnapGapMs) diag.stats.maxSnapGapMs = gap;
+      if (gap > 140) {
+        diag.stats.snapGaps++;
+        diag.log('LAG', `Snap gap ${gap}ms (en=${(snap.en || []).length} eb=${(snap.eb || []).length})`, 'sgap', 1200);
+      }
+    }
+    diag.lastSnapRxMs = nowMs;
+
     state.worldIdx = snap.w;
     state.stageInWorld = snap.s;
     state.endlessLoop = snap.el;
@@ -2950,9 +3062,14 @@
               old.dashDirY = savedDashDirY;
               old.dashTimer = Math.max(old.dashTimer, savedDashT);
             }
+            if (drift > diag.stats.maxDrift) diag.stats.maxDrift = Math.round(drift);
             if (drift > 110) {
+              diag.stats.desyncs++;
+              diag.log('DESYNC', `Hard snap drift=${Math.round(drift)}px`, 'desync', 1200);
               old.x = sp.x; old.y = sp.y;
             } else if (drift > 55) {
+              diag.stats.desyncs++;
+              diag.log('DESYNC', `Soft pull drift=${Math.round(drift)}px`, 'desync', 1200);
               old.x = curX + (sp.x - curX) * 0.18;
               old.y = curY + (sp.y - curY) * 0.18;
             } else if (!mp.lastMoving && !(old.dashActiveTimer > 0) && drift > 3) {
@@ -4495,6 +4612,12 @@
   let lastTime = performance.now();
   let lastCursorStyle = '';
   function loop(now) {
+    const rawMs = Math.round(now - lastTime);
+    if (rawMs > diag.stats.maxFrameMs) diag.stats.maxFrameMs = rawMs;
+    if (rawMs > 50 && state.mode === 'playing') {
+      diag.stats.fpsDrops++;
+      if (rawMs > 90) diag.log('FPS', `Frame spike ${rawMs}ms (en=${state.enemies.length})`, 'fps', 1500);
+    }
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     if (mobileControlsEl) {
@@ -4544,6 +4667,9 @@
   });
 
   // Initial setup
+  document.querySelectorAll('.logs-btn').forEach((btn) => {
+    btn.addEventListener('click', () => diag.copy(btn));
+  });
   generateClutter(1);
   state.player = createPlayer();
   refreshGamepadFocus();

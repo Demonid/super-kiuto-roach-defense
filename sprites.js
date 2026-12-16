@@ -674,6 +674,100 @@ window.Sprites = (() => {
     });
   }
 
+  // ---- BOSS 7: RAGNAROS CUCARACHO (32x32 Firelands Raid Boss) ----
+  function buildBoss7(enraged) {
+    const f = enraged ? '#ffffff' : '#ff9f1c';
+    return fromAscii([
+      '....KK....................KK....',
+      '...KYYK.......KKKK.......KYYK...',
+      '...KFFKK....KKRRRRKK....KKFFK...',
+      '....KFFKK..KRRFFFFRRK..KKFFK....',
+      '.....KFFKKKRRFYYYYFRRKKKFFK.....',
+      '......KRRRRRFFWWWWFFRRRRRK......',
+      '.....KKDDDDDDDDDDDDDDDDDDKK.....',
+      '....KDDGGGGGGGGGGGGGGGGGGDDK....',
+      '...KDGGRRRRRRRRRRRRRRRRRRGGDK...',
+      '..KDGGRRFFFFFFFFFFFFFFFFRRGGDK..',
+      '..KDGRRFFYYYYYYYYYYYYYYFFRRGDK..',
+      '.KDDGRFFYYWWWWWWWWWWWWYYFFRGDDK.',
+      '.KDDGRFFYYWWWWWWWWWWWWYYFFRGDDK.',
+      '..KDGRRFFYYYYYYYYYYYYYYFFRRGDK..',
+      '..KDGGRRFFFFFFFFFFFFFFFFRRGGDK..',
+      '...KDGGRRRRRRRRRRRRRRRRRRGGDK...',
+      '....KKDDDDDDDDDDDDDDDDDDDDKK....',
+      '.....KKFFRRRRRRRRRRRRRRFFKK.....',
+      '....KFFYYRRRRRRRRRRRRRRYYFFK....',
+      '...KFFY..KRRRRRRRRRRRRK..YFFK...',
+      '..KFFK....KKRRRRRRRRKK....KFFK..',
+      '..KKK.......KKKKKKKK.......KKK..',
+      '................................',
+    ], {
+      'K': '#140604', 'D': '#3d1008', 'R': '#b82514', 'F': f,
+      'Y': '#ffe066', 'G': '#5c4b47', 'W': '#ffffff'
+    });
+  }
+
+  // ---- BOSS 8: ARCHIMONDE DEL ENJAMBRE (32x32 Legion Fel Raid Boss) ----
+  function buildBoss8(enraged) {
+    const fel = enraged ? '#ffffff' : '#6ce048';
+    return fromAscii([
+      '..KKK......................KKK..',
+      '.KGGGK....................KGGGK.',
+      '.KGGGKK......KKKKKK......KKGGGK.',
+      '..KGGGKK...KKDDDDDDKK...KKGGGK..',
+      '...KGGDDKKKDDDDDDDDDDKKKDDGGK...',
+      '....KDDDDDDDDKKKKKKKKDDDDDDK....',
+      '...KDDGGGGGGKKFFFFFFKKGGGGGGDK..',
+      '..KDDGGDDDDDKFFWWWWFFKDDDDDGGDK.',
+      '..KDGGDDKKKKKFFFFFFFFKKKKKDDGGDK',
+      '.KDDGDDKKGGGGGGGGGGGGGGGGKKDDGDK',
+      '.KDDGDKKGGFFFFFFFFFFFFFFGGKKDGDK',
+      '.KDDGDKKGFWWFFFFFFFFFFWWFGKKDGDK',
+      '..KDGDDKKGGGGGGGGGGGGGGGGKKDDGDK',
+      '..KDDGDDKKKKKKKKKKKKKKKKKKDDGGDK',
+      '...KDDGGGGDDDDDDDDDDDDDDGGGGDDK.',
+      '....KKDDDDDDDDDDDDDDDDDDDDDDKK..',
+      '...KDDK..KDDDDDDDDDDDDDDK..KDDK.',
+      '..KFFK...KDDK........KDDK...KFFK',
+      '.KFFK....KFK..........KFK....KFF',
+      '.KKK.....KKK..........KKK.....KK',
+      '................................',
+    ], {
+      'K': '#061209', 'D': '#193822', 'G': '#2d6a3e', 'F': fel,
+      'W': '#e6fcf5'
+    });
+  }
+
+  // ---- BOSS 9: TITÁN SARGENTO (32x32 Cosmic Final Titan Boss) ----
+  function buildBoss9(enraged) {
+    const core = enraged ? '#ffd147' : '#ff3859';
+    return fromAscii([
+      '......KKKK..........KKKK........',
+      '....KKGGGGKK......KKGGGGKK......',
+      '...KGGCCCCGGKKKKKKGGCCCCGGK.....',
+      '..KGGCCCCCCGGGGGGGGCCCCCCGGK....',
+      '..KGCCDDDDCCCCCCCCCCCCDDDDCCGK..',
+      '.KGCCHHKKKKCCCCCCCCCCKKKKHHCCGK.',
+      '.KGCCHKWWWWKCCCCCCCCKWWWWKHCCGK.',
+      '.KGCCDKKKKKCCCCCCCCCCKKKKKDCCGK.',
+      '..KGCCDDDDDDDDKKKKDDDDDDDDCCGK..',
+      '..KGGCCDDDDKKCCCCCCKKDDDDCCGGK..',
+      '...KGGCCDDDKCEEEEEEECKDDDCCGGK..',
+      '...KGGCCDDDKCEWWWWWWECKDDDCCGGK.',
+      '..KGGCCDDDDKCEEEEEEECKDDDDCCGGK.',
+      '..KGCCDDDDDDKKCCCCCCKKDDDDDDCCGK',
+      '.KGGCCDDDDDDDDDDDDDDDDDDDDDDCCGG',
+      '.KGC.KDDDDGGGGGGGGGGGGGGDDDDK.CG',
+      '.KK..KDDGGK............KGGDDK..K',
+      '.....KGGGK..............KGGGK...',
+      '.....KKKK................KKKK...',
+      '................................',
+    ], {
+      'K': '#080b14', 'G': '#4a5568', 'C': '#228be6', 'D': '#152238',
+      'H': '#74c0fc', 'E': core, 'W': '#ffffff'
+    });
+  }
+
   const boss1Normal = buildBoss1(false);
   const boss1Enraged = buildBoss1(true);
   const boss2Normal = buildBoss2(false);
@@ -686,6 +780,12 @@ window.Sprites = (() => {
   const boss5Enraged = buildBoss5(true);
   const boss6Normal = buildBoss6(false);
   const boss6Enraged = buildBoss6(true);
+  const boss7Normal = buildBoss7(false);
+  const boss7Enraged = buildBoss7(true);
+  const boss8Normal = buildBoss8(false);
+  const boss8Enraged = buildBoss8(true);
+  const boss9Normal = buildBoss9(false);
+  const boss9Enraged = buildBoss9(true);
 
   // ---- NEW ENEMY TYPES (Worlds 2-6) ----
   // 5. Bomber Roach (Glowing Orange Fuse)
@@ -748,6 +848,36 @@ window.Sprites = (() => {
   );
   voidstalker.push(makeFlash(voidstalker[0]));
 
+  // 9. Shadow Priest (Healer/Buffer Void Caster)
+  const shadowpriest = [0, 1].map((step) =>
+    fromAscii([
+      '....KKKKKK....',
+      '...KPPPPPPK...',
+      '..KPPVVVVPPK..',
+      '.KPVWWKKWWVPK.',
+      '.KPPPPPPPPPPK.',
+      '..KPPVVVVPPK..',
+      step === 0 ? '..K.KPPPPK.K..' : '.K..KPPPPK..K.',
+      '....KKKKKK....',
+    ], { 'K': '#12061c', 'P': '#6d28d9', 'V': '#c084fc', 'W': '#ffffff' })
+  );
+  shadowpriest.push(makeFlash(shadowpriest[0]));
+
+  // 10. Infernal Brute (Molten Fire Golem Roach)
+  const infernal = [0, 1].map((step) =>
+    fromAscii([
+      '..KKKKKKKKKK..',
+      '.KRRRRRRRRRRK.',
+      'KRRFFYYYYFFRRK',
+      'KRFYYWWWWYYFRK',
+      'KRRFFFFFFFFRRK',
+      '.KRRRRRRRRRRK.',
+      step === 0 ? '.K.KRRRRRRK.K.' : 'K..KRRRRRRK..K',
+      '....KKKKKK....',
+    ], { 'K': '#1c0704', 'R': '#9c2214', 'F': '#ff6b35', 'Y': '#ffd43b', 'W': '#ffffff' })
+  );
+  infernal.push(makeFlash(infernal[0]));
+
   return {
     player: [playerFrame0, playerFrame1],
     skins: SKINS,
@@ -759,12 +889,17 @@ window.Sprites = (() => {
     charger,
     frostmage,
     voidstalker,
+    shadowpriest,
+    infernal,
     boss1: { normal: boss1Normal, enraged: boss1Enraged, flash: makeFlash(boss1Normal) },
     boss2: { normal: boss2Normal, curled: boss2Curled, flash: makeFlash(boss2Normal) },
     boss3: { normal: boss3Normal, desp: boss3Desp, flash: makeFlash(boss3Normal) },
     boss4: { normal: boss4Normal, enraged: boss4Enraged, flash: makeFlash(boss4Normal) },
     boss5: { normal: boss5Normal, enraged: boss5Enraged, flash: makeFlash(boss5Normal) },
     boss6: { normal: boss6Normal, enraged: boss6Enraged, flash: makeFlash(boss6Normal) },
+    boss7: { normal: boss7Normal, enraged: boss7Enraged, flash: makeFlash(boss7Normal) },
+    boss8: { normal: boss8Normal, enraged: boss8Enraged, flash: makeFlash(boss8Normal) },
+    boss9: { normal: boss9Normal, enraged: boss9Enraged, flash: makeFlash(boss9Normal) },
     eggSac: { normal: eggSac, flash: makeFlash(eggSac) },
     clutter: { can: canSprite, cup: cupSprite, pizza: pizzaSprite },
   };

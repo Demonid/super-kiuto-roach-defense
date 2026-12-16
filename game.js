@@ -1596,6 +1596,50 @@
         { x: W - 122, y: H - 110, w: 26, h: 26, type: 'voidMonolith' },
       ],
     },
+    {
+      id: 7,
+      name: 'TEMPLO DEL FUEGO NEGRO',
+      rooms: ['PUENTE DE MAGMA', 'FORJA DEL NÚCLEO', 'CRÁTER DEL SEÑOR', 'ALTAR DE BRASAS', 'NÚCLEO DE MAGMA'],
+      music: 'world7',
+      bossType: 'boss7',
+      bossName: 'RAGNAROS CUCARACHO',
+      bossBars: 5,
+      obstacles: [
+        { x: 112, y: 84, w: 26, h: 26, type: 'cinderPillar' },
+        { x: W - 138, y: 84, w: 26, h: 26, type: 'cinderPillar' },
+        { x: 112, y: H - 110, w: 26, h: 26, type: 'cinderPillar' },
+        { x: W - 138, y: H - 110, w: 26, h: 26, type: 'cinderPillar' },
+      ],
+    },
+    {
+      id: 8,
+      name: 'CIUDADELA DE LA LEGIÓN',
+      rooms: ['PORTAL VIL', 'PASILLO DEMONÍACO', 'ALTAR DE ALMAS', 'TORRE DEL CAOS', 'CUMBRE DE ARGUS'],
+      music: 'world8',
+      bossType: 'boss8',
+      bossName: 'ARCHIMONDE DEL ENJAMBRE',
+      bossBars: 6,
+      obstacles: [
+        { x: 196, y: 66, w: 88, h: 20, type: 'felAltar' },
+        { x: 88, y: 128, w: 26, h: 30, type: 'felPillar' },
+        { x: W - 114, y: 128, w: 26, h: 30, type: 'felPillar' },
+      ],
+    },
+    {
+      id: 9,
+      name: 'TRONO DEL TITÁN CAÍDO',
+      rooms: ['SALÓN ESTELAR', 'FORJA CÓSMICA', 'CRUCE DEL DESTINO', 'ANTESALA DEL TITÁN', 'TRONO DEL TITÁN'],
+      music: 'world9',
+      bossType: 'boss9',
+      bossName: 'TITÁN SARGENTO',
+      bossBars: 6,
+      obstacles: [
+        { x: 96, y: 84, w: 26, h: 26, type: 'titanPillar' },
+        { x: W - 122, y: 84, w: 26, h: 26, type: 'titanPillar' },
+        { x: 96, y: H - 110, w: 26, h: 26, type: 'titanPillar' },
+        { x: W - 122, y: H - 110, w: 26, h: 26, type: 'titanPillar' },
+      ],
+    },
   ];
 
   const SPAWN_POINTS = [
@@ -1766,6 +1810,7 @@
     mortars: [],     // telegraphed falling acid/grease bombs
     lasers: [],      // Emperor Prime telegraphed plasma beams
     bossClones: [],  // Holographic / Void boss clones
+    raidZone: null,  // WoW Raid mechanic zone (soak or break_shield)
     pickups: [],     // random health drops
     lightningArcs: [], // visual chain lightning bolts
     upgradeLevels: {},
@@ -1838,6 +1883,7 @@
       stormCore: 0,
       shotCounter: 0,
       invulnTimer: 0,
+      markedTimer: 0,
       recoil: 0,
       muzzleFlash: 0,
       walkPhase: 0,
@@ -1890,7 +1936,8 @@
     if (stageNum === ROOMS_PER_WORLD) {
       q.push(w.bossType);
       const escorts = 6 + Math.min(4, wIdx) * 2 + state.endlessLoop * 3;
-      const escortPool = wIdx >= 4 ? ['voidstalker', 'frostmage', 'charger', 'runner']
+      const escortPool = wIdx >= 6 ? ['infernal', 'shadowpriest', 'voidstalker', 'charger']
+        : wIdx >= 4 ? ['voidstalker', 'frostmage', 'charger', 'runner']
         : wIdx >= 3 ? ['frostmage', 'charger', 'bomber', 'runner']
         : wIdx >= 2 ? ['charger', 'bomber', 'spitter', 'runner']
         : ['tank', 'runner', 'scuttler'];
@@ -1904,13 +1951,15 @@
     const total = Math.round(13 + Math.min(18, diff) * 1.6);
     for (let i = 0; i < total; i++) {
       const r = Math.random();
-      if (wIdx >= 4 && r < 0.16) q.push('voidstalker');
-      else if (wIdx >= 3 && r < 0.30) q.push('frostmage');
-      else if (wIdx >= 2 && r < 0.44) q.push('charger');
-      else if (wIdx >= 1 && r < 0.56) q.push('bomber');
-      else if (diff >= 3 && r < 0.70) q.push('spitter');
-      else if (diff >= 2 && r < 0.82) q.push('tank');
-      else if (r < 0.92) q.push('runner');
+      if (wIdx >= 6 && r < 0.16) q.push('shadowpriest');
+      else if (wIdx >= 6 && r < 0.30) q.push('infernal');
+      else if (wIdx >= 4 && r < 0.42) q.push('voidstalker');
+      else if (wIdx >= 3 && r < 0.54) q.push('frostmage');
+      else if (wIdx >= 2 && r < 0.66) q.push('charger');
+      else if (wIdx >= 1 && r < 0.76) q.push('bomber');
+      else if (diff >= 3 && r < 0.84) q.push('spitter');
+      else if (diff >= 2 && r < 0.90) q.push('tank');
+      else if (r < 0.95) q.push('runner');
       else q.push('scuttler');
     }
     return q;
@@ -1926,6 +1975,7 @@
     state.mortars = [];
     state.lasers = [];
     state.bossClones = [];
+    state.raidZone = null;
     state.pickups = [];
     state.lightningArcs = [];
     state.bossElapsed = 0;
@@ -1994,13 +2044,13 @@
     const hpScale = (1 + (diff - 1) * 0.14) * world3Factor * mpHpMult;
     const spdBonus = Math.min(18, diff - 1) * 1.4;
 
-    // Boss Spawns — 6 World Bosses with multi-phase Stun/Swarm recovery intermissions
-    if (type === 'boss1' || type === 'boss2' || type === 'boss3' || type === 'boss4' || type === 'boss5' || type === 'boss6') {
+    // Boss Spawns — 9 World Bosses with multi-phase Stun/Swarm recovery intermissions
+    if (type.startsWith('boss')) {
       const w = currentWorld();
       const totalBars = w.bossBars + state.endlessLoop;
-      const baseHpMap = { boss1: 2040, boss2: 2680, boss3: 3315, boss4: 3800, boss5: 4300, boss6: 4850 };
-      const secMap = { boss1: 22, boss2: 21, boss3: 20, boss4: 20, boss5: 19, boss6: 18 };
-      const spdMap = { boss1: 48, boss2: 44, boss3: 46, boss4: 52, boss5: 46, boss6: 48 };
+      const baseHpMap = { boss1: 2040, boss2: 2680, boss3: 3315, boss4: 3800, boss5: 4300, boss6: 4850, boss7: 5200, boss8: 5600, boss9: 6100 };
+      const secMap = { boss1: 22, boss2: 21, boss3: 20, boss4: 20, boss5: 19, boss6: 18, boss7: 18, boss8: 18, boss9: 17 };
+      const spdMap = { boss1: 48, boss2: 44, boss3: 46, boss4: 52, boss5: 46, boss6: 48, boss7: 45, boss8: 48, boss9: 50 };
       const baseBarHp = baseHpMap[type] || 3315;
       const hpPerBar = Math.round(baseBarHp * (1 + state.endlessLoop * 0.5) * (1 + (playerCount - 1) * 0.65));
       const targetSecPerBar = secMap[type] || 20;
@@ -2078,6 +2128,8 @@
       charger:     { radius: 8,   hp: 52 * hpScale, speed: 42 + spdBonus * 0.7,  damage: 17 + Math.floor(diff / 3), score: 160 },
       frostmage:   { radius: 7,   hp: 38 * hpScale, speed: 44 + spdBonus * 0.6,  damage: 15 + Math.floor(diff / 3), score: 175 },
       voidstalker: { radius: 7,   hp: 42 * hpScale, speed: 58 + spdBonus * 0.8,  damage: 16 + Math.floor(diff / 3), score: 190 },
+      shadowpriest:{ radius: 7,   hp: 44 * hpScale, speed: 42 + spdBonus * 0.55, damage: 16 + Math.floor(diff / 3), score: 210 },
+      infernal:    { radius: 9.5, hp: 92 * hpScale, speed: 40 + spdBonus * 0.6,  damage: 20 + Math.floor(diff / 2), score: 230 },
     };
     const cfg = cfgs[type] || cfgs.scuttler;
     state.enemies.push({
@@ -2308,6 +2360,26 @@
       if (boss.phase === 5) return 'FASE 5: ¡LÁSERES ROTATORIOS DEL ABISMO!';
       return 'FASE FINAL: ¡APOCALIPSIS DEL DIOS ANTIGUO!';
     }
+    if (boss.type === 'boss7') {
+      if (boss.phase === 2) return 'FASE 2: ¡ESCUDO ÍGNEO — LLEVA LA MARCA A LA RUNA!';
+      if (boss.phase === 3) return 'FASE 3: ¡OLEADAS DE MAGMA!';
+      if (boss.phase === 4) return 'FASE 4: ¡HIJOS DE LA LLAMA!';
+      return 'FASE FINAL: ¡NÚCLEO DE MAGMA ARDIENTE!';
+    }
+    if (boss.type === 'boss8') {
+      if (boss.phase === 2) return 'FASE 2: ¡SELLOS VILES — PÁRATE PARA ABSORBER!';
+      if (boss.phase === 3) return 'FASE 3: ¡SACERDOTES DE LA LEGIÓN!';
+      if (boss.phase === 4) return 'FASE 4: ¡FUEGO VIL PERSECUTOR!';
+      if (boss.phase === 5) return 'FASE 5: ¡LLUVIA DEL CAOS!';
+      return 'FASE FINAL: ¡FURIA DE ARGUS!';
+    }
+    if (boss.type === 'boss9') {
+      if (boss.phase === 2) return 'FASE 2: ¡BARRERA TITÁNICA — ROMPE EL ESCUDO!';
+      if (boss.phase === 3) return 'FASE 3: ¡ESPIRAL DE ESTRELLAS CAÍDAS!';
+      if (boss.phase === 4) return 'FASE 4: ¡RAYOS DEL TITÁN!';
+      if (boss.phase === 5) return 'FASE 5: ¡ANILLO DE ANIQUILACIÓN!';
+      return 'FASE FINAL: ¡COLAPSO CÓSMICO!';
+    }
     return '¡FASE DESBLOQUEADA!';
   }
 
@@ -2373,7 +2445,10 @@
       dmg = Math.round(dmg * (1 + p.frostLevel * 0.15));
     }
 
-    // King Grease-Roach takes 50% reduced damage while curled & spinning!
+    // Escudo de Raid (Boss 7 y Boss 9): reduce daño un 85% hasta romperlo con la mecánica!
+    if (e.isBoss && e.shieldActive) {
+      dmg = Math.max(1, Math.round(dmg * 0.15));
+    }
     if (e.type === 'boss2' && e.aiState === 'spinRoll') {
       dmg = Math.max(2, Math.round(dmg * 0.5));
     }
@@ -3491,6 +3566,184 @@
         b.aiState = 'chase'; b.aiTimer = p6 ? 0.85 : 1.2;
       }
     }
+
+    // ---- BOSS 7: RAGNAROS CUCARACHO (WoW Molten Core / Firelands, 5 Phases) ----
+    if (b.type === 'boss7') {
+      const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5;
+      const spdMult = 1 + (b.phase - 1) * 0.1;
+
+      if (b.aiState === 'chase') {
+        b.angle = Math.atan2(dy, dx);
+        b.x += dirX * b.speed * spdMult * dt;
+        b.y += dirY * b.speed * spdMult * dt;
+        resolveObstacles(b);
+
+        if (b.aiTimer <= 0) {
+          const r = Math.random();
+          if (p2 && !b.shieldActive && !state.raidZone && r < 0.30) {
+            // Mecánica WoW: Escudo Ígneo + Marca + Runa de Agua para romper escudo!
+            b.shieldActive = true;
+            target.markedTimer = 6.0;
+            const zx = clamp(target.x > W / 2 ? WALL + 55 : W - WALL - 55, WALL + 40, W - WALL - 40);
+            const zy = clamp(target.y > H / 2 ? WALL + 48 : H - WALL - 48, WALL + 40, H - WALL - 40);
+            state.raidZone = {
+              x: zx, y: zy, radius: 24, color: '#52ffea',
+              timer: 6.0, maxTimer: 6.0, mode: 'break_shield',
+              label: '¡LLEVA LA MARCA AQUÍ!', soakTime: 0,
+            };
+            showBanner('¡ESCUDO ÍGNEO!', '¡Lleva la MARCA a la Runa Azul para romper el escudo!', 2.6);
+            window.sound.playBossRoar();
+            b.aiTimer = 1.4;
+          } else if (p3 && r < 0.56) {
+            // Oleada de Magma (línea de fuego que cruza la sala)
+            const fromTop = Math.random() < 0.5;
+            const gap = Math.floor(rand(2, 9));
+            const startY = fromTop ? WALL + 10 : H - WALL - 10;
+            const vy = fromTop ? 88 * spdMult : -88 * spdMult;
+            for (let k = 0; k <= 10; k++) {
+              if (k === gap || k === gap + 1) continue;
+              const bx = WALL + 24 + k * ((W - WALL * 2 - 48) / 10);
+              state.enemyBullets.push({ x: bx, y: startY, vx: 0, vy, radius: 4.2, damage: 19, life: 3.4, color: '#ff9f1c' });
+            }
+            b.aiTimer = 1.4;
+          } else if (p4 && r < 0.78 && state.enemies.length < 8) {
+            // Hijos de la Llama
+            spawnEnemy('infernal', rand(WALL + 35, W - WALL - 35), rand(WALL + 35, H - WALL - 35));
+            spawnEnemy('bomber', rand(WALL + 35, W - WALL - 35), rand(WALL + 35, H - WALL - 35));
+            window.sound.playBossRoar();
+            b.aiTimer = 1.4;
+          } else {
+            // Martillo de Sulfuras (martillazo + morteros en cruz)
+            const ring = p5 ? 14 : 10;
+            for (let k = 0; k < ring; k++) {
+              const a = (Math.PI * 2 * k) / ring;
+              state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 112 * spdMult, vy: Math.sin(a) * 112 * spdMult, radius: 3.6, damage: 18, life: 2.4, color: '#ff6b35' });
+            }
+            spawnMortar(target.x, target.y, '#ff9f1c', 0.9, 8, 16);
+            b.aiTimer = 1.25;
+          }
+        }
+      }
+    }
+
+    // ---- BOSS 8: ARCHIMONDE DEL ENJAMBRE (WoW Legion Raid Boss, 6 Phases) ----
+    if (b.type === 'boss8') {
+      const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5, p6 = b.phase >= 6;
+      const spdMult = 1 + (b.phase - 1) * 0.1;
+
+      if (b.aiState === 'chase') {
+        b.angle = Math.atan2(dy, dx);
+        b.x += dirX * b.speed * spdMult * dt;
+        b.y += dirY * b.speed * spdMult * dt;
+        resolveObstacles(b);
+
+        if (b.aiTimer <= 0) {
+          const r = Math.random();
+          if (p2 && !state.raidZone && r < 0.30) {
+            // Mecánica WoW Soak: Sello Vil (párate dentro 0.6s para absorberlo y aturdir al jefe!)
+            const zx = clamp(rand(WALL + 60, W - WALL - 60), WALL + 45, W - WALL - 45);
+            const zy = clamp(rand(WALL + 50, H - WALL - 50), WALL + 45, H - WALL - 45);
+            state.raidZone = {
+              x: zx, y: zy, radius: 24, color: '#6ce048',
+              timer: 3.8, maxTimer: 3.8, mode: 'soak',
+              label: '¡ABSORBE EL SELLO!', soakTime: 0,
+            };
+            showBanner('¡SELLO DE LA LEGIÓN!', '¡Párate en el círculo verde antes de que explote!', 2.4);
+            window.sound.playBossRoar();
+            b.aiTimer = 1.45;
+          } else if (p4 && r < 0.56) {
+            // Fuego Vil Persecutor (orbes lentos que dejan charcos)
+            const a = Math.atan2(dy, dx);
+            state.enemyBullets.push({
+              x: b.x, y: b.y, vx: Math.cos(a) * 76, vy: Math.sin(a) * 76,
+              radius: 4.5, damage: 19, life: 4.0, color: '#6ce048', homing: true,
+            });
+            b.aiTimer = 1.2;
+          } else if (p3 && r < 0.78 && state.enemies.length < 8) {
+            spawnEnemy('shadowpriest', rand(WALL + 35, W - WALL - 35), rand(WALL + 35, H - WALL - 35));
+            spawnEnemy('voidstalker', rand(WALL + 35, W - WALL - 35), rand(WALL + 35, H - WALL - 35));
+            b.aiTimer = 1.4;
+          } else {
+            // Lluvia del Caos
+            const mCount = p5 ? 5 : 3;
+            for (let k = 0; k < mCount; k++) {
+              spawnMortar(target.x + rand(-65, 65), target.y + rand(-50, 50), '#6ce048', 0.95, 8, p5 ? 18 : 0);
+            }
+            const aim = Math.atan2(dy, dx);
+            for (let k = -2; k <= 2; k++) {
+              const a = aim + k * 0.22;
+              state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 118 * spdMult, vy: Math.sin(a) * 118 * spdMult, radius: 3.5, damage: 18, life: 2.3, color: '#6ce048' });
+            }
+            b.aiTimer = 1.25;
+          }
+        }
+      }
+    }
+
+    // ---- BOSS 9: TITÁN SARGENTO (WoW Cosmic Final Raid Boss, 6 Phases) ----
+    if (b.type === 'boss9') {
+      const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5, p6 = b.phase >= 6;
+      const spdMult = 1 + (b.phase - 1) * 0.1;
+
+      if (b.aiState === 'chase') {
+        b.angle = Math.atan2(dy, dx);
+        b.x += dirX * b.speed * spdMult * dt;
+        b.y += dirY * b.speed * spdMult * dt;
+        resolveObstacles(b);
+
+        if (b.aiTimer <= 0) {
+          const r = Math.random();
+          if (p2 && !b.shieldActive && !state.raidZone && r < 0.28) {
+            // Barrera Titánica: lleva la Marca Cósmica a la Runa de Sobrecarga para romper su escudo!
+            b.shieldActive = true;
+            target.markedTimer = 5.5;
+            const zx = clamp(target.x > W / 2 ? WALL + 58 : W - WALL - 58, WALL + 42, W - WALL - 42);
+            const zy = clamp(target.y > H / 2 ? WALL + 48 : H - WALL - 48, WALL + 42, H - WALL - 42);
+            state.raidZone = {
+              x: zx, y: zy, radius: 24, color: '#ffd147',
+              timer: 5.5, maxTimer: 5.5, mode: 'break_shield',
+              label: '¡ROMPE SU ESCUDO AQUÍ!', soakTime: 0,
+            };
+            showBanner('¡BARRERA TITÁNICA!', '¡Lleva la MARCA a la Runa Dorada para destruir su escudo!', 2.6);
+            window.sound.playBossRoar();
+            b.aiTimer = 1.35;
+          } else if (p4 && r < 0.54) {
+            // Rayos del Titán (cruz rotatoria)
+            const base = rand(0, Math.PI / 4);
+            for (let k = 0; k < 4; k++) {
+              state.lasers.push({
+                x: b.x, y: b.y, angle: base + (Math.PI / 2) * k,
+                rotSpeed: p5 ? 0.55 : 0.35, warnTimer: 0.72, fireTimer: 1.15, fired: false,
+              });
+            }
+            b.aiState = 'laserHold';
+            b.aiTimer = 1.7;
+          } else if (p3 && r < 0.78) {
+            // Espiral de Estrellas Caídas
+            const arms = p6 ? 6 : 5;
+            const base = state.time * 2.5;
+            for (let k = 0; k < arms; k++) {
+              const a = base + (Math.PI * 2 * k) / arms;
+              state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 116 * spdMult, vy: Math.sin(a) * 116 * spdMult, radius: 3.6, damage: 19, life: 2.6, color: '#74c0fc' });
+            }
+            if (p5) spawnMortar(target.x + rand(-40, 40), target.y + rand(-35, 35), '#ffd147', 0.9, 10, 0);
+            b.aiTimer = 0.85;
+          } else {
+            // Anillo de Aniquilación (con salida)
+            const ring = p6 ? 18 : 14;
+            const gap = Math.floor(rand(0, ring));
+            for (let k = 0; k < ring; k++) {
+              if (k === gap || k === (gap + 1) % ring) continue;
+              const a = (Math.PI * 2 * k) / ring;
+              state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 108 * spdMult, vy: Math.sin(a) * 108 * spdMult, radius: 3.6, damage: 19, life: 2.8, color: '#ffd147' });
+            }
+            b.aiTimer = 1.1;
+          }
+        }
+      } else if (b.aiState === 'laserHold' && b.aiTimer <= 0) {
+        b.aiState = 'chase'; b.aiTimer = 1.1;
+      }
+    }
   }
 
   // ---- MULTIPLAYER SNAPSHOT & CLIENT SYNC ----
@@ -3577,6 +3830,7 @@
         wp: r1(pl.walkPhase), iv: r1(pl.invulnTimer),
         ra: pl.raidAura, ob: pl.orbitals, oa: r2(pl.orbitalAngle),
         dr: pl.drones || 0, da: r2(pl.droneAngle || 0),
+        mk: r1(pl.markedTimer || 0),
         ab: r1(pl.auraBlockCd),
       })),
       en: state.enemies.map((e) => {
@@ -3593,7 +3847,8 @@
             e.aiState, r2(e.spinAngle || 0),
             r2(e.dirX || 0), r2(e.dirY || 0),
             r1(e.phaseShiftTimer || 0),
-            e.teleportTarget ? [Math.round(e.teleportTarget.x), Math.round(e.teleportTarget.y)] : null
+            e.teleportTarget ? [Math.round(e.teleportTarget.x), Math.round(e.teleportTarget.y)] : null,
+            e.shieldActive ? 1 : 0
           );
         }
         return arr;
@@ -3604,6 +3859,7 @@
       mt: state.mortars.map((m) => [Math.round(m.x), Math.round(m.y), m.radius, r2(m.timer), m.maxTimer, m.color]),
       ls: state.lasers.map((ls) => [Math.round(ls.x), Math.round(ls.y), r2(ls.angle), r2(ls.warnTimer)]),
       bc: state.bossClones.map((c) => [Math.round(c.x), Math.round(c.y), r2(c.angle), r2(c.life), c.maxLife, c.type]),
+      rz: state.raidZone ? [Math.round(state.raidZone.x), Math.round(state.raidZone.y), state.raidZone.radius, state.raidZone.color, r1(state.raidZone.timer), state.raidZone.maxTimer, state.raidZone.label] : null,
       pk: state.pickups.map((pk) => [Math.round(pk.x), Math.round(pk.y), r1(pk.life), r1(pk.bobPhase)]),
     });
     diag.stats.snapCount++;
@@ -3647,7 +3903,7 @@
           bulletSpeed: sp.bs || 320, bulletRadius: sp.br || 2.8,
           downed: !!sp.dn, reviveProgress: sp.rp, recoil: sp.rc, muzzleFlash: sp.mf,
           walkPhase: sp.wp, invulnTimer: sp.iv, raidAura: sp.ra, orbitals: sp.ob,
-          orbitalAngle: sp.oa, drones: sp.dr || 0, droneAngle: sp.da || 0, auraBlockCd: sp.ab,
+          orbitalAngle: sp.oa, drones: sp.dr || 0, droneAngle: sp.da || 0, markedTimer: sp.mk || 0, auraBlockCd: sp.ab,
         };
         const old = oldMap.get(sp.id);
         if (old) {
@@ -3740,6 +3996,7 @@
         dirX: se[21] || 0, dirY: se[22] || 0,
         phaseShiftTimer: se[23] || 0,
         teleportTarget: se[24] ? { x: se[24][0], y: se[24][1] } : null,
+        shieldActive: !!se[25],
       } : {
         id: se.id, type: se.t, isBoss: !!se.b, name: se.nm,
         x: se.x, y: se.y, vx: se.vx, vy: se.vy,
@@ -3813,6 +4070,7 @@
     state.mortars = (snap.mt || []).map((m) => ({ x: m[0], y: m[1], radius: m[2], timer: m[3], maxTimer: m[4], color: m[5] }));
     state.lasers = (snap.ls || []).map((ls) => ({ x: ls[0], y: ls[1], angle: ls[2], warnTimer: ls[3] }));
     state.bossClones = (snap.bc || []).map((c) => ({ x: c[0], y: c[1], angle: c[2], life: c[3], maxLife: c[4], type: c[5] }));
+    state.raidZone = snap.rz ? { x: snap.rz[0], y: snap.rz[1], radius: snap.rz[2], color: snap.rz[3], timer: snap.rz[4], maxTimer: snap.rz[5], label: snap.rz[6] } : null;
     state.pickups = (snap.pk || []).map((pk) => ({ x: pk[0], y: pk[1], life: pk[2], bobPhase: pk[3] }));
 
     const boss = state.enemies.find((e) => e.isBoss);
@@ -4383,6 +4641,69 @@
       if (state.bossClones[i].life <= 0) state.bossClones.splice(i, 1);
     }
 
+    // WoW Raid Mechanic Zone & Player Marks
+    for (const pl of allPlayers) {
+      if (pl.markedTimer > 0) {
+        pl.markedTimer = Math.max(0, pl.markedTimer - dt);
+      }
+    }
+    if (state.raidZone) {
+      const rz = state.raidZone;
+      rz.timer -= dt;
+      const boss = state.enemies.find((e) => e.isBoss);
+      if (rz.mode === 'break_shield') {
+        const carrier = allPlayers.find((pl) => !pl.downed && pl.markedTimer > 0 && dist(pl.x, pl.y, rz.x, rz.y) <= rz.radius + 6);
+        if (carrier) {
+          carrier.markedTimer = 0;
+          state.raidZone = null;
+          window.sound.playPhaseBreak();
+          addShake(9);
+          spawnShockwave(rz.x, rz.y, 85, rz.color);
+          if (boss) {
+            boss.shieldActive = false;
+            boss.stunned = true;
+            boss.stunTimer = 1.6;
+            boss.hp = Math.max(1, boss.hp - Math.round(boss.maxHp * 0.12));
+            spawnFloatingText(boss.x, boss.y - 16, '¡ESCUDO ROTO!', '#ffd147', true);
+          }
+          showBanner('¡ESCUDO DESTRUIDO!', '¡El jefe está vulnerable y aturdido!', 1.8);
+        } else if (rz.timer <= 0) {
+          state.raidZone = null;
+          if (boss) boss.shieldActive = false;
+          for (const pl of allPlayers) {
+            if (!pl.downed && pl.markedTimer > 0) {
+              pl.markedTimer = 0;
+              damagePlayer(20, pl);
+            }
+          }
+        }
+      } else if (rz.mode === 'soak') {
+        const soaker = allPlayers.find((pl) => !pl.downed && dist(pl.x, pl.y, rz.x, rz.y) <= rz.radius + 4);
+        if (soaker) rz.soakTime = (rz.soakTime || 0) + dt;
+        else rz.soakTime = Math.max(0, (rz.soakTime || 0) - dt * 0.5);
+        if ((rz.soakTime || 0) >= 0.55) {
+          state.raidZone = null;
+          window.sound.playHeal();
+          spawnShockwave(rz.x, rz.y, 60, '#6ce048');
+          if (boss) {
+            boss.stunned = true;
+            boss.stunTimer = 1.4;
+            boss.hp = Math.max(1, boss.hp - Math.round(boss.maxHp * 0.08));
+            spawnFloatingText(boss.x, boss.y - 16, '¡SELLO ABSORBIDO!', '#6ce048', true);
+          }
+        } else if (rz.timer <= 0) {
+          state.raidZone = null;
+          window.sound.playExplosion();
+          addShake(8);
+          spawnShockwave(rz.x, rz.y, 90, '#6ce048');
+          for (let k = 0; k < 14; k++) {
+            const a = (Math.PI * 2 * k) / 14;
+            state.enemyBullets.push({ x: rz.x, y: rz.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, radius: 3.6, damage: 20, life: 2.5, color: '#6ce048' });
+          }
+        }
+      }
+    }
+
     for (let i = state.lasers.length - 1; i >= 0; i--) {
       const ls = state.lasers[i];
       if (ls.warnTimer > 0) {
@@ -4532,6 +4853,29 @@
                 radius: 3.0, damage: 15, life: 2.0, color: '#d66bff',
               });
             }
+          }
+        } else if (e.type === 'shadowpriest') {
+          e.shootTimer -= dt;
+          if (d < 135) { mx = -dirX * 0.4; my = -dirY * 0.4; }
+          if (e.shootTimer <= 0) {
+            e.shootTimer = 2.6;
+            const wounded = state.enemies.find((o) => !o.dead && !o.isBoss && o !== e && o.hp < o.maxHp && dist(e.x, e.y, o.x, o.y) < 130);
+            if (wounded) {
+              wounded.hp = Math.min(wounded.maxHp, wounded.hp + Math.round(wounded.maxHp * 0.35));
+              spawnParticles(wounded.x, wounded.y, 6, '#c084fc', 15, 50, 1, 2, 0.25);
+            } else if (d < 240) {
+              const aim = Math.atan2(dy, dx);
+              state.enemyBullets.push({
+                x: e.x, y: e.y, vx: Math.cos(aim) * 115, vy: Math.sin(aim) * 115,
+                radius: 3.2, damage: 16, life: 2.2, color: '#c084fc',
+              });
+            }
+          }
+        } else if (e.type === 'infernal') {
+          e.aiTimer -= dt;
+          if (e.aiTimer <= 0 && d < 180) {
+            e.aiTimer = 3.2;
+            spawnHazard(e.x, e.y, 14, 4.0, 0.75);
           }
         }
         // Separation
@@ -4840,7 +5184,7 @@
       ctx.beginPath();
       ctx.arc(W / 2, H / 2, 46, 0, Math.PI * 2);
       ctx.stroke();
-    } else {
+    } else if (w.id === 6) {
       // WORLD 6: Núcleo del Vacío (Old God cosmic corruption + eldritch eye sigil)
       ctx.fillStyle = '#0b0414';
       ctx.fillRect(0, 0, W, H);
@@ -4854,10 +5198,58 @@
       ctx.moveTo(WALL, WALL); ctx.lineTo(W - WALL, H - WALL);
       ctx.moveTo(W - WALL, WALL); ctx.lineTo(WALL, H - WALL);
       ctx.stroke();
+    } else if (w.id === 7) {
+      // WORLD 7: Templo del Fuego Negro (Molten Core magma & obsidian)
+      ctx.fillStyle = '#1f0604';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#330c08';
+      ctx.fillRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
+      const magma = 0.28 + Math.sin(state.time * 4) * 0.12;
+      ctx.strokeStyle = `rgba(255, 140, 20, ${magma})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 48, 0, Math.PI * 2);
+      ctx.moveTo(WALL, H / 2); ctx.lineTo(W - WALL, H / 2);
+      ctx.stroke();
+    } else if (w.id === 8) {
+      // WORLD 8: Ciudadela de la Legión (Fel green stone & demonic runes)
+      ctx.fillStyle = '#061409';
+      ctx.fillRect(0, 0, W, H);
+      const tile = 20;
+      for (let y = WALL; y < H - WALL; y += tile) {
+        for (let x = WALL; x < W - WALL; x += tile) {
+          const even = (((x - WALL) / tile) + ((y - WALL) / tile)) % 2 === 0;
+          ctx.fillStyle = even ? '#132a19' : '#0d1f12';
+          ctx.fillRect(x, y, tile, tile);
+        }
+      }
+      const fel = 0.24 + Math.sin(state.time * 4) * 0.1;
+      ctx.strokeStyle = `rgba(108, 224, 72, ${fel})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 52, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // WORLD 9: Trono del Titán Caído (Cosmic astral floor & golden starlight grid)
+      ctx.fillStyle = '#070c1a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#0f1b36';
+      ctx.fillRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
+      ctx.strokeStyle = 'rgba(116, 192, 252, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = WALL + 32; x < W - WALL; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, WALL); ctx.lineTo(x, H - WALL); ctx.stroke();
+      }
+      const star = 0.25 + Math.sin(state.time * 3.5) * 0.1;
+      ctx.strokeStyle = `rgba(255, 209, 71, ${star})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 56, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // Crisp 16-bit beveled wall border
-    const borderColors = { 1: '#734d36', 2: '#8ca181', 3: '#5c3185', 4: '#a63a1e', 5: '#52b8d9', 6: '#9d38bd' };
+    const borderColors = { 1: '#734d36', 2: '#8ca181', 3: '#5c3185', 4: '#a63a1e', 5: '#52b8d9', 6: '#9d38bd', 7: '#ff6b35', 8: '#6ce048', 9: '#ffd147' };
     ctx.strokeStyle = borderColors[w.id] || '#734d36';
     ctx.lineWidth = 2;
     ctx.strokeRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
@@ -4930,6 +5322,14 @@
         ctx.fillStyle = '#240b3b'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
         ctx.fillStyle = '#4f1b78'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
         ctx.fillStyle = '#ff3859'; ctx.fillRect(ob.x + 10, ob.y + 10, 6, 6);
+      } else if (ob.type === 'felPillar' || ob.type === 'felAltar') {
+        ctx.fillStyle = '#132a19'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#2d6a3e'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
+        ctx.fillStyle = '#6ce048'; ctx.fillRect(ob.x + 6, ob.y + 6, ob.w - 12, 4);
+      } else if (ob.type === 'titanPillar') {
+        ctx.fillStyle = '#152238'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = '#228be6'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
+        ctx.fillStyle = '#ffd147'; ctx.fillRect(ob.x + 9, ob.y + 9, 8, 8);
       }
     }
 
@@ -5130,6 +5530,31 @@
       ctx.restore();
     }
 
+    // WoW Raid Mechanic Zone (Soak / Break Shield)
+    if (state.raidZone) {
+      const rz = state.raidZone;
+      const pulseR = rz.radius + Math.sin(state.time * 9) * 3;
+      ctx.save();
+      ctx.fillStyle = rz.color === '#6ce048' ? 'rgba(108, 224, 72, 0.16)' : (rz.color === '#ffd147' ? 'rgba(255, 209, 71, 0.16)' : 'rgba(82, 255, 234, 0.16)');
+      ctx.beginPath();
+      ctx.arc(Math.round(rz.x), Math.round(rz.y), pulseR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = rz.color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.arc(Math.round(rz.x), Math.round(rz.y), rz.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 6px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#090a14';
+      ctx.fillText(rz.label, Math.round(rz.x + 1), Math.round(rz.y - rz.radius - 4));
+      ctx.fillStyle = rz.color;
+      ctx.fillText(`${rz.label} (${rz.timer.toFixed(1)}s)`, Math.round(rz.x), Math.round(rz.y - rz.radius - 5));
+      ctx.restore();
+    }
+
     // Emperor Prime Cross Lasers
     for (const ls of state.lasers) {
       ctx.save();
@@ -5257,11 +5682,31 @@
           spr = e.hitFlash > 0 ? window.Sprites.boss4.flash : (e.barsLeft === 1 ? window.Sprites.boss4.enraged : window.Sprites.boss4.normal);
         } else if (e.type === 'boss5') {
           spr = e.hitFlash > 0 ? window.Sprites.boss5.flash : (e.barsLeft === 1 ? window.Sprites.boss5.enraged : window.Sprites.boss5.normal);
-        } else {
+        } else if (e.type === 'boss6') {
           spr = e.hitFlash > 0 ? window.Sprites.boss6.flash : (e.barsLeft === 1 ? window.Sprites.boss6.enraged : window.Sprites.boss6.normal);
+        } else if (e.type === 'boss7') {
+          spr = e.hitFlash > 0 ? window.Sprites.boss7.flash : (e.barsLeft === 1 ? window.Sprites.boss7.enraged : window.Sprites.boss7.normal);
+        } else if (e.type === 'boss8') {
+          spr = e.hitFlash > 0 ? window.Sprites.boss8.flash : (e.barsLeft === 1 ? window.Sprites.boss8.enraged : window.Sprites.boss8.normal);
+        } else {
+          spr = e.hitFlash > 0 ? window.Sprites.boss9.flash : (e.barsLeft === 1 ? window.Sprites.boss9.enraged : window.Sprites.boss9.normal);
         }
         const phaseBlink = (e.phaseShiftTimer > 0 || e.stunned) && Math.floor(state.time * 18) % 2 === 0 ? 0.55 : 1;
         drawRotatedSprite(spr, e.x, e.y, rot, 1.15, phaseBlink);
+
+        if (e.shieldActive) {
+          ctx.save();
+          ctx.strokeStyle = '#52ffea';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(Math.round(e.x), Math.round(e.y), e.radius + 9, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = 'bold 6px "Courier New", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#52ffea';
+          ctx.fillText('ESCUDO ACTIVO', Math.round(e.x), Math.round(e.y - e.radius - 11));
+          ctx.restore();
+        }
 
         // Stunned visual: golden recovery barrier + orbiting 16-bit stun stars!
         if (e.stunned) {
@@ -5371,6 +5816,21 @@
       if (!p.downed && p.muzzleFlash > 0) {
         ctx.fillStyle = '#fff59d';
         ctx.fillRect(Math.round(p.x + Math.cos(p.angle) * 11 - 2), Math.round(p.y + Math.sin(p.angle) * 11 - 2), 5, 5);
+      }
+
+      // WoW Raid Mark on Player (carry to zone to break boss shield!)
+      if (!p.downed && p.markedTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#ff9f1c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(Math.round(p.x), Math.round(p.y), 16 + Math.sin(state.time * 12) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.font = 'bold 6px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffd147';
+        ctx.fillText(`¡MARCA ${p.markedTimer.toFixed(1)}s!`, Math.round(p.x), Math.round(p.y - 19));
+        ctx.restore();
       }
 
       // Nombre en Multijugador o indicador de Caído / Revivir

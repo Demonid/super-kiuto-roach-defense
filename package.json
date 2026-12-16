@@ -1,0 +1,12 @@
+{
+  "name": "super-kiuto-roach-defense",
+  "version": "1.0.0",
+  "description": "16-bit SNES-style survival shooter & WebSocket co-op server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

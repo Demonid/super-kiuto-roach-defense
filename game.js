@@ -368,25 +368,37 @@
     mpWakeText.textContent = 'DESPERTANDO SERVIDOR... (0s / ~30s)';
     mpWakeFill.style.width = '8%';
 
+    const markOnline = () => {
+      if (mpServerOnline) return;
+      mpServerOnline = true;
+      stopServerWakeCheck();
+      mpServerBanner.classList.remove('waking', 'offline');
+      mpServerBanner.classList.add('online');
+      mpWakeText.textContent = '¡SERVIDOR ONLINE Y LISTO PARA JUGAR!';
+      mpWakeFill.style.width = '100%';
+      window.sound.playHeal();
+    };
+
     const pingHealth = async () => {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 4500);
       try {
-        const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 4500);
         const res = await fetch(healthUrl, { cache: 'no-store', signal: ctrl.signal });
         clearTimeout(tid);
-        if (res.ok) {
-          if (!mpServerOnline) {
-            mpServerOnline = true;
-            stopServerWakeCheck();
-            mpServerBanner.classList.remove('waking', 'offline');
-            mpServerBanner.classList.add('online');
-            mpWakeText.textContent = '¡SERVIDOR ONLINE Y LISTO PARA JUGAR!';
-            mpWakeFill.style.width = '100%';
-            window.sound.playHeal();
-          }
-          return;
+        if (res.ok) markOnline();
+      } catch (err) {
+        clearTimeout(tid);
+        // Si falló por CORS pero el servidor sí está vivo, verificar con no-cors
+        if (err && err.name !== 'AbortError') {
+          try {
+            const ctrl2 = new AbortController();
+            const tid2 = setTimeout(() => ctrl2.abort(), 3500);
+            const r2 = await fetch(healthUrl, { mode: 'no-cors', cache: 'no-store', signal: ctrl2.signal });
+            clearTimeout(tid2);
+            if (r2 && r2.type === 'opaque') markOnline();
+          } catch (_) {}
         }
-      } catch (_) {}
+      }
     };
 
     mpWakeTimer = setInterval(() => {

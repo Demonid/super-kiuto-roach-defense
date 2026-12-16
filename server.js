@@ -22,12 +22,20 @@ const MIME = {
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/health') {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+        'Access-Control-Max-Age': '86400',
+      });
+      return res.end();
+    }
     res.writeHead(200, {
       'Content-Type': 'text/plain',
       'Access-Control-Allow-Origin': '*',
       'Cache-Control': 'no-store',
     });
-    return res.end('ok');
+    return res.end(req.method === 'HEAD' ? undefined : 'ok');
   }
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const filePath = path.join(DIR, rel);
@@ -71,7 +79,7 @@ function encodeWsFrame(str) {
   return Buffer.concat([header, payload]);
 }
 
-function decodeWsFrames(buffer, onMessage, onClose) {
+function decodeWsFrames(buffer, onMessage, onClose, onPing) {
   let offset = 0;
   while (offset + 2 <= buffer.length) {
     const byte1 = buffer[offset];
@@ -114,7 +122,8 @@ function decodeWsFrames(buffer, onMessage, onClose) {
       return buffer.subarray(offset);
     }
     if (opcode === 0x9) {
-      // Ping -> ignore or handled by socket
+      // Ping -> reply with Pong (0x8A) so proxies like Cloudflare/Render keep socket alive
+      if (onPing) onPing(payload);
       continue;
     }
     if (opcode === 0x1 || opcode === 0x0) {
@@ -322,7 +331,12 @@ server.on('upgrade', (req, socket) => {
 
   socket.on('data', (chunk) => {
     recvBuf = Buffer.concat([recvBuf, chunk]);
-    recvBuf = decodeWsFrames(recvBuf, handleMessage, () => socket.end());
+    recvBuf = decodeWsFrames(recvBuf, handleMessage, () => socket.end(), (pingPayload) => {
+      try {
+        const hdr = Buffer.from([0x8a, pingPayload.length]);
+        socket.write(Buffer.concat([hdr, pingPayload]));
+      } catch (_) {}
+    });
   });
 
   socket.on('close', () => removeClientFromRoom(client));
@@ -338,6 +352,13 @@ function getLocalIP() {
   }
   return 'localhost';
 }
+
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught exception:', err);
+});
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled rejection:', err);
+});
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Super Kiuto Multiplayer Server running:`);

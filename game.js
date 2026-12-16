@@ -104,6 +104,8 @@
   const musicVal = document.getElementById('music-val');
   const sfxVal = document.getElementById('sfx-val');
   const crtToggle = document.getElementById('crt-toggle');
+  const cursorSlider = document.getElementById('cursor-slider');
+  const cursorVal = document.getElementById('cursor-val');
   const muteAllBtn = document.getElementById('mute-all-btn');
   const pauseExitBtn = document.getElementById('pause-exit-btn');
   const closeAudioBtn = document.getElementById('close-audio-btn');
@@ -194,6 +196,18 @@
   crtToggle.addEventListener('change', () => {
     crtOverlay.classList.toggle('hidden', !crtToggle.checked);
   });
+
+  let cursorScale = parseFloat(localStorage.getItem('kiuto_cursor_scale') || '1') || 1;
+  if (cursorSlider && cursorVal) {
+    cursorSlider.value = String(Math.round(cursorScale * 100));
+    cursorVal.textContent = `${cursorSlider.value}%`;
+    cursorSlider.addEventListener('input', () => {
+      const v = parseInt(cursorSlider.value, 10);
+      cursorScale = v / 100;
+      cursorVal.textContent = `${v}%`;
+      localStorage.setItem('kiuto_cursor_scale', String(cursorScale));
+    });
+  }
 
   muteAllBtn.addEventListener('click', () => {
     window.sound.init();
@@ -4596,28 +4610,32 @@
       ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
     }
 
-    // Mira SNES de alto contraste (siempre visible sobre cualquier fondo o proyectil)
+    // Mira SNES de alto contraste (mitad de tamaño por defecto + escalable en Opciones)
     if (!isTouchMobile && state.mode === 'playing') {
       const cx = Math.round(mouse.x);
       const cy = Math.round(mouse.y);
-      const spread = mouse.down ? 4 : 5;
-      const len = 5;
-      // Contorno negro grueso
+      const spread = (mouse.down ? 2 : 2.5);
+      const len = 2.5;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(cursorScale, cursorScale);
+      // Contorno negro
       ctx.fillStyle = '#090a14';
-      ctx.fillRect(cx - spread - len - 1, cy - 2, len + 2, 4);
-      ctx.fillRect(cx + spread - 1, cy - 2, len + 2, 4);
-      ctx.fillRect(cx - 2, cy - spread - len - 1, 4, len + 2);
-      ctx.fillRect(cx - 2, cy + spread - 1, 4, len + 2);
-      ctx.fillRect(cx - 2, cy - 2, 4, 4);
+      ctx.fillRect(-spread - len - 0.6, -1.2, len + 1.2, 2.4);
+      ctx.fillRect(spread - 0.6, -1.2, len + 1.2, 2.4);
+      ctx.fillRect(-1.2, -spread - len - 0.6, 2.4, len + 1.2);
+      ctx.fillRect(-1.2, spread - 0.6, 2.4, len + 1.2);
+      ctx.fillRect(-1.2, -1.2, 2.4, 2.4);
       // Cruz brillante dorada / blanca al disparar
       ctx.fillStyle = mouse.down ? '#ffffff' : '#ffd147';
-      ctx.fillRect(cx - spread - len, cy - 1, len, 2);
-      ctx.fillRect(cx + spread, cy - 1, len, 2);
-      ctx.fillRect(cx - 1, cy - spread - len, 2, len);
-      ctx.fillRect(cx - 1, cy + spread, 2, len);
+      ctx.fillRect(-spread - len, -0.6, len, 1.2);
+      ctx.fillRect(spread, -0.6, len, 1.2);
+      ctx.fillRect(-0.6, -spread - len, 1.2, len);
+      ctx.fillRect(-0.6, spread, 1.2, len);
       // Punto central rojo intenso
       ctx.fillStyle = '#ff3859';
-      ctx.fillRect(cx - 1, cy - 1, 2, 2);
+      ctx.fillRect(-0.6, -0.6, 1.2, 1.2);
+      ctx.restore();
     }
 
     ctx.restore();

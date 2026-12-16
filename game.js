@@ -2771,7 +2771,7 @@
           const r = Math.random();
           if (r < 0.36) {
             b.aiState = 'telegraphCharge';
-            b.aiTimer = p3 ? 0.38 : p2 ? 0.48 : 0.62;
+            b.aiTimer = p3 ? 0.85 : p2 ? 0.92 : 1.0;
             b.subCount = p3 ? 3 : p2 ? 2 : 1;
             b.dirX = dirX; b.dirY = dirY;
             window.sound.playBossRoar();
@@ -2798,16 +2798,18 @@
           }
         }
       } else if (b.aiState === 'telegraphCharge') {
-        b.dirX = dirX; b.dirY = dirY;
-        b.angle = Math.atan2(dy, dx);
+        if (b.aiTimer > 0.35) {
+          b.dirX = dirX; b.dirY = dirY;
+          b.angle = Math.atan2(dy, dx);
+        }
         if (b.aiTimer <= 0) {
           b.aiState = 'charging';
-          b.aiTimer = 0.46;
+          b.aiTimer = 0.48;
           addShake(4);
         }
       } else if (b.aiState === 'charging') {
-        b.x += b.dirX * 225 * spdMult * dt;
-        b.y += b.dirY * 225 * spdMult * dt;
+        b.x += b.dirX * 180 * spdMult * dt;
+        b.y += b.dirY * 180 * spdMult * dt;
         // Phase 2+ leaves toxic puddles during charges (with arm delay!)
         if (p2 && Math.random() < 0.32) {
           spawnHazard(b.x, b.y, 12, 5.5, 0.75);
@@ -2819,7 +2821,9 @@
           b.subCount -= 1;
           if (b.subCount > 0) {
             b.aiState = 'telegraphCharge';
-            b.aiTimer = 0.26;
+            b.aiTimer = 0.58;
+            b.dirX = dirX; b.dirY = dirY;
+            b.angle = Math.atan2(dy, dx);
           } else {
             b.aiState = 'chase';
             b.aiTimer = p3 ? 0.95 : 1.45;
@@ -2905,7 +2909,7 @@
         }
       } else if (b.aiState === 'spinRoll') {
         b.spinAngle += dt * 22;
-        const rollSpd = 185 * spdMult;
+        const rollSpd = 152 * spdMult;
         b.x += b.dirX * rollSpd * dt;
         b.y += b.dirY * rollSpd * dt;
 
@@ -3163,7 +3167,7 @@
           const r = Math.random();
           if (r < 0.36) {
             b.aiState = 'telegraphCharge';
-            b.aiTimer = p4 ? 0.45 : 0.6;
+            b.aiTimer = p4 ? 0.85 : 1.0;
             b.comboLeft = p4 ? 3 : p2 ? 2 : 1;
             b.dirX = dirX; b.dirY = dirY;
             b.angle = Math.atan2(dy, dx);
@@ -3213,8 +3217,8 @@
           window.sound.playDash();
         }
       } else if (b.aiState === 'dashCombo') {
-        b.x += b.dirX * 260 * spdMult * dt;
-        b.y += b.dirY * 260 * spdMult * dt;
+        b.x += b.dirX * 190 * spdMult * dt;
+        b.y += b.dirY * 190 * spdMult * dt;
         resolveObstacles(b);
         if (Math.random() < 0.35) {
           state.enemyBullets.push({
@@ -3232,7 +3236,7 @@
             b.dirX = ndx / nl; b.dirY = ndy / nl;
             b.angle = Math.atan2(ndy, ndx);
             b.aiState = 'telegraphCharge';
-            b.aiTimer = 0.28;
+            b.aiTimer = 0.6;
           } else {
             b.aiState = 'chase';
             b.aiTimer = p4 ? 0.85 : 1.25;
@@ -4000,10 +4004,10 @@
 
     for (const pl of allPlayers) {
       if (pl.downed) {
-        // Comprobar si algún compañero vivo está cerca para revivirlo
-        const healer = allPlayers.find((o) => !o.downed && o !== pl && dist(o.x, o.y, pl.x, pl.y) < 22);
+        // Comprobar si algún compañero vivo está cerca para revivirlo (2.5s sobre su cuerpo)
+        const healer = allPlayers.find((o) => !o.downed && o !== pl && dist(o.x, o.y, pl.x, pl.y) < 30);
         if (healer) {
-          pl.reviveProgress += dt / 2.2;
+          pl.reviveProgress += dt / 2.5;
           if (pl.reviveProgress >= 1) {
             pl.downed = false;
             pl.reviveProgress = 0;
@@ -5156,14 +5160,25 @@
         ctx.fillStyle = '#090a14';
         ctx.fillText(p.name, Math.round(p.x + 1), Math.round(p.y - 11));
         ctx.fillStyle = p.downed ? '#ff3859' : (p.id === mp.myId ? '#ffd147' : '#8ce8ff');
-        ctx.fillText(p.downed ? '¡CAÍDO!' : p.name, Math.round(p.x), Math.round(p.y - 12));
+        const revPct = Math.round((p.reviveProgress || 0) * 100);
+        const labelTxt = p.downed ? (revPct > 0 ? `REVIVIENDO ${revPct}%` : '¡CAÍDO! (PÁRATE AQUÍ)') : p.name;
+        ctx.fillText(labelTxt, Math.round(p.x), Math.round(p.y - 12));
 
         if (p.downed) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(Math.round(p.x), Math.round(p.y), 22, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
           ctx.strokeStyle = '#4ade80';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.arc(Math.round(p.x), Math.round(p.y), 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p.reviveProgress || 0));
           ctx.stroke();
+          ctx.restore();
         }
       }
 

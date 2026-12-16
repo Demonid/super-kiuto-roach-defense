@@ -919,6 +919,87 @@ input[type="range"] {
   max-width: 640px;
 }
 
+.mp-server-banner {
+  background: #0b1024;
+  border: 2px solid #ffd147;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.mp-server-banner.online {
+  border-color: #4ade80;
+}
+
+.mp-server-banner.offline {
+  border-color: #ff6b6b;
+}
+
+.mp-banner-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffe89e;
+  margin-bottom: 6px;
+}
+
+.mp-server-banner.online .mp-banner-top {
+  color: #4ade80;
+}
+
+.mp-led {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  background: #ffd147;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: ledPulse 0.7s steps(2) infinite;
+}
+
+.mp-server-banner.online .mp-led {
+  background: #4ade80;
+  animation: none;
+}
+
+.mp-server-banner.offline .mp-led {
+  background: #ff3859;
+  animation: none;
+}
+
+@keyframes ledPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.mp-wake-track {
+  width: 100%;
+  height: 8px;
+  background: #141e3d;
+  border: 2px solid #4a63a8;
+  overflow: hidden;
+}
+
+.mp-wake-fill {
+  height: 100%;
+  width: 20%;
+  background: repeating-linear-gradient(
+    90deg,
+    #ffd147 0px,
+    #ffd147 8px,
+    #ff9f1c 8px,
+    #ff9f1c 12px
+  );
+  transition: width 0.3s linear;
+}
+
+.mp-server-banner.online .mp-wake-fill {
+  width: 100% !important;
+  background: #4ade80;
+}
+
 .mp-form-row {
   display: flex;
   align-items: center;
@@ -1118,6 +1199,87 @@ input[type="range"] {
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
   .mp-panel {
   max-width: 640px;
+}
+
+.mp-server-banner {
+  background: #0b1024;
+  border: 2px solid #ffd147;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.mp-server-banner.online {
+  border-color: #4ade80;
+}
+
+.mp-server-banner.offline {
+  border-color: #ff6b6b;
+}
+
+.mp-banner-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffe89e;
+  margin-bottom: 6px;
+}
+
+.mp-server-banner.online .mp-banner-top {
+  color: #4ade80;
+}
+
+.mp-led {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  background: #ffd147;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: ledPulse 0.7s steps(2) infinite;
+}
+
+.mp-server-banner.online .mp-led {
+  background: #4ade80;
+  animation: none;
+}
+
+.mp-server-banner.offline .mp-led {
+  background: #ff3859;
+  animation: none;
+}
+
+@keyframes ledPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.mp-wake-track {
+  width: 100%;
+  height: 8px;
+  background: #141e3d;
+  border: 2px solid #4a63a8;
+  overflow: hidden;
+}
+
+.mp-wake-fill {
+  height: 100%;
+  width: 20%;
+  background: repeating-linear-gradient(
+    90deg,
+    #ffd147 0px,
+    #ffd147 8px,
+    #ff9f1c 8px,
+    #ff9f1c 12px
+  );
+  transition: width 0.3s linear;
+}
+
+.mp-server-banner.online .mp-wake-fill {
+  width: 100% !important;
+  background: #4ade80;
 }
 
 .mp-form-row {

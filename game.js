@@ -72,6 +72,9 @@
   const mpJoinBtn = document.getElementById('mp-join-btn');
   const mpBackBtn = document.getElementById('mp-back-btn');
   const mpStatusMsg = document.getElementById('mp-status-msg');
+  const mpServerBanner = document.getElementById('mp-server-banner');
+  const mpWakeText = document.getElementById('mp-wake-text');
+  const mpWakeFill = document.getElementById('mp-wake-fill');
   const mpRoomCodeEl = document.getElementById('mp-room-code');
   const mpCopyBtn = document.getElementById('mp-copy-btn');
   const mpWaitBanner = document.getElementById('mp-wait-banner');
@@ -344,6 +347,70 @@
     mpStatusMsg.classList.toggle('error', isError);
   }
 
+  let mpWakeTimer = null;
+  let mpWakeCheckTimer = null;
+  let mpServerOnline = false;
+
+  function stopServerWakeCheck() {
+    if (mpWakeTimer) { clearInterval(mpWakeTimer); mpWakeTimer = null; }
+    if (mpWakeCheckTimer) { clearInterval(mpWakeCheckTimer); mpWakeCheckTimer = null; }
+  }
+
+  function startServerWakeCheck() {
+    stopServerWakeCheck();
+    mpServerOnline = false;
+    const rawUrl = (mpServerInput.value || '').trim();
+    const healthUrl = rawUrl.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://').replace(/\/+$/, '') + '/health';
+
+    let elapsed = 0;
+    mpServerBanner.classList.remove('online', 'offline');
+    mpServerBanner.classList.add('waking');
+    mpWakeText.textContent = 'DESPERTANDO SERVIDOR... (0s / ~30s)';
+    mpWakeFill.style.width = '8%';
+
+    const pingHealth = async () => {
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 4500);
+        const res = await fetch(healthUrl, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(tid);
+        if (res.ok) {
+          if (!mpServerOnline) {
+            mpServerOnline = true;
+            stopServerWakeCheck();
+            mpServerBanner.classList.remove('waking', 'offline');
+            mpServerBanner.classList.add('online');
+            mpWakeText.textContent = '¡SERVIDOR ONLINE Y LISTO PARA JUGAR!';
+            mpWakeFill.style.width = '100%';
+            window.sound.playHeal();
+          }
+          return;
+        }
+      } catch (_) {}
+    };
+
+    mpWakeTimer = setInterval(() => {
+      if (mpServerOnline) return;
+      elapsed += 0.5;
+      const pct = Math.min(92, Math.round((elapsed / 32) * 85) + 8);
+      mpWakeFill.style.width = `${pct}%`;
+      if (elapsed > 45) {
+        mpServerBanner.classList.remove('waking');
+        mpServerBanner.classList.add('offline');
+        mpWakeText.textContent = `EL SERVIDOR SIGUE INICIANDO... (${Math.floor(elapsed)}s)`;
+      } else {
+        mpWakeText.textContent = `LEVANTANDO SERVIDOR ONLINE... (${Math.floor(elapsed)}s / ~30s)`;
+      }
+    }, 500);
+
+    pingHealth();
+    mpWakeCheckTimer = setInterval(pingHealth, 2500);
+  }
+
+  mpServerInput.addEventListener('change', () => {
+    if (state.mode === 'mp_lobby') startServerWakeCheck();
+  });
+
   function openMpModal() {
     startScreen.classList.add('hidden');
     mpScreen.classList.remove('hidden');
@@ -358,9 +425,11 @@
       setMpStatus('Listo para jugar online. Crea una sala o únete con un código.');
     }
     state.mode = 'mp_lobby';
+    startServerWakeCheck();
   }
 
   function closeMpModal() {
+    stopServerWakeCheck();
     if (mp.ws) {
       try { mp.ws.send(JSON.stringify({ type: 'leave_room' })); } catch (_) {}
       try { mp.ws.close(); } catch (_) {}
@@ -463,6 +532,7 @@
       }
 
       if (msg.type === 'room_joined' || msg.type === 'lobby_update') {
+        stopServerWakeCheck();
         const prevHost = mp.hostId;
         mp.code = msg.code;
         if (msg.playerId) mp.myId = msg.playerId;

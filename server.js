@@ -22,7 +22,11 @@ const MIME = {
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/health') {
-    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.writeHead(200, {
+      'Content-Type': 'text/plain',
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store',
+    });
     return res.end('ok');
   }
   const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');

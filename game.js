@@ -106,6 +106,33 @@
   const crtToggle = document.getElementById('crt-toggle');
   const cursorSlider = document.getElementById('cursor-slider');
   const cursorVal = document.getElementById('cursor-val');
+  const menuCheatBtn = document.getElementById('menu-cheat-btn');
+  const pauseCheatBtn = document.getElementById('pause-cheat-btn');
+  const cheatScreen = document.getElementById('cheat-screen');
+  const cheatLockView = document.getElementById('cheat-lock-view');
+  const cheatPanelView = document.getElementById('cheat-panel-view');
+  const cheatPassInput = document.getElementById('cheat-pass-input');
+  const cheatPassMsg = document.getElementById('cheat-pass-msg');
+  const cheatUnlockBtn = document.getElementById('cheat-unlock-btn');
+  const cheatLockCloseBtn = document.getElementById('cheat-lock-close-btn');
+  const cheatWorldSelect = document.getElementById('cheat-world-select');
+  const cheatStageSelect = document.getElementById('cheat-stage-select');
+  const cheatGodToggle = document.getElementById('cheat-god-toggle');
+  const cheatAutoaimToggle = document.getElementById('cheat-autoaim-toggle');
+  const cheatSpeed3Toggle = document.getElementById('cheat-speed3-toggle');
+  const cheatDmg5Toggle = document.getElementById('cheat-dmg5-toggle');
+  const cheatClearRoomBtn = document.getElementById('cheat-clear-room-btn');
+  const cheatCloseBtn = document.getElementById('cheat-close-btn');
+
+  const cheat = {
+    unlocked: false,
+    startWorld: 0,
+    startStage: 1,
+    godMode: false,
+    autoAim: false,
+    speed3: false,
+    dmg5: false,
+  };
   const muteAllBtn = document.getElementById('mute-all-btn');
   const pauseExitBtn = document.getElementById('pause-exit-btn');
   const closeAudioBtn = document.getElementById('close-audio-btn');
@@ -215,6 +242,96 @@
     muteAllBtn.textContent = muted ? 'ACTIVAR SONIDO' : 'SILENCIAR TODO';
     audioBtn.textContent = muted ? 'MUDO' : 'AUDIO';
   });
+
+  function openCheatModal() {
+    cheatScreen.classList.remove('hidden');
+    if (cheat.unlocked) {
+      cheatLockView.classList.add('hidden');
+      cheatPanelView.classList.remove('hidden');
+      cheatClearRoomBtn.classList.toggle('hidden', state.mode !== 'playing' && state.mode !== 'paused');
+    } else {
+      cheatLockView.classList.remove('hidden');
+      cheatPanelView.classList.add('hidden');
+      cheatPassInput.value = '';
+      cheatPassMsg.textContent = 'Ingresa la contraseña para acceder a las opciones de prueba.';
+      cheatPassMsg.classList.remove('error');
+      setTimeout(() => cheatPassInput.focus(), 40);
+    }
+  }
+
+  function tryUnlockCheat() {
+    if (cheatPassInput.value.trim() === '321') {
+      cheat.unlocked = true;
+      window.sound.playUpgrade();
+      openCheatModal();
+    } else {
+      cheatPassMsg.textContent = 'Contraseña incorrecta.';
+      cheatPassMsg.classList.add('error');
+      cheatPassInput.value = '';
+      cheatPassInput.focus();
+    }
+  }
+
+  if (menuCheatBtn) menuCheatBtn.addEventListener('click', () => { window.sound.init(); openCheatModal(); });
+  if (pauseCheatBtn) pauseCheatBtn.addEventListener('click', () => { window.sound.init(); openCheatModal(); });
+  if (cheatUnlockBtn) cheatUnlockBtn.addEventListener('click', tryUnlockCheat);
+  if (cheatPassInput) {
+    cheatPassInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') tryUnlockCheat();
+    });
+  }
+  if (cheatLockCloseBtn) cheatLockCloseBtn.addEventListener('click', () => cheatScreen.classList.add('hidden'));
+  if (cheatCloseBtn) cheatCloseBtn.addEventListener('click', () => cheatScreen.classList.add('hidden'));
+
+  if (cheatWorldSelect) {
+    cheatWorldSelect.addEventListener('change', () => {
+      cheat.startWorld = clamp(parseInt(cheatWorldSelect.value, 10) || 0, 0, WORLDS.length - 1);
+    });
+  }
+  if (cheatStageSelect) {
+    cheatStageSelect.addEventListener('change', () => {
+      cheat.startStage = parseInt(cheatStageSelect.value, 10) === 5 ? 5 : 1;
+    });
+  }
+  if (cheatGodToggle) {
+    cheatGodToggle.addEventListener('change', () => {
+      cheat.godMode = cheatGodToggle.checked;
+      if (cheat.godMode && state.player) state.player.hp = state.player.maxHp;
+    });
+  }
+  if (cheatAutoaimToggle) {
+    cheatAutoaimToggle.addEventListener('change', () => { cheat.autoAim = cheatAutoaimToggle.checked; });
+  }
+  if (cheatSpeed3Toggle) {
+    cheatSpeed3Toggle.addEventListener('change', () => {
+      cheat.speed3 = cheatSpeed3Toggle.checked;
+      state.speedMult = cheat.speed3 ? 3 : 1;
+      speedBtn.textContent = state.speedMult === 3 ? 'VEL: x3' : (state.speedMult === 1.5 ? 'VEL: x1.5' : 'VEL: x1');
+      speedBtn.classList.toggle('active', state.speedMult > 1);
+    });
+  }
+  if (cheatDmg5Toggle) {
+    cheatDmg5Toggle.addEventListener('change', () => { cheat.dmg5 = cheatDmg5Toggle.checked; });
+  }
+  if (cheatClearRoomBtn) {
+    cheatClearRoomBtn.addEventListener('click', () => {
+      if (mp.active && !mp.isHost) return;
+      state.spawnQueue = [];
+      for (const e of state.enemies) {
+        e.hp = 0;
+        e.barsLeft = 1;
+        e.stunned = false;
+        e.phaseShiftTimer = 0;
+        e.dead = true;
+      }
+      state.enemies = [];
+      cheatScreen.classList.add('hidden');
+      if (audioScreen && !audioScreen.classList.contains('hidden')) {
+        audioScreen.classList.add('hidden');
+        state.mode = 'playing';
+      }
+    });
+  }
 
   function toggleSpeed2x() {
     state.speedMult = state.speedMult === 1 ? 1.5 : 1;
@@ -1666,8 +1783,10 @@
   }
 
   function resetGame(isEndlessStart = false) {
-    state.worldIdx = 0;
-    state.stageInWorld = 1;
+    const startW = cheat.unlocked ? cheat.startWorld : 0;
+    const startS = cheat.unlocked ? cheat.startStage : 1;
+    state.worldIdx = startW;
+    state.stageInWorld = startS;
     state.endlessLoop = 0;
     state.startedEndless = isEndlessStart;
     state.score = 0;
@@ -1688,7 +1807,7 @@
 
     bossBarContainer.classList.add('hidden');
     renderBuildBar();
-    startStage(0, 1);
+    startStage(startW, startS);
   }
 
   function showBanner(title, sub, duration = 2.2) {
@@ -2149,6 +2268,7 @@
   function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, attacker = state.player) {
     if (e.dead) return;
     if (e.isBoss && (e.phaseShiftTimer > 0 || e.stunned)) return;
+    if (cheat.dmg5) baseDmg *= 5;
 
     const p = attacker || state.player;
     const isCrit = allowCrit && Math.random() < p.critChance;
@@ -2289,6 +2409,7 @@
 
   function damagePlayer(amt, targetPlayer = state.player) {
     const p = targetPlayer;
+    if (cheat.godMode && (!mp.active || mp.isHost)) return;
     if (!p || p.downed || p.invulnTimer > 0 || state.mode !== 'playing') return;
     p.hp = Math.max(0, p.hp - amt);
     p.invulnTimer = 0.7;
@@ -3300,7 +3421,7 @@
   // ---- MULTIPLAYER SNAPSHOT & CLIENT SYNC ----
   function getLocalPlayerInput(p) {
     let angle = p.angle;
-    if (isTouchMobile) {
+    if (isTouchMobile || cheat.autoAim) {
       let best = null, bestD = Infinity;
       for (const e of state.enemies) {
         if (e.dead || (e.isBoss && e.stunned)) continue;
@@ -3312,6 +3433,8 @@
         angle = Math.atan2(best.y - p.y, best.x - p.x);
       } else if (touchState.moveX !== 0 || touchState.moveY !== 0) {
         angle = Math.atan2(touchState.moveY, touchState.moveX);
+      } else if (!isTouchMobile) {
+        angle = Math.atan2(mouse.y - p.y, mouse.x - p.x);
       }
     } else {
       angle = Math.atan2(mouse.y - p.y, mouse.x - p.x);
@@ -4957,8 +5080,8 @@
         ctx.fillRect(Math.round(e.x - bw / 2), Math.round(e.y - e.radius - 5), Math.round(bw * Math.max(0, e.hp / e.maxHp)), 3);
       }
 
-      // Retícula de auto-aim automático (solo visible en teléfono)
-      if (isTouchMobile && state.mobileTarget === e) {
+      // Retícula de auto-aim automático (móvil o Cheat Mode)
+      if ((isTouchMobile || cheat.autoAim) && state.mobileTarget === e) {
         const rr = Math.round(e.radius + 4);
         ctx.strokeStyle = '#ffd147';
         ctx.lineWidth = 1.5;
@@ -5153,9 +5276,9 @@
     }
     pollGamepad(dt);
     if (state.speedMult > 1 && state.mode === 'playing') {
-      const subDt = (dt * state.speedMult) / 2;
-      update(subDt);
-      update(subDt);
+      const steps = state.speedMult >= 3 ? 3 : 2;
+      const subDt = (dt * state.speedMult) / steps;
+      for (let i = 0; i < steps; i++) update(subDt);
     } else {
       update(dt);
     }

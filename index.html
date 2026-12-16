@@ -130,18 +130,19 @@
         </div>
 
         <div class="snes-box title-menu">
-          <button id="menu-campaign-btn" class="snes-btn menu-item primary-btn">▶ MODO CAMPAÑA (15 NIVELES)</button>
+          <button id="menu-campaign-btn" class="snes-btn menu-item primary-btn">▶ MODO CAMPAÑA (30 NIVELES)</button>
           <button id="menu-endless-btn" class="snes-btn menu-item secondary-btn">▶ MODO INFINITO</button>
           <button id="menu-mp-btn" class="snes-btn menu-item secondary-btn">▶ MULTIJUGADOR ONLINE</button>
           <button id="menu-controls-btn" class="snes-btn menu-item secondary-btn">▶ CONTROLES</button>
           <button id="start-audio-btn" class="snes-btn menu-item secondary-btn">▶ OPCIONES DE AUDIO</button>
+          <button id="menu-cheat-btn" class="snes-btn menu-item secondary-btn">▶ CHEAT MODE</button>
           <button id="title-fullscreen-btn" class="snes-btn menu-item secondary-btn mobile-only">▶ PANTALLA COMPLETA</button>
           <button id="title-install-btn" class="snes-btn menu-item secondary-btn mobile-only hidden">▶ INSTALAR APP</button>
         </div>
 
         <div class="title-footer">USA TECLADO, MOUSE O CONTROL DE XBOX • PRESIONA A / ENTER</div>
       </div>
-      <div id="version-badge" class="version-badge">v3.0 • 30 Niveles + 6 Jefes</div>
+      <div id="version-badge" class="version-badge">v3.1 • Cheat Mode</div>
     </div>
 
     <!-- Pantalla de Selección de Skin -->
@@ -273,9 +274,70 @@
         </div>
         <div class="modal-actions">
           <button id="mute-all-btn" class="snes-btn secondary-btn">SILENCIAR TODO</button>
+          <button id="pause-cheat-btn" class="snes-btn secondary-btn">CHEAT MODE</button>
           <button class="snes-btn secondary-btn logs-btn">COPIAR LOGS</button>
           <button id="pause-exit-btn" class="snes-btn danger-btn hidden">SALIR AL MENÚ</button>
           <button id="close-audio-btn" class="snes-btn primary-btn">CONTINUAR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Cheat Mode (Contraseña: 321) -->
+    <div id="cheat-screen" class="overlay hidden">
+      <div class="modal-card snes-box mp-card">
+        <div class="modal-title">MODO PRUEBAS / CHEATS</div>
+
+        <div id="cheat-lock-view">
+          <div class="mp-form-row">
+            <label for="cheat-pass-input">CONTRASEÑA</label>
+            <input id="cheat-pass-input" class="mp-input" type="password" maxlength="12" placeholder="Ingresa la clave..." />
+          </div>
+          <p id="cheat-pass-msg" class="mp-status">Ingresa la contraseña para acceder a las opciones de prueba.</p>
+          <div class="modal-actions">
+            <button id="cheat-unlock-btn" class="snes-btn primary-btn">DESBLOQUEAR</button>
+            <button id="cheat-lock-close-btn" class="snes-btn secondary-btn">VOLVER</button>
+          </div>
+        </div>
+
+        <div id="cheat-panel-view" class="hidden">
+          <div class="mp-form-row">
+            <label for="cheat-world-select">MUNDO INICIAL</label>
+            <select id="cheat-world-select" class="mp-input">
+              <option value="0">1 - CASA DEL STREAM</option>
+              <option value="1">2 - COCINA MOHOSA</option>
+              <option value="2">3 - ÁTICO COLMENA</option>
+              <option value="3">4 - CIUDADELA DE CENIZA</option>
+              <option value="4">5 - CIUDADELA DE HIELO</option>
+              <option value="5">6 - NÚCLEO DEL VACÍO</option>
+            </select>
+          </div>
+          <div class="mp-form-row">
+            <label for="cheat-stage-select">SALA INICIAL</label>
+            <select id="cheat-stage-select" class="mp-input">
+              <option value="1">SALA 1 (NORMAL)</option>
+              <option value="5">SALA 5 (JEFE)</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <label for="cheat-god-toggle">VIDA INFINITA (GOD MODE)</label>
+            <input id="cheat-god-toggle" type="checkbox" />
+          </div>
+          <div class="toggle-row">
+            <label for="cheat-autoaim-toggle">AUTO-AIM (PC Y MÓVIL)</label>
+            <input id="cheat-autoaim-toggle" type="checkbox" />
+          </div>
+          <div class="toggle-row">
+            <label for="cheat-speed3-toggle">VELOCIDAD x3</label>
+            <input id="cheat-speed3-toggle" type="checkbox" />
+          </div>
+          <div class="toggle-row">
+            <label for="cheat-dmg5-toggle">DAÑO x5</label>
+            <input id="cheat-dmg5-toggle" type="checkbox" />
+          </div>
+          <div class="modal-actions">
+            <button id="cheat-clear-room-btn" class="snes-btn secondary-btn">SALTAR SALA</button>
+            <button id="cheat-close-btn" class="snes-btn primary-btn">LISTO</button>
+          </div>
         </div>
       </div>
     </div>

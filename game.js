@@ -73,6 +73,10 @@
   const mpBackBtn = document.getElementById('mp-back-btn');
   const mpStatusMsg = document.getElementById('mp-status-msg');
   const mpRoomCodeEl = document.getElementById('mp-room-code');
+  const mpCopyBtn = document.getElementById('mp-copy-btn');
+  const mpWaitBanner = document.getElementById('mp-wait-banner');
+  const mpWaitTitle = document.getElementById('mp-wait-title');
+  const mpWaitSub = document.getElementById('mp-wait-sub');
   const mpRosterEl = document.getElementById('mp-roster');
   const mpSkinPillsEl = document.getElementById('mp-skin-pills');
   const mpLobbyMsg = document.getElementById('mp-lobby-msg');
@@ -277,8 +281,19 @@
     resetGame(state.pendingEndless);
   }
 
+  function showMpWait(title, sub) {
+    mpWaitTitle.textContent = title;
+    mpWaitSub.textContent = sub;
+    mpWaitBanner.classList.remove('hidden');
+  }
+
+  function hideMpWait() {
+    mpWaitBanner.classList.add('hidden');
+  }
+
   function returnToTitleMenu() {
     window.sound.stopMusic();
+    hideMpWait();
     if (mp.ws && mp.active) {
       try { mp.ws.send(JSON.stringify({ type: 'leave_room' })); } catch (_) {}
       try { mp.ws.close(); } catch (_) {}
@@ -456,7 +471,10 @@
       if (msg.type === 'match_started') {
         mp.active = true;
         mp.roster = msg.players || mp.roster;
+        hideMpWait();
         mpScreen.classList.add('hidden');
+        gameoverScreen.classList.add('hidden');
+        upgradeScreen.classList.add('hidden');
         hudEl.classList.remove('hidden');
         if (mp.isHost) {
           resetGame(!!msg.endless);
@@ -498,6 +516,29 @@
         applyWorldSnapshot(msg);
       }
     };
+  }
+
+  if (mpCopyBtn) {
+    mpCopyBtn.addEventListener('click', () => {
+      if (!mp.code) return;
+      const done = () => {
+        mpCopyBtn.textContent = '¡COPIADO!';
+        setTimeout(() => { mpCopyBtn.textContent = 'COPIAR'; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(mp.code).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = mp.code;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          done();
+        });
+      } else {
+        done();
+      }
+    });
   }
 
   mpCreateBtn.addEventListener('click', () => {
@@ -1460,17 +1501,18 @@
         music: isBoss ? 'boss' : w.music,
       }));
     }
-    updateHUD();
+    updateHUD(dt);
 
     if (mp.active && mp.isHost) {
       mp.syncTimer -= dt;
       if (mp.syncTimer <= 0) {
-        mp.syncTimer = 1 / 25;
+        mp.syncTimer = 1 / 40;
         sendWorldState();
       }
     }
   }
 
+  let nextEnemyId = 1;
   function spawnEnemy(type, xOverride, yOverride) {
     const sp = SPAWN_POINTS[Math.floor(Math.random() * SPAWN_POINTS.length)];
     const x = xOverride !== undefined ? xOverride : sp.x + rand(-6, 6);
@@ -1492,6 +1534,7 @@
       const targetSecPerBar = type === 'boss1' ? 22 : type === 'boss2' ? 21 : 20;
 
       const boss = {
+        id: nextEnemyId++,
         type,
         isBoss: true,
         name: w.bossName,
@@ -1536,6 +1579,7 @@
 
     if (type === 'egg') {
       state.enemies.push({
+        id: nextEnemyId++,
         type: 'egg',
         x, y, vx: 0, vy: 0,
         radius: 8,
@@ -1560,6 +1604,7 @@
     };
     const cfg = cfgs[type] || cfgs.scuttler;
     state.enemies.push({
+      id: nextEnemyId++,
       type,
       x, y, vx: 0, vy: 0,
       radius: cfg.radius,
@@ -1985,13 +2030,17 @@
       endBadge.textContent = '¡VICTORIA TOTAL!';
       endTitle.textContent = '¡FELICIDADES, COMPLETASTE EL JUEGO!';
       endSubtitle.textContent = 'Felicidades, completaste el juego, que chingue su madre Reiven';
-      endlessBtn.classList.remove('hidden');
+      endlessBtn.classList.toggle('hidden', mp.active && !mp.isHost);
+      restartBtn.classList.toggle('hidden', mp.active && !mp.isHost);
       window.sound.playWaveClear();
     } else {
       endBadge.textContent = 'FIN DEL JUEGO';
       endTitle.textContent = 'EL ENJAMBRE GANÓ';
-      endSubtitle.textContent = 'Las cucarachas han tomado el control de la casa.';
+      endSubtitle.textContent = mp.active && !mp.isHost
+        ? 'Las cucarachas ganaron. Esperando a que el anfitrión reinicie...'
+        : 'Las cucarachas han tomado el control de la casa.';
       endlessBtn.classList.add('hidden');
+      restartBtn.classList.toggle('hidden', mp.active && !mp.isHost);
     }
     gameoverScreen.classList.remove('hidden');
     gpMenu.endIdx = 0;
@@ -2056,6 +2105,7 @@
 
   function openClientUpgradeModal(wasBoss, choices) {
     state.mode = 'upgrade';
+    hideMpWait();
     window.sound.playWaveClear();
     const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
     upgradeTag.textContent = wasBoss
@@ -2071,14 +2121,29 @@
       if (mp.ws) {
         mp.ws.send(JSON.stringify({ type: 'upgrade_pick', upgradeId: upg.id }));
       }
-      showBanner('MEJORA ELEGIDA', 'Esperando a los demás jugadores...', 3.0);
+      showMpWait('ESPERANDO AL ANFITRIÓN', 'Ya elegiste tu mejora. Esperando al resto del equipo...');
     });
   }
 
   function checkAllPlayersPickedUpgrades() {
     if (!mp.active || !mp.isHost) return;
-    if (Object.keys(mp.upgradePicks).length < mp.players.length) return;
+    const pickedCount = Object.keys(mp.upgradePicks).length;
+    const totalCount = mp.players.length;
+    if (pickedCount < totalCount) {
+      if (mp.ws) {
+        mp.ws.send(JSON.stringify({
+          type: 'game_event',
+          event: 'upgrade_wait',
+          pickedCount,
+          totalCount,
+        }));
+      }
+      if (!upgradeScreen.classList.contains('hidden')) return;
+      showMpWait('ESPERANDO AL EQUIPO', `${pickedCount} / ${totalCount} jugadores han elegido mejora...`);
+      return;
+    }
 
+    hideMpWait();
     for (const pl of mp.players) {
       const uid = mp.upgradePicks[pl.id];
       const upg = UPGRADES.find((u) => u.id === uid);
@@ -2156,7 +2221,7 @@
       window.sound.playUpgrade();
       upgradeScreen.classList.add('hidden');
       if (mp.ws) mp.ws.send(JSON.stringify({ type: 'upgrade_pick', upgradeId: upg.id }));
-      showBanner('MEJORA ELEGIDA', 'Esperando a los demás jugadores...', 3.0);
+      showMpWait('ESPERANDO AL ANFITRIÓN', 'Ya elegiste tu mejora. Esperando al resto del equipo...');
       return;
     }
 
@@ -2165,7 +2230,7 @@
       window.sound.playUpgrade();
       upgradeScreen.classList.add('hidden');
       if (Object.keys(mp.upgradePicks).length < mp.players.length) {
-        showBanner('MEJORA ELEGIDA', 'Esperando a los demás jugadores...', 3.0);
+        showMpWait('ESPERANDO AL EQUIPO', `${Object.keys(mp.upgradePicks).length} / ${mp.players.length} jugadores listos...`);
       }
       checkAllPlayersPickedUpgrades();
       return;
@@ -2657,30 +2722,38 @@
       players: mp.players.map((pl) => ({
         id: pl.id, name: pl.name, skin: pl.skin,
         x: Math.round(pl.x * 10) / 10, y: Math.round(pl.y * 10) / 10,
+        vx: Math.round((pl.vx || 0) * 10) / 10, vy: Math.round((pl.vy || 0) * 10) / 10,
         angle: Math.round(pl.angle * 100) / 100,
         hp: Math.round(pl.hp), maxHp: pl.maxHp,
         dashTimer: Math.round(pl.dashTimer * 10) / 10, dashCooldown: pl.dashCooldown,
         downed: pl.downed, reviveProgress: Math.round(pl.reviveProgress * 100) / 100,
         recoil: pl.recoil, muzzleFlash: pl.muzzleFlash > 0 ? 1 : 0,
-        walkPhase: pl.walkPhase, invulnTimer: pl.invulnTimer,
-        raidAura: pl.raidAura, orbitals: pl.orbitals, orbitalAngle: pl.orbitalAngle,
+        walkPhase: Math.round(pl.walkPhase * 10) / 10, invulnTimer: pl.invulnTimer,
+        raidAura: pl.raidAura, orbitals: pl.orbitals, orbitalAngle: Math.round(pl.orbitalAngle * 100) / 100,
         auraBlockCd: pl.auraBlockCd,
       })),
       enemies: state.enemies.map((e) => ({
-        type: e.type, isBoss: !!e.isBoss, name: e.name,
+        id: e.id, type: e.type, isBoss: !!e.isBoss, name: e.name,
         x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10,
+        vx: Math.round((e.vx || 0) * 10) / 10, vy: Math.round((e.vy || 0) * 10) / 10,
         radius: e.radius, hp: e.hp, maxHp: e.maxHp,
         angle: Math.round(e.angle * 100) / 100,
-        animTimer: e.animTimer, hitFlash: e.hitFlash,
+        animTimer: Math.round(e.animTimer * 10) / 10, hitFlash: e.hitFlash,
         barsLeft: e.barsLeft, totalBars: e.totalBars,
         phase: e.phase, stunned: !!e.stunned, stunTimer: e.stunTimer || 0,
-        aiState: e.aiState, spinAngle: e.spinAngle || 0,
+        aiState: e.aiState, spinAngle: Math.round((e.spinAngle || 0) * 100) / 100,
         dirX: e.dirX || 0, dirY: e.dirY || 0,
         phaseShiftTimer: e.phaseShiftTimer || 0,
         teleportTarget: e.teleportTarget || null,
       })),
-      bullets: state.bullets.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y), radius: b.radius })),
-      enemyBullets: state.enemyBullets.map((eb) => ({ x: Math.round(eb.x), y: Math.round(eb.y), radius: eb.radius, color: eb.color })),
+      bullets: state.bullets.map((b) => ({
+        x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10,
+        vx: Math.round(b.vx), vy: Math.round(b.vy), radius: b.radius,
+      })),
+      enemyBullets: state.enemyBullets.map((eb) => ({
+        x: Math.round(eb.x * 10) / 10, y: Math.round(eb.y * 10) / 10,
+        vx: Math.round(eb.vx), vy: Math.round(eb.vy), radius: eb.radius, color: eb.color,
+      })),
       hazards: state.hazards.map((h) => ({ x: Math.round(h.x), y: Math.round(h.y), radius: h.radius, life: h.life, maxLife: h.maxLife, armDelay: h.armDelay })),
       mortars: state.mortars.map((m) => ({ x: Math.round(m.x), y: Math.round(m.y), radius: m.radius, timer: m.timer, maxTimer: m.maxTimer, color: m.color })),
       lasers: state.lasers.map((ls) => ({ x: ls.x, y: ls.y, angle: ls.angle, warnTimer: ls.warnTimer })),
@@ -2698,11 +2771,56 @@
     state.bossElapsed = snap.bossElapsed || 0;
     state.spawnQueue = new Array(snap.spawnQueueLen || 0);
 
+    // Interpolar suavemente jugadores existentes en vez de hacer snap brusco
     if (snap.players) {
-      mp.players = snap.players;
+      const oldMap = new Map(mp.players.map((p) => [p.id, p]));
+      mp.players = snap.players.map((sp) => {
+        const old = oldMap.get(sp.id);
+        if (old) {
+          const curX = old.x;
+          const curY = old.y;
+          const curAngle = old.angle;
+          Object.assign(old, sp);
+          old.targetX = sp.x;
+          old.targetY = sp.y;
+          // Si está muy lejos (cambio de sala), teletransportar directo
+          if (Math.hypot(sp.x - curX, sp.y - curY) > 45) {
+            old.x = sp.x; old.y = sp.y;
+          } else {
+            old.x = curX; old.y = curY;
+          }
+          if (sp.id === mp.myId) old.angle = curAngle; // El jugador local gira a 0ms de latencia
+          return old;
+        }
+        sp.targetX = sp.x;
+        sp.targetY = sp.y;
+        return sp;
+      });
       state.player = mp.players.find((p) => p.id === mp.myId) || mp.players[0];
     }
-    state.enemies = snap.enemies || [];
+
+    // Interpolar suavemente enemigos existentes por ID
+    const oldEnemies = new Map(state.enemies.map((e) => [e.id, e]));
+    state.enemies = (snap.enemies || []).map((se) => {
+      const old = se.id ? oldEnemies.get(se.id) : null;
+      if (old) {
+        const curX = old.x;
+        const curY = old.y;
+        Object.assign(old, se);
+        old.targetX = se.x;
+        old.targetY = se.y;
+        if (Math.hypot(se.x - curX, se.y - curY) > 48) {
+          old.x = se.x; old.y = se.y;
+        } else {
+          old.x = curX; old.y = curY;
+        }
+        return old;
+      }
+      se.targetX = se.x;
+      se.targetY = se.y;
+      return se;
+    });
+
     state.bullets = snap.bullets || [];
     state.enemyBullets = snap.enemyBullets || [];
     state.hazards = snap.hazards || [];
@@ -2718,6 +2836,8 @@
 
   function handleMpClientEvent(msg) {
     if (msg.event === 'stage_start') {
+      hideMpWait();
+      upgradeScreen.classList.add('hidden');
       state.worldIdx = msg.worldIdx;
       state.stageInWorld = msg.stageInWorld;
       state.endlessLoop = msg.endlessLoop;
@@ -2732,7 +2852,12 @@
         addShake(8);
       }
       showBanner(msg.title, msg.sub, msg.isBoss ? 2.8 : 2.0);
+    } else if (msg.event === 'upgrade_wait') {
+      if (upgradeScreen.classList.contains('hidden')) {
+        showMpWait('ESPERANDO AL EQUIPO', `${msg.pickedCount} / ${msg.totalCount} jugadores han elegido mejora...`);
+      }
     } else if (msg.event === 'end_screen') {
+      hideMpWait();
       state.worldIdx = msg.worldIdx;
       state.stageInWorld = msg.stageInWorld;
       state.kills = msg.kills;
@@ -2762,15 +2887,52 @@
       if (state.bannerTimer <= 0) waveBanner.classList.add('hidden');
     }
 
-    // Cliente MP: envía sus controles al Host y no corre simulación local
+    // Cliente MP: interpolación y extrapolación a 60+ FPS + envío de controles a 40 Hz
     if (mp.active && !mp.isHost) {
       if (state.mode === 'playing' && state.player) {
+        const inp = getLocalPlayerInput(state.player);
+        state.player.angle = inp.angle; // Rotación instantánea 0ms
         mp.inputTimer -= dt;
         if (mp.inputTimer <= 0 && mp.ws && mp.ws.readyState === 1) {
-          mp.inputTimer = 1 / 30;
-          const inp = getLocalPlayerInput(state.player);
+          mp.inputTimer = 1 / 40;
           mp.ws.send(JSON.stringify({ type: 'player_input', input: inp }));
         }
+
+        // Feedback de sonido local en cliente al disparar
+        if (state.player.fireTimer > 0) state.player.fireTimer -= dt;
+        if (inp.shoot && !state.player.downed && state.player.fireTimer <= 0) {
+          window.sound.playShoot();
+          state.player.fireTimer = 1 / state.player.fireRate;
+        }
+
+        const lerpAlpha = Math.min(1, dt * 20);
+        for (const pl of mp.players) {
+          if (pl.targetX !== undefined) {
+            pl.targetX += (pl.vx || 0) * dt;
+            pl.targetY += (pl.vy || 0) * dt;
+            pl.x += (pl.targetX - pl.x) * lerpAlpha;
+            pl.y += (pl.targetY - pl.y) * lerpAlpha;
+          }
+          if (pl.orbitals > 0) pl.orbitalAngle += dt * (2.6 + pl.orbitals * 0.25);
+        }
+        for (const e of state.enemies) {
+          if (e.targetX !== undefined) {
+            e.targetX += (e.vx || 0) * dt;
+            e.targetY += (e.vy || 0) * dt;
+            e.x += (e.targetX - e.x) * lerpAlpha;
+            e.y += (e.targetY - e.y) * lerpAlpha;
+          }
+          e.animTimer += dt * 10;
+        }
+        for (const b of state.bullets) {
+          if (b.vx !== undefined) { b.x += b.vx * dt; b.y += b.vy * dt; }
+        }
+        for (const eb of state.enemyBullets) {
+          if (eb.vx !== undefined) { eb.x += eb.vx * dt; eb.y += eb.vy * dt; }
+        }
+        for (const m of state.mortars) { m.timer = Math.max(0, m.timer - dt); }
+        for (const pk of state.pickups) { pk.bobPhase += dt * 6; }
+        updateHUD(dt);
       }
       return;
     }
@@ -2827,15 +2989,19 @@
 
       if (pl.dashActiveTimer > 0) {
         pl.dashActiveTimer -= dt;
-        pl.x += pl.dashDirX * pl.speed * 3.0 * dt;
-        pl.y += pl.dashDirY * pl.speed * 3.0 * dt;
+        pl.vx = pl.dashDirX * pl.speed * 3.0;
+        pl.vy = pl.dashDirY * pl.speed * 3.0;
+        pl.x += pl.vx * dt;
+        pl.y += pl.vy * dt;
         state.afterimages.push({ x: pl.x, y: pl.y, angle: pl.angle, skin: pl.skin, life: 0.15, maxLife: 0.15 });
       } else {
         if (inp.mx !== 0 || inp.my !== 0) {
           pl.walkPhase += dt * 10;
         }
-        pl.x += inp.mx * pl.speed * dt;
-        pl.y += inp.my * pl.speed * dt;
+        pl.vx = inp.mx * pl.speed;
+        pl.vy = inp.my * pl.speed;
+        pl.x += pl.vx * dt;
+        pl.y += pl.vy * dt;
       }
       resolveObstacles(pl);
 
@@ -3227,12 +3393,12 @@
       }
     }
 
-    updateHUD();
+    updateHUD(dt);
 
     if (mp.active && mp.isHost) {
       mp.syncTimer -= dt;
       if (mp.syncTimer <= 0) {
-        mp.syncTimer = 1 / 25;
+        mp.syncTimer = 1 / 40;
         sendWorldState();
       }
     }
@@ -3267,47 +3433,69 @@
     }
   }
 
-  function updateHUD() {
+  const hudCache = {
+    hpW: '', hpT: '', dashW: '', dashT: '',
+    wLbl: '', wName: '', left: '', score: '',
+    comboAct: false, comboT: '', fadeTimer: 0,
+  };
+
+  function updateHUD(dt = 0.016) {
     const p = state.player;
     if (!p) return;
-    hpFill.style.width = `${(p.hp / p.maxHp) * 100}%`;
-    hpText.textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+    const hpW = `${(p.hp / p.maxHp) * 100}%`;
+    const hpT = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+    if (hudCache.hpW !== hpW) { hudCache.hpW = hpW; hpFill.style.width = hpW; }
+    if (hudCache.hpT !== hpT) { hudCache.hpT = hpT; hpText.textContent = hpT; }
 
     const dashPct = p.dashTimer <= 0 ? 100 : (1 - p.dashTimer / p.dashCooldown) * 100;
-    dashFill.style.width = `${dashPct}%`;
-    dashText.textContent = p.dashTimer <= 0 ? 'LISTO' : `${p.dashTimer.toFixed(1)}S`;
+    const dashW = `${dashPct}%`;
+    const dashT = p.dashTimer <= 0 ? 'LISTO' : `${p.dashTimer.toFixed(1)}S`;
+    if (hudCache.dashW !== dashW) { hudCache.dashW = dashW; dashFill.style.width = dashW; }
+    if (hudCache.dashT !== dashT) { hudCache.dashT = dashT; dashText.textContent = dashT; }
 
     const w = currentWorld();
     const displayWorld = state.endlessLoop * 3 + state.worldIdx + 1;
-    worldLabel.textContent = `NV.${totalStageNumber()} (${displayWorld}-${state.stageInWorld})`;
-    worldNameEl.textContent = w.rooms[state.stageInWorld - 1] || w.name;
-    enemiesLeftEl.textContent = `QUEDAN: ${state.enemies.length + state.spawnQueue.length}`;
-    scoreText.textContent = String(state.score).padStart(6, '0');
+    const wLbl = `NV.${totalStageNumber()} (${displayWorld}-${state.stageInWorld})`;
+    const wName = w.rooms[state.stageInWorld - 1] || w.name;
+    const left = `QUEDAN: ${state.enemies.length + state.spawnQueue.length}`;
+    const score = String(state.score).padStart(6, '0');
 
-    if (state.combo >= 3) {
-      comboBox.classList.add('active');
+    if (hudCache.wLbl !== wLbl) { hudCache.wLbl = wLbl; worldLabel.textContent = wLbl; }
+    if (hudCache.wName !== wName) { hudCache.wName = wName; worldNameEl.textContent = wName; }
+    if (hudCache.left !== left) { hudCache.left = left; enemiesLeftEl.textContent = left; }
+    if (hudCache.score !== score) { hudCache.score = score; scoreText.textContent = score; }
+
+    const comboAct = state.combo >= 3;
+    if (hudCache.comboAct !== comboAct) {
+      hudCache.comboAct = comboAct;
+      comboBox.classList.toggle('active', comboAct);
+    }
+    if (comboAct) {
       const mult = Math.min(5, 1 + Math.floor(state.combo / 5));
-      comboText.textContent = `${state.combo}x (M${mult})`;
-    } else {
-      comboBox.classList.remove('active');
+      const cT = `${state.combo}x (M${mult})`;
+      if (hudCache.comboT !== cT) { hudCache.comboT = cT; comboText.textContent = cT; }
     }
 
-    // Desvanecer temporalmente la barra inferior (y superior) si Kiuto pasa encima de ella
+    // Desvanecer temporalmente la barra inferior (y superior) si el jugador pasa encima (~10 Hz check)
     if (state.mode === 'playing') {
-      const cRect = canvas.getBoundingClientRect();
-      const px = cRect.left + (p.x / W) * cRect.width;
-      const py = cRect.top + (p.y / H) * cRect.height;
-      const pad = 26;
+      hudCache.fadeTimer -= dt;
+      if (hudCache.fadeTimer <= 0) {
+        hudCache.fadeTimer = 0.09;
+        const cRect = canvas.getBoundingClientRect();
+        const px = cRect.left + (p.x / W) * cRect.width;
+        const py = cRect.top + (p.y / H) * cRect.height;
+        const pad = 26;
 
-      if (hudBottomCenter) {
-        const bRect = hudBottomCenter.getBoundingClientRect();
-        const overBottom = px >= bRect.left - pad && px <= bRect.right + pad && py >= bRect.top - pad && py <= bRect.bottom + pad;
-        hudBottomCenter.classList.toggle('hud-faded', overBottom);
-      }
-      if (hudTopCenter) {
-        const tRect = hudTopCenter.getBoundingClientRect();
-        const overTop = px >= tRect.left - pad && px <= tRect.right + pad && py >= tRect.top - pad && py <= tRect.bottom + pad;
-        hudTopCenter.classList.toggle('hud-faded', overTop);
+        if (hudBottomCenter) {
+          const bRect = hudBottomCenter.getBoundingClientRect();
+          const overBottom = px >= bRect.left - pad && px <= bRect.right + pad && py >= bRect.top - pad && py <= bRect.bottom + pad;
+          hudBottomCenter.classList.toggle('hud-faded', overBottom);
+        }
+        if (hudTopCenter) {
+          const tRect = hudTopCenter.getBoundingClientRect();
+          const overTop = px >= tRect.left - pad && px <= tRect.right + pad && py >= tRect.top - pad && py <= tRect.bottom + pad;
+          hudTopCenter.classList.toggle('hud-faded', overTop);
+        }
       }
     }
   }
@@ -3944,6 +4132,11 @@
   // Restart / Endless Handlers
   restartBtn.addEventListener('click', () => {
     window.sound.init();
+    if (mp.active && mp.isHost && mp.ws) {
+      mp.ws.send(JSON.stringify({ type: 'start_match', endless: state.startedEndless }));
+      return;
+    }
+    if (mp.active && !mp.isHost) return;
     gameoverScreen.classList.add('hidden');
     hudEl.classList.remove('hidden');
     resetGame(state.startedEndless);
@@ -3951,6 +4144,11 @@
 
   endlessBtn.addEventListener('click', () => {
     window.sound.init();
+    if (mp.active && mp.isHost && mp.ws) {
+      mp.ws.send(JSON.stringify({ type: 'start_match', endless: true }));
+      return;
+    }
+    if (mp.active && !mp.isHost) return;
     gameoverScreen.classList.add('hidden');
     state.startedEndless = true;
     openUpgradeModal(true);

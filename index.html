@@ -189,6 +189,7 @@
           <div class="mp-code-banner">
             <span>CÓDIGO DE SALA:</span>
             <strong id="mp-room-code">----</strong>
+            <button id="mp-copy-btn" class="snes-btn copy-btn" title="Copiar código">COPIAR</button>
           </div>
           <div id="mp-roster" class="mp-roster"></div>
           <div class="mp-skin-strip">
@@ -270,6 +271,15 @@
         <h2 id="upgrade-heading">ELIGE UNA MEJORA</h2>
         <p class="subtitle">Elige 1 mejora (teclas 1, 2, 3 o botones X, Y, B en Xbox) antes de la siguiente sala.</p>
         <div id="upgrade-cards" class="upgrade-cards"></div>
+      </div>
+    </div>
+
+    <!-- Banner de Espera Multijugador (persistente hasta que todos elijan) -->
+    <div id="mp-wait-banner" class="overlay hidden">
+      <div class="snes-box panel wait-panel">
+        <div class="snes-tag">SINCRONIZANDO EQUIPO</div>
+        <h2 id="mp-wait-title">ESPERANDO AL ANFITRIÓN</h2>
+        <p class="subtitle" id="mp-wait-sub">Esperando a que todos los jugadores elijan su mejora...</p>
       </div>
     </div>
 

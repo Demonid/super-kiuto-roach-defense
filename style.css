@@ -997,6 +997,19 @@ input[type="range"] {
   letter-spacing: 0.18em;
 }
 
+.copy-btn {
+  background: linear-gradient(180deg, #324a8a, #1d2b53);
+  color: #ffd147;
+  font-size: 10px;
+  padding: 5px 9px;
+  border-width: 2px;
+  margin-left: 4px;
+}
+
+.wait-panel {
+  max-width: 440px;
+}
+
 .mp-roster {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1183,6 +1196,19 @@ input[type="range"] {
   font-size: 20px;
   color: #ffd147;
   letter-spacing: 0.18em;
+}
+
+.copy-btn {
+  background: linear-gradient(180deg, #324a8a, #1d2b53);
+  color: #ffd147;
+  font-size: 10px;
+  padding: 5px 9px;
+  border-width: 2px;
+  margin-left: 4px;
+}
+
+.wait-panel {
+  max-width: 440px;
 }
 
 .mp-roster {

@@ -121,6 +121,7 @@
   const cheatAutoaimToggle = document.getElementById('cheat-autoaim-toggle');
   const cheatSpeed3Toggle = document.getElementById('cheat-speed3-toggle');
   const cheatDmg5Toggle = document.getElementById('cheat-dmg5-toggle');
+  const cheatWarpBtn = document.getElementById('cheat-warp-btn');
   const cheatClearRoomBtn = document.getElementById('cheat-clear-room-btn');
   const cheatCloseBtn = document.getElementById('cheat-close-btn');
 
@@ -290,7 +291,7 @@
   }
   if (cheatStageSelect) {
     cheatStageSelect.addEventListener('change', () => {
-      cheat.startStage = parseInt(cheatStageSelect.value, 10) === 5 ? 5 : 1;
+      cheat.startStage = clamp(parseInt(cheatStageSelect.value, 10) || 1, 1, ROOMS_PER_WORLD);
     });
   }
   if (cheatGodToggle) {
@@ -312,6 +313,25 @@
   }
   if (cheatDmg5Toggle) {
     cheatDmg5Toggle.addEventListener('change', () => { cheat.dmg5 = cheatDmg5Toggle.checked; });
+  }
+  if (cheatWarpBtn) {
+    cheatWarpBtn.addEventListener('click', () => {
+      if (mp.active && !mp.isHost) return;
+      cheat.startWorld = clamp(parseInt(cheatWorldSelect.value, 10) || 0, 0, WORLDS.length - 1);
+      cheat.startStage = clamp(parseInt(cheatStageSelect.value, 10) || 1, 1, ROOMS_PER_WORLD);
+      cheatScreen.classList.add('hidden');
+      if (audioModal) audioModal.classList.add('hidden');
+      titleScreen.classList.add('hidden');
+      skinScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+      hudEl.classList.remove('hidden');
+      window.sound.init();
+      if (state.mode === 'playing' || state.mode === 'paused') {
+        startStage(cheat.startWorld, cheat.startStage);
+      } else {
+        resetGame(false);
+      }
+    });
   }
   if (cheatClearRoomBtn) {
     cheatClearRoomBtn.addEventListener('click', () => {
@@ -1783,8 +1803,8 @@
   }
 
   function resetGame(isEndlessStart = false) {
-    const startW = cheat.unlocked ? cheat.startWorld : 0;
-    const startS = cheat.unlocked ? cheat.startStage : 1;
+    const startW = cheat.unlocked ? clamp(parseInt(cheatWorldSelect.value, 10) || 0, 0, WORLDS.length - 1) : 0;
+    const startS = cheat.unlocked ? clamp(parseInt(cheatStageSelect.value, 10) || 1, 1, ROOMS_PER_WORLD) : 1;
     state.worldIdx = startW;
     state.stageInWorld = startS;
     state.endlessLoop = 0;

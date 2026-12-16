@@ -294,6 +294,7 @@
   function returnToTitleMenu() {
     window.sound.stopMusic();
     hideMpWait();
+    speedBtn.classList.remove('hidden');
     if (mp.ws && mp.active) {
       try { mp.ws.send(JSON.stringify({ type: 'leave_room' })); } catch (_) {}
       try { mp.ws.close(); } catch (_) {}
@@ -456,11 +457,34 @@
       }
 
       if (msg.type === 'room_joined' || msg.type === 'lobby_update') {
+        const prevHost = mp.hostId;
         mp.code = msg.code;
         if (msg.playerId) mp.myId = msg.playerId;
         mp.hostId = msg.hostId;
         mp.isHost = mp.myId === mp.hostId;
         mp.roster = msg.players || [];
+
+        // Si ya estamos en partida y alguien salió/se desconectó:
+        if (mp.active) {
+          if (prevHost && prevHost !== msg.hostId) {
+            returnToTitleMenu();
+            showBanner('ANFITRIÓN DESCONECTADO', 'La partida finalizó porque salió el anfitrión.', 3.0);
+            return;
+          }
+          const aliveIds = new Set(mp.roster.map((r) => r.id));
+          mp.players = mp.players.filter((pl) => aliveIds.has(pl.id));
+          for (const k of Object.keys(mp.remoteInputs)) {
+            if (!aliveIds.has(k)) delete mp.remoteInputs[k];
+          }
+          for (const k of Object.keys(mp.upgradePicks)) {
+            if (!aliveIds.has(k)) delete mp.upgradePicks[k];
+          }
+          if (mp.isHost && state.mode === 'upgrade') {
+            checkAllPlayersPickedUpgrades();
+          }
+          return;
+        }
+
         mpConnectView.classList.add('hidden');
         mpLobbyView.classList.remove('hidden');
         renderMpSkinPills();
@@ -476,6 +500,7 @@
         gameoverScreen.classList.add('hidden');
         upgradeScreen.classList.add('hidden');
         hudEl.classList.remove('hidden');
+        speedBtn.classList.toggle('hidden', !mp.isHost);
         if (mp.isHost) {
           resetGame(!!msg.endless);
         } else {
@@ -483,6 +508,12 @@
           mp.players = mp.roster.map((r, idx) => createPlayer(r, idx));
           state.player = mp.players.find((p) => p.id === mp.myId) || mp.players[0];
           state.upgradeLevels = {};
+          state.particles = [];
+          state.afterimages = [];
+          state.shockwaves = [];
+          state.floatingTexts = [];
+          state.lightningArcs = [];
+          state.decals = [];
           renderBuildBar();
           state.mode = 'playing';
           window.sound.playMusic('world1');
@@ -2714,6 +2745,7 @@
       worldIdx: state.worldIdx,
       stageInWorld: state.stageInWorld,
       endlessLoop: state.endlessLoop,
+      speedMult: state.speedMult,
       score: state.score,
       kills: state.kills,
       combo: state.combo,
@@ -2765,13 +2797,14 @@
     state.worldIdx = snap.worldIdx;
     state.stageInWorld = snap.stageInWorld;
     state.endlessLoop = snap.endlessLoop;
+    if (snap.speedMult) state.speedMult = snap.speedMult;
     state.score = snap.score;
     state.kills = snap.kills;
     state.combo = snap.combo;
     state.bossElapsed = snap.bossElapsed || 0;
     state.spawnQueue = new Array(snap.spawnQueueLen || 0);
 
-    // Interpolar suavemente jugadores existentes en vez de hacer snap brusco
+    // Interpolar suavemente jugadores existentes y disparar feedback local (daño/curación)
     if (snap.players) {
       const oldMap = new Map(mp.players.map((p) => [p.id, p]));
       mp.players = snap.players.map((sp) => {
@@ -2780,16 +2813,26 @@
           const curX = old.x;
           const curY = old.y;
           const curAngle = old.angle;
+          const prevHp = old.hp;
           Object.assign(old, sp);
           old.targetX = sp.x;
           old.targetY = sp.y;
-          // Si está muy lejos (cambio de sala), teletransportar directo
+
+          if (sp.hp < prevHp) {
+            spawnParticles(curX, curY, 10, '#ff3859', 25, 80, 1, 3, 0.3);
+            spawnFloatingText(curX, curY - 10, `-${Math.round(prevHp - sp.hp)}`, '#ff595e', true);
+            if (sp.id === mp.myId) { window.sound.playPlayerHurt(); addShake(6); }
+          } else if (sp.hp > prevHp) {
+            spawnParticles(curX, curY, 6, '#4ade80', 18, 55, 1, 2, 0.28);
+            if (sp.id === mp.myId) window.sound.playHeal();
+          }
+
           if (Math.hypot(sp.x - curX, sp.y - curY) > 45) {
             old.x = sp.x; old.y = sp.y;
           } else {
             old.x = curX; old.y = curY;
           }
-          if (sp.id === mp.myId) old.angle = curAngle; // El jugador local gira a 0ms de latencia
+          if (sp.id === mp.myId) old.angle = curAngle;
           return old;
         }
         sp.targetX = sp.x;
@@ -2799,16 +2842,32 @@
       state.player = mp.players.find((p) => p.id === mp.myId) || mp.players[0];
     }
 
-    // Interpolar suavemente enemigos existentes por ID
+    // Interpolar enemigos + detectar impactos, muertes y roturas de fase del jefe
     const oldEnemies = new Map(state.enemies.map((e) => [e.id, e]));
+    const nextIds = new Set();
     state.enemies = (snap.enemies || []).map((se) => {
+      if (se.id) nextIds.add(se.id);
       const old = se.id ? oldEnemies.get(se.id) : null;
       if (old) {
         const curX = old.x;
         const curY = old.y;
+        const prevHp = old.hp;
+        const prevPhase = old.phase;
         Object.assign(old, se);
         old.targetX = se.x;
         old.targetY = se.y;
+
+        if (se.isBoss && se.phase > prevPhase) {
+          window.sound.playPhaseBreak();
+          addShake(9);
+          spawnShockwave(curX, curY, 90, '#ffd147');
+          spawnParticles(curX, curY, 24, '#ff6b35', 30, 120, 2, 4, 0.45);
+          showBanner('¡JEFE ATURDIDO!', '¡LIMPIA EL ENJAMBRE PARA CURARTE!', 2.4);
+        } else if (se.hp < prevHp) {
+          spawnParticles(curX, curY, 3, '#a6e637', 20, 65, 1, 2, 0.22);
+          spawnFloatingText(curX, curY - se.radius, `${Math.round(prevHp - se.hp)}`, '#ffffff', false);
+        }
+
         if (Math.hypot(se.x - curX, se.y - curY) > 48) {
           old.x = se.x; old.y = se.y;
         } else {
@@ -2820,6 +2879,25 @@
       se.targetY = se.y;
       return se;
     });
+
+    for (const [id, oldE] of oldEnemies.entries()) {
+      if (!nextIds.has(id)) {
+        window.sound.playSquish(oldE.isBoss || oldE.type === 'tank');
+        spawnDecal(oldE.x, oldE.y, oldE.radius + 1, 'rgba(95, 145, 40, 0.42)');
+        spawnParticles(oldE.x, oldE.y, oldE.isBoss ? 36 : 9, '#a6e637', 20, 85, 1, 3, 0.35);
+        if (oldE.isBoss) {
+          addShake(11);
+          spawnShockwave(oldE.x, oldE.y, 110, '#ffd147');
+          spawnFloatingText(oldE.x, oldE.y - 12, '¡JEFE DERROTADO!', '#ffd147', true);
+        }
+      }
+    }
+
+    // Detectar explosión de morteros
+    if (state.mortars.length > (snap.mortars || []).length) {
+      window.sound.playExplosion();
+      addShake(3.5);
+    }
 
     state.bullets = snap.bullets || [];
     state.enemyBullets = snap.enemyBullets || [];
@@ -2933,6 +3011,32 @@
         }
         for (const m of state.mortars) { m.timer = Math.max(0, m.timer - dt); }
         for (const pk of state.pickups) { pk.bobPhase += dt * 6; }
+
+        // Animar partículas, ondas, textos y estelas de dash en cliente a 60+ FPS
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+          pt.vx *= 0.9; pt.vy *= 0.9;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+        for (let i = state.afterimages.length - 1; i >= 0; i--) {
+          state.afterimages[i].life -= dt;
+          if (state.afterimages[i].life <= 0) state.afterimages.splice(i, 1);
+        }
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+          const sw = state.shockwaves[i];
+          sw.life -= dt;
+          sw.radius = 5 + (sw.maxRadius - 5) * (1 - sw.life / sw.maxLife);
+          if (sw.life <= 0) state.shockwaves.splice(i, 1);
+        }
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+        }
+
         updateHUD(dt);
       }
       return;
@@ -2950,7 +3054,6 @@
       state.comboTimer -= dt;
       if (state.comboTimer <= 0) state.combo = 0;
     }
-    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
 
     // Actualizar a TODOS los jugadores (1 en Singleplayer, 2-4 en Multijugador)
     const allPlayers = getAllPlayers();

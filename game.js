@@ -398,18 +398,32 @@
           showBanner('LOGS COPIADOS', 'Pégalos en el chat con Ctrl+V', 1.8);
         }
       };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(() => {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-          done();
-        });
-      } else {
+      const showFallback = () => {
+        window.prompt('Tu navegador bloqueó el portapapeles. Copia estos logs con Ctrl+C:', text);
+      };
+
+      // 1. Copia síncrona dentro del gesto del usuario (más confiable en navegadores)
+      let ok = false;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      ta.remove();
+      if (ok) {
         done();
+        return;
+      }
+
+      // 2. Fallback moderno async + prompt si todo falla
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(showFallback);
+      } else {
+        showFallback();
       }
     },
   };

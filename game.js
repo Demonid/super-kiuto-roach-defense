@@ -74,7 +74,6 @@
   const mpStatusMsg = document.getElementById('mp-status-msg');
   const mpServerBanner = document.getElementById('mp-server-banner');
   const mpWakeText = document.getElementById('mp-wake-text');
-  const mpWakeFill = document.getElementById('mp-wake-fill');
   const mpRoomCodeEl = document.getElementById('mp-room-code');
   const mpCopyBtn = document.getElementById('mp-copy-btn');
   const mpWaitBanner = document.getElementById('mp-wait-banner');
@@ -347,13 +346,11 @@
     mpStatusMsg.classList.toggle('error', isError);
   }
 
-  let mpWakeTimer = null;
   let mpWakeCheckTimer = null;
   let mpWakeGraceTimer = null;
   let mpServerOnline = false;
 
   function stopServerWakeCheck() {
-    if (mpWakeTimer) { clearInterval(mpWakeTimer); mpWakeTimer = null; }
     if (mpWakeCheckTimer) { clearInterval(mpWakeCheckTimer); mpWakeCheckTimer = null; }
     if (mpWakeGraceTimer) { clearTimeout(mpWakeGraceTimer); mpWakeGraceTimer = null; }
   }
@@ -364,46 +361,20 @@
     const rawUrl = (mpServerInput.value || '').trim();
     const healthUrl = rawUrl.replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://').replace(/\/+$/, '') + '/health';
 
-    // Estado inicial neutro sin animación de "levantando" hasta confirmar si realmente está dormido
-    mpServerBanner.classList.remove('online', 'offline', 'waking');
-    mpWakeText.textContent = 'VERIFICANDO ESTADO DEL SERVIDOR...';
-    mpWakeFill.style.width = '0%';
+    mpServerBanner.classList.remove('online', 'offline');
+    mpWakeText.textContent = 'VERIFICANDO SERVIDOR...';
 
-    let elapsed = 0;
-    let wakeAnimStarted = false;
     let isChecking = false;
-
-    const beginWakeAnimation = () => {
-      if (mpServerOnline || wakeAnimStarted) return;
-      wakeAnimStarted = true;
-      mpServerBanner.classList.add('waking');
-      mpWakeText.textContent = 'LEVANTANDO SERVIDOR ONLINE... (1s / ~30s)';
-      mpWakeFill.style.width = '10%';
-
-      mpWakeTimer = setInterval(() => {
-        if (mpServerOnline) return;
-        elapsed += 0.5;
-        const pct = Math.min(92, Math.round((elapsed / 30) * 84) + 8);
-        mpWakeFill.style.width = `${pct}%`;
-        if (elapsed > 45) {
-          mpServerBanner.classList.remove('waking');
-          mpServerBanner.classList.add('offline');
-          mpWakeText.textContent = `EL SERVIDOR SIGUE INICIANDO... (${Math.floor(elapsed)}s)`;
-        } else {
-          mpWakeText.textContent = `LEVANTANDO SERVIDOR ONLINE... (${Math.floor(elapsed)}s / ~30s)`;
-        }
-      }, 500);
-    };
 
     const markOnline = () => {
       if (mpServerOnline) return;
       mpServerOnline = true;
       stopServerWakeCheck();
-      mpServerBanner.classList.remove('waking', 'offline');
+      mpServerBanner.classList.remove('offline');
       mpServerBanner.classList.add('online');
-      mpWakeText.textContent = '¡SERVIDOR ONLINE Y LISTO PARA JUGAR!';
-      mpWakeFill.style.width = '100%';
-      if (wakeAnimStarted) window.sound.playHeal();
+      mpWakeText.textContent = 'SERVER ONLINE';
+      window.sound.init();
+      window.sound.playUpgrade();
     };
 
     const pingHealth = async () => {
@@ -431,8 +402,13 @@
       }
     };
 
-    // Si en 550ms no respondió, significa que está dormido -> activar animación y checar cada 1s
-    mpWakeGraceTimer = setTimeout(beginWakeAnimation, 550);
+    // Si en 500ms no respondió, mostrar mensaje simple de espera sin tiempos ni animaciones
+    mpWakeGraceTimer = setTimeout(() => {
+      if (!mpServerOnline) {
+        mpWakeText.textContent = 'INICIANDO SERVIDOR, ESPERA UN MOMENTO...';
+      }
+    }, 500);
+
     pingHealth();
     mpWakeCheckTimer = setInterval(pingHealth, 1000);
   }

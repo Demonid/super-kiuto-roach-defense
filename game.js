@@ -508,8 +508,8 @@
       apply: (p) => { p.orbitals += 1; },
     },
     {
-      id: 'bio_siphon', icon: '🩸', title: 'SIFÓN BIOLÓGICO', tag: 'CURACIÓN', maxLevel: 3,
-      desc: 'Cada 18/14/10 bajas (o fase de jefe) suelta un bio-orbe de +8 HP (CD 3s).',
+      id: 'bio_siphon', icon: '🩸', title: 'ROBO DE VIDA', tag: 'CURACIÓN', maxLevel: 3,
+      desc: 'Robas +1/+2/+3 HP al impactar enemigos o jefes (CD 0.85s).',
       apply: (p) => { p.bioSiphon += 1; },
     },
     {
@@ -2087,6 +2087,12 @@
     spawnFloatingText(e.x, e.y - e.radius, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#ffd147' : '#ffffff', isCrit);
     spawnParticles(e.x, e.y, isCrit ? 5 : 2, '#a6e637', 20, 65, 1, 2, 0.22);
 
+    // Robo de vida real al impactar (balanceado con CD interno de 0.85s)
+    if (p.bioSiphon > 0 && p.siphonOrbCd <= 0 && p.hp < p.maxHp) {
+      p.siphonOrbCd = 0.85;
+      healPlayer(p.bioSiphon, true);
+    }
+
     if (e.hp > 0) return;
 
     // Boss Phase Transition
@@ -2208,20 +2214,10 @@
       spawnDecal(e.x, e.y, e.radius + 1, 'rgba(95, 145, 40, 0.35)');
       spawnParticles(e.x, e.y, 8, '#a6e637', 20, 75, 1, 2.5, 0.3);
 
-      // Bio Siphon kill counter (balanced sustain, zero heal-on-hit)
-      if (p.bioSiphon > 0) {
-        p.siphonKills += 1;
-        const threshold = p.bioSiphon === 1 ? 18 : p.bioSiphon === 2 ? 14 : 10;
-        if (p.siphonKills >= threshold && p.siphonOrbCd <= 0) {
-          p.siphonKills = 0;
-          p.siphonOrbCd = 3.0;
-          spawnHealthPickup(e.x, e.y, 8);
-        }
-      }
-      // Reduced random health drop chance (4% normal, 8% heavy)
+      // Probabilidad balanceada de corazones al matar enemigos (9% normal, 18% pesados)
       const isHeavy = e.type === 'w1_beetle' || e.type === 'w2_golem' || e.type === 'w3_abom';
-      if (Math.random() < (isHeavy ? 0.08 : 0.04)) {
-        spawnHealthPickup(e.x, e.y, 10);
+      if (Math.random() < (isHeavy ? 0.18 : 0.09)) {
+        spawnHealthPickup(e.x, e.y, 12);
       }
     }
   }
@@ -2471,12 +2467,25 @@
         resolveObstacles(b);
         if (b.aiTimer <= 0) {
           const r = Math.random();
-          if (r < 0.4) {
-            b.aiState = 'spinRoll'; b.aiTimer = 2.1; b.dirX = dirX; b.dirY = dirY; b.passiveTimer = 0.25;
+          if (r < 0.42) {
+            b.aiState = 'spinRoll'; b.aiTimer = 2.0; b.dirX = dirX; b.dirY = dirY; b.passiveTimer = 0.45;
             window.sound.playBossRoar();
           } else {
-            for (let k = 0; k < 2 + b.phase; k++) spawnMortar(target.x + rand(-55, 55), target.y + rand(-40, 40), '#c8ff3b', 1.0, 8, 16);
-            b.aiTimer = 1.4;
+            b.aiState = 'greaseMortar';
+            b.subCount = 2 + b.phase;
+            b.aiTimer = 0.25;
+          }
+        }
+      } else if (b.aiState === 'greaseMortar') {
+        b.angle = Math.atan2(dy, dx);
+        if (b.aiTimer <= 0) {
+          spawnMortar(target.x + rand(-36, 36), target.y + rand(-28, 28), '#c8ff3b', 1.1, 8, 16);
+          b.subCount -= 1;
+          if (b.subCount > 0) {
+            b.aiTimer = 0.45; // Delay claro entre cada charco/bomba
+          } else {
+            b.aiState = 'chase';
+            b.aiTimer = 2.4; // Respiro tras la ronda de charcos para reposicionarse
           }
         }
       } else if (b.aiState === 'spinRoll') {
@@ -2484,13 +2493,13 @@
         b.x += b.dirX * 145 * spdMult * dt;
         b.y += b.dirY * 145 * spdMult * dt;
         if (b.passiveTimer <= 0) {
-          b.passiveTimer = 0.32;
-          spawnHazard(b.x, b.y, 13, 5.0, 0.75);
+          b.passiveTimer = 0.52;
+          spawnHazard(b.x, b.y, 13, 5.0, 0.85);
         }
         if (b.x <= WALL + b.radius || b.x >= W - WALL - b.radius) b.dirX *= -1;
         if (b.y <= WALL + b.radius || b.y >= H - WALL - b.radius) b.dirY *= -1;
         resolveObstacles(b);
-        if (b.aiTimer <= 0) { b.aiState = 'chase'; b.aiTimer = 1.25; }
+        if (b.aiTimer <= 0) { b.aiState = 'chase'; b.aiTimer = 1.65; }
       }
       return;
     }
@@ -3293,12 +3302,17 @@
       }
     }
 
-    // Pickups
+    // Pickups (corazones con imán suave cuando te acercas)
     for (let i = state.pickups.length - 1; i >= 0; i--) {
       const pk = state.pickups[i];
       pk.life -= dt; pk.bobPhase += dt * 6;
       if (pk.life <= 0) { state.pickups.splice(i, 1); continue; }
-      if (dist(p.x, p.y, pk.x, pk.y) < p.radius + 10) {
+      const pd = dist(p.x, p.y, pk.x, pk.y);
+      if (pd < 44 && p.hp < p.maxHp) {
+        pk.x += ((p.x - pk.x) / (pd || 1)) * 72 * dt;
+        pk.y += ((p.y - pk.y) / (pd || 1)) * 72 * dt;
+      }
+      if (pd < p.radius + 10) {
         if (p.hp < p.maxHp) { healPlayer(pk.heal); state.pickups.splice(i, 1); }
       }
     }
@@ -3578,28 +3592,47 @@
     if (state.shake > 0.2) ctx.translate(rand(-state.shake, state.shake), rand(-state.shake, state.shake));
     drawWorldBackground();
 
-    // Hazards
+    // Charcos 16-bit SNES con borde oscuro, burbujas animadas y color según el mundo
+    const wId = currentWorld().id;
     for (const h of state.hazards) {
-      const armed = h.armDelay <= 0;
-      const alpha = armed ? Math.min(0.62, (h.life / h.maxLife) * 0.65) : 0.24;
-      ctx.save();
-      ctx.fillStyle = armed ? `rgba(180, 255, 45, ${alpha})` : `rgba(255, 209, 71, ${alpha})`;
-      ctx.beginPath(); ctx.arc(Math.round(h.x), Math.round(h.y), h.radius, 0, Math.PI * 2); ctx.fill();
-      if (!armed) {
-        ctx.strokeStyle = '#ffd147'; ctx.setLineDash([3, 3]);
-        ctx.beginPath(); ctx.arc(Math.round(h.x), Math.round(h.y), h.radius, 0, Math.PI * 2); ctx.stroke();
+      const hx = Math.round(h.x), hy = Math.round(h.y), hr = Math.round(h.radius);
+      if (h.armDelay > 0) {
+        ctx.save();
+        ctx.strokeStyle = Math.floor(state.time * 18) % 2 === 0 ? '#ffd147' : (wId === 2 ? '#ff6b35' : wId === 3 ? '#52ffea' : '#79a83b');
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = wId === 2 ? 'rgba(255, 110, 30, 0.2)' : wId === 3 ? 'rgba(130, 80, 230, 0.2)' : 'rgba(145, 220, 40, 0.2)';
+        ctx.fill();
+        ctx.restore();
+        continue;
       }
-      ctx.restore();
+      const alpha = Math.min(0.82, (h.life / h.maxLife) * 1.45);
+      // Borde oscuro pixelado
+      ctx.fillStyle = `rgba(12, 10, 18, ${alpha * 0.85})`;
+      ctx.beginPath(); ctx.arc(hx, hy, hr + 1.5, 0, Math.PI * 2); ctx.fill();
+      // Relleno principal por temática
+      ctx.fillStyle = wId === 2 ? `rgba(220, 68, 20, ${alpha})` : wId === 3 ? `rgba(72, 32, 128, ${alpha})` : `rgba(130, 205, 36, ${alpha})`;
+      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill();
+      // Núcleo brillante interior
+      ctx.fillStyle = wId === 2 ? `rgba(255, 165, 40, ${alpha * 0.85})` : wId === 3 ? `rgba(82, 255, 234, ${alpha * 0.45})` : `rgba(200, 255, 75, ${alpha * 0.7})`;
+      ctx.beginPath(); ctx.arc(hx, hy, Math.max(3, hr * 0.62), 0, Math.PI * 2); ctx.fill();
+      // Burbujas animadas 16-bit
+      const bOff = Math.sin(state.time * 6 + hx) * 2.5;
+      ctx.fillStyle = wId === 2 ? `rgba(255, 240, 150, ${alpha})` : wId === 3 ? `rgba(210, 255, 255, ${alpha})` : `rgba(235, 255, 130, ${alpha})`;
+      ctx.fillRect(Math.round(hx - 4), Math.round(hy - 3 + bOff * 0.5), 3, 2);
+      ctx.fillRect(Math.round(hx + 3), Math.round(hy + 2 - bOff * 0.5), 2, 2);
     }
 
-    // Mortars
+    // Morteros telegrafiados estilo clásico SNES
     for (const m of state.mortars) {
-      const prog = 1 - m.timer / m.maxTimer;
+      const pct = 1 - m.timer / m.maxTimer;
       ctx.save();
-      ctx.strokeStyle = m.color; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(Math.round(m.x), Math.round(m.y), m.radius, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = m.color; ctx.globalAlpha = 0.25 + prog * 0.45;
-      ctx.beginPath(); ctx.arc(Math.round(m.x), Math.round(m.y), m.radius * prog, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = Math.floor(state.time * 22) % 2 === 0 ? '#ff3859' : m.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(Math.round(m.x), Math.round(m.y), Math.round(m.radius), 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(255, 56, 89, ${0.15 + pct * 0.45})`;
+      ctx.beginPath(); ctx.arc(Math.round(m.x), Math.round(m.y), Math.round(m.radius * pct), 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
@@ -3643,11 +3676,28 @@
       ctx.restore();
     }
 
-    // Pickups
+    // Corazones 16-bit SNES (restaurados)
     for (const pk of state.pickups) {
-      const px = Math.round(pk.x), py = Math.round(pk.y + Math.sin(pk.bobPhase) * 2);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(px - 4, py - 4, 8, 8);
-      ctx.fillStyle = '#4ade80'; ctx.fillRect(px - 1, py - 3, 2, 6); ctx.fillRect(px - 3, py - 1, 6, 2);
+      if (pk.life < 3 && Math.floor(state.time * 14) % 2 === 0) continue;
+      const hx = Math.round(pk.x);
+      const hy = Math.round(pk.y + Math.sin(pk.bobPhase) * 1.5);
+      // Contorno oscuro
+      ctx.fillStyle = '#14080e';
+      ctx.fillRect(hx - 4, hy - 3, 9, 5);
+      ctx.fillRect(hx - 3, hy - 4, 3, 2);
+      ctx.fillRect(hx + 1, hy - 4, 3, 2);
+      ctx.fillRect(hx - 3, hy + 2, 7, 2);
+      ctx.fillRect(hx - 1, hy + 4, 3, 1);
+      // Relleno rojo brillante
+      ctx.fillStyle = '#ff3859';
+      ctx.fillRect(hx - 3, hy - 3, 2, 2);
+      ctx.fillRect(hx + 1, hy - 3, 2, 2);
+      ctx.fillRect(hx - 3, hy - 2, 7, 3);
+      ctx.fillRect(hx - 2, hy + 1, 5, 2);
+      ctx.fillRect(hx - 1, hy + 3, 3, 1);
+      // Brillo pixelado
+      ctx.fillStyle = '#ffd6e0';
+      ctx.fillRect(hx - 2, hy - 2, 1, 1);
     }
 
     // Shockwaves & Afterimages

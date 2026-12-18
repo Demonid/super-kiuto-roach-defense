@@ -445,12 +445,16 @@
 
   const BAR_COLORS = ['#ff3859', '#ff9f1c', '#38d968', '#b54cff', '#38c9ff'];
 
-  // Clutter
+  // Clutter (ubicado en bordes para dar vida sin estorbar el centro)
   const clutter = [];
   function generateClutter(worldId) {
     clutter.length = 0;
     const types = worldId === 1 ? ['can', 'cup', 'pizza'] : worldId === 2 ? ['bone', 'can', 'bone'] : ['crystal', 'bone', 'crystal'];
-    const spots = [[154, 34], [316, 36], [420, 42], [430, 224], [38, 42], [96, 232], [390, 236], [140, 238]];
+    const spots = [
+      [154, 34], [316, 36], [420, 42], [430, 224],
+      [38, 42], [96, 232], [390, 236], [140, 238],
+      [34, 134], [438, 132], [238, 240], [344, 240],
+    ];
     for (let i = 0; i < spots.length; i++) {
       clutter.push({ x: spots[i][0], y: spots[i][1], type: types[i % types.length] });
     }
@@ -3088,6 +3092,14 @@
           spawnParticles(e.x, e.y, 10, '#b54cff', 20, 70, 1, 3, 0.3);
           spawnEnemy('w1_worker', e.x - 6, e.y);
           spawnEnemy('w1_spitter', e.x + 6, e.y);
+          const hatchedSpitter = state.enemies[state.enemies.length - 1];
+          if (hatchedSpitter && hatchedSpitter.type === 'w1_spitter') {
+            hatchedSpitter.fromEgg = true;
+            hatchedSpitter.radius = 6.0;
+            hatchedSpitter.maxHp = Math.max(12, Math.round(hatchedSpitter.maxHp * 0.7));
+            hatchedSpitter.hp = hatchedSpitter.maxHp;
+            hatchedSpitter.shootTimer = rand(1.6, 2.4);
+          }
         }
       } else if (e.type === 'ember_corpse') {
         e.hatchTimer -= dt;
@@ -3110,7 +3122,7 @@
           if (e.shootTimer <= 0 && d < 220) {
             e.shootTimer = rand(1.4, 2.2);
             const baseA = Math.atan2(dy, dx);
-            const shots = state.stageInWorld >= 8 ? 3 : 1;
+            const shots = (!e.fromEgg && state.stageInWorld >= 8) ? 3 : 1;
             for (let k = 0; k < shots; k++) {
               const off = shots === 3 ? (k - 1) * 0.24 : 0;
               state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + off) * 120, vy: Math.sin(baseA + off) * 120, radius: 2.9, damage: e.damage, life: 2.2, color: '#b6ff3b' });
@@ -3491,17 +3503,42 @@
     g.scale(HD, HD);
 
     if (w.id === 1) {
-      // WORLD 1: 32-bit Detailed Hardwood Room + Ornate Rug + Shadowed Walls
-      g.fillStyle = '#1b110c'; g.fillRect(0, 0, W, H);
+      // WORLD 1: 32-bit Detailed Hardwood Room + Perimeter Architecture + Floor Storytelling
+      g.fillStyle = '#180e0a'; g.fillRect(0, 0, W, H);
+      // Outer wall wood panelling & baseboard trim
+      g.fillStyle = '#2a1810';
+      for (let x = 0; x < W; x += 24) {
+        g.fillRect(x, 0, 22, WALL - 2);
+        g.fillRect(x, H - WALL + 2, 22, WALL - 2);
+      }
+      for (let y = WALL; y < H - WALL; y += 22) {
+        g.fillRect(0, y, WALL - 2, 20);
+        g.fillRect(W - WALL + 2, y, WALL - 2, 20);
+      }
+      // Wall posters & framed art along top wall border (non-blocking)
+      g.fillStyle = '#120b09'; g.fillRect(46, 3, 28, 12); g.fillRect(398, 3, 30, 12);
+      g.fillStyle = '#3c5a99'; g.fillRect(48, 5, 24, 8);
+      g.fillStyle = '#d9534f'; g.fillRect(400, 5, 26, 8);
+      g.fillStyle = '#ffd147'; g.fillRect(52, 7, 16, 2); g.fillRect(404, 7, 18, 2);
+      // Mini-fridge / shelf edge on upper-left wall
+      g.fillStyle = '#3b4252'; g.fillRect(118, 2, 24, 14);
+      g.fillStyle = '#5c677d'; g.fillRect(120, 4, 20, 4);
+      g.fillStyle = '#52ffea'; g.fillRect(136, 10, 3, 2);
+
+      // Hardwood planks floor
       g.fillStyle = '#4a3122'; g.fillRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
       for (let y = WALL; y < H - WALL; y += 14) {
         g.fillStyle = ((y / 14) % 2 === 0) ? '#4e3424' : '#442c1e';
         g.fillRect(WALL, y, W - WALL * 2, 14);
-        // Subtle wood grain lines
         g.fillStyle = 'rgba(20, 10, 5, 0.22)';
         g.fillRect(WALL, y + 13, W - WALL * 2, 1);
         g.fillStyle = 'rgba(255, 220, 180, 0.05)';
         g.fillRect(WALL, y + 1, W - WALL * 2, 1);
+        // Subtle wood knots
+        if (((y / 14) % 3) === 0) {
+          g.fillStyle = 'rgba(30, 14, 6, 0.22)';
+          g.beginPath(); g.ellipse(WALL + 44 + ((y * 7) % 320), y + 7, 5, 2, 0, 0, Math.PI * 2); g.fill();
+        }
         const off = ((y / 14) % 2) * 32;
         for (let x = WALL + 28 + off; x < W - WALL; x += 64) {
           g.fillStyle = 'rgba(18, 9, 4, 0.35)';
@@ -3511,22 +3548,83 @@
           g.fillRect(x - 3, y + 10, 1, 1);
         }
       }
-      // Ornate 32-bit woven rug with fringes & inner diamond filigree
+      // Subtle floor stains & acid drips (non-blocking)
+      g.fillStyle = 'rgba(24, 12, 8, 0.22)';
+      g.beginPath(); g.ellipse(98, 72, 14, 9, 0.3, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(394, 182, 16, 10, -0.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(120, 190, 45, 0.14)';
+      g.beginPath(); g.ellipse(382, 74, 11, 7, 0.4, 0, Math.PI * 2); g.fill();
+
+      // Floor cables & power strip from desk
+      g.strokeStyle = '#151820'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(298, 44); g.quadraticCurveTo(324, 52, 336, 36); g.lineTo(348, WALL + 2); g.stroke();
+      g.beginPath(); g.moveTo(182, 44); g.quadraticCurveTo(162, 54, 152, 32); g.stroke();
+      g.fillStyle = '#252936'; g.fillRect(338, 22, 16, 6);
+      g.fillStyle = '#ff4d4d'; g.fillRect(340, 24, 2, 2);
+
+      // Translucent gaming chair mat under desk
+      g.fillStyle = 'rgba(30, 44, 62, 0.28)';
+      g.fillRect(202, 50, 76, 30);
+      g.strokeStyle = 'rgba(140, 220, 255, 0.16)'; g.lineWidth = 1;
+      g.strokeRect(202, 50, 76, 30);
+
+      // Bedside welcome mat (near bed)
+      g.fillStyle = '#3b4a5e'; g.fillRect(94, 210, 28, 34);
+      g.strokeStyle = '#8aa1bd'; g.lineWidth = 1; g.strokeRect(96, 212, 24, 30);
+
+      // Ornate 32-bit woven rug with fringes, corner ornaments & inner diamond filigree
       g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(131, 89, 222, 116);
       g.fillStyle = '#5e2320'; g.fillRect(130, 88, 220, 114);
       g.fillStyle = '#85352e'; g.fillRect(134, 92, 212, 106);
       g.strokeStyle = '#e0a958'; g.lineWidth = 1.5; g.strokeRect(137, 95, 206, 100);
       g.strokeStyle = '#ffd17a'; g.lineWidth = 0.8; g.strokeRect(141, 99, 198, 92);
+      // Corner floral squares on rug
+      g.fillStyle = '#e0a958';
+      for (const [rx, ry] of [[144, 102], [330, 102], [144, 182], [330, 182]]) {
+        g.fillRect(rx, ry, 6, 6);
+        g.fillStyle = '#5c1f1c'; g.fillRect(rx + 2, ry + 2, 2, 2);
+        g.fillStyle = '#e0a958';
+      }
       // Center medallion
       g.fillStyle = '#5c1f1c';
       g.beginPath(); g.moveTo(240, 118); g.lineTo(272, 145); g.lineTo(240, 172); g.lineTo(208, 145); g.closePath(); g.fill();
       g.strokeStyle = '#e0a958'; g.stroke();
+      g.strokeStyle = 'rgba(255, 209, 122, 0.45)';
+      g.beginPath(); g.moveTo(240, 126); g.lineTo(262, 145); g.lineTo(240, 164); g.lineTo(218, 145); g.closePath(); g.stroke();
       // Fringes
       g.fillStyle = '#e6d3b3';
       for (let fy = 91; fy < 199; fy += 4) { g.fillRect(127, fy, 3, 1.5); g.fillRect(350, fy, 3, 1.5); }
+
+      // Subtle corner cobwebs
+      g.strokeStyle = 'rgba(235, 235, 245, 0.14)'; g.lineWidth = 0.7;
+      for (const [cx, cy, sx, sy] of [[WALL + 1, WALL + 1, 1, 1], [W - WALL - 1, WALL + 1, -1, 1], [W - WALL - 1, H - WALL - 1, -1, -1]]) {
+        for (const r of [8, 14, 20]) {
+          g.beginPath();
+          g.moveTo(cx, cy + sy * r);
+          g.quadraticCurveTo(cx + sx * r * 0.45, cy + sy * r * 0.45, cx + sx * r, cy);
+          g.stroke();
+        }
+      }
     } else if (w.id === 2) {
-      // WORLD 2: 32-bit Soulslike Carved Obsidian Flagstones & Lava Cracks
+      // WORLD 2: 32-bit Soulslike Carved Obsidian Flagstones, Lava Veins & Wall Braziers
       g.fillStyle = '#120706'; g.fillRect(0, 0, W, H);
+      // Gothic crenellated outer wall masonry
+      g.fillStyle = '#24100d';
+      for (let x = 0; x < W; x += 20) {
+        g.fillRect(x + 1, 1, 18, WALL - 3);
+        g.fillRect(x + 1, H - WALL + 2, 18, WALL - 3);
+      }
+      for (let y = WALL; y < H - WALL; y += 20) {
+        g.fillRect(1, y + 1, WALL - 3, 18);
+        g.fillRect(W - WALL + 2, y + 1, WALL - 3, 18);
+      }
+      // Hanging iron chains on top wall trim
+      g.strokeStyle = '#5a4642'; g.lineWidth = 1.2;
+      for (const cx of [64, 176, 304, 416]) {
+        g.beginPath(); g.moveTo(cx, 3); g.lineTo(cx, WALL - 2); g.stroke();
+        g.fillStyle = '#78625d'; g.fillRect(cx - 2, 6, 4, 3); g.fillRect(cx - 2, 11, 4, 3);
+      }
+
       const tile = 20;
       for (let y = WALL; y < H - WALL; y += tile) {
         for (let x = WALL; x < W - WALL; x += tile) {
@@ -3537,15 +3635,64 @@
           // 32-bit stone bevel
           g.fillStyle = 'rgba(255, 190, 150, 0.08)'; g.fillRect(x + 1, y + 1, tile - 2, 1); g.fillRect(x + 1, y + 1, 1, tile - 2);
           g.fillStyle = 'rgba(0, 0, 0, 0.35)'; g.fillRect(x, y + tile - 1, tile, 1); g.fillRect(x + tile - 1, y, 1, tile);
+          // Occasional cracked stone lines
+          if ((x * 13 + y * 7) % 19 === 0) {
+            g.strokeStyle = 'rgba(10, 4, 3, 0.45)'; g.lineWidth = 0.8;
+            g.beginPath(); g.moveTo(x + 3, y + 4); g.lineTo(x + 10, y + 11); g.lineTo(x + 16, y + 9); g.stroke();
+          }
         }
       }
-      // Glowing magma fissures
-      g.strokeStyle = 'rgba(255, 90, 20, 0.55)'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(WALL + 14, H / 2); g.lineTo(150, H / 2 - 22); g.lineTo(240, H / 2 + 12); g.lineTo(340, H / 2 - 18); g.lineTo(W - WALL - 14, H / 2); g.stroke();
-      g.strokeStyle = 'rgba(255, 220, 100, 0.75)'; g.lineWidth = 1; g.stroke();
+      // Scorched ash drifts
+      g.fillStyle = 'rgba(18, 12, 12, 0.35)';
+      for (const [ax, ay, ar] of [[72, 66, 18], [402, 74, 20], [76, 206, 22], [406, 202, 18]]) {
+        g.beginPath(); g.ellipse(ax, ay, ar, ar * 0.65, 0.2, 0, Math.PI * 2); g.fill();
+      }
+      // Branching glowing magma fissures (subtle so bullets stay crystal clear)
+      const drawCrack = (pts) => {
+        g.strokeStyle = 'rgba(255, 84, 20, 0.45)'; g.lineWidth = 3;
+        g.beginPath(); pts.forEach(([px, py], i) => (i === 0 ? g.moveTo(px, py) : g.lineTo(px, py))); g.stroke();
+        g.strokeStyle = 'rgba(255, 210, 95, 0.65)'; g.lineWidth = 0.9; g.stroke();
+      };
+      drawCrack([[WALL + 12, H / 2], [148, H / 2 - 20], [240, H / 2 + 10], [340, H / 2 - 16], [W - WALL - 12, H / 2]]);
+      drawCrack([[240, H / 2 + 10], [228, 188], [246, H - WALL - 10]]);
+      drawCrack([[240, H / 2 + 10], [252, 74], [234, WALL + 10]]);
+
+      // Carved central Soulslike Ash & Sun Medallion
+      g.strokeStyle = 'rgba(255, 140, 50, 0.24)'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(W / 2, H / 2, 34, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(W / 2, H / 2, 26, 0, Math.PI * 2); g.stroke();
+      for (let k = 0; k < 8; k++) {
+        const a = (Math.PI * 2 * k) / 8;
+        g.beginPath();
+        g.moveTo(W / 2 + Math.cos(a) * 26, H / 2 + Math.sin(a) * 26);
+        g.lineTo(W / 2 + Math.cos(a) * 38, H / 2 + Math.sin(a) * 38);
+        g.stroke();
+      }
+      // 4 Corner Wall Braziers (embedded in non-walkable wall border)
+      for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+        g.fillStyle = '#3a1b14'; g.fillRect(bx - 5, by - 5, 10, 10);
+        g.fillStyle = '#ff7b29'; g.fillRect(bx - 3, by - 3, 6, 6);
+        g.fillStyle = '#fff0a8'; g.fillRect(bx - 1.5, by - 1.5, 3, 3);
+      }
     } else {
-      // WORLD 3: 32-bit WoW Icecrown Beveled Frost Runestone & Magic Circle
+      // WORLD 3: 32-bit WoW Icecrown Beveled Frost Runestone, Magic Conduits & Crystal Trim
       g.fillStyle = '#07111e'; g.fillRect(0, 0, W, H);
+      // Carved ice-fortress outer border blocks
+      g.fillStyle = '#11253d';
+      for (let x = 0; x < W; x += 24) {
+        g.fillRect(x + 1, 1, 22, WALL - 3);
+        g.fillRect(x + 1, H - WALL + 2, 22, WALL - 3);
+      }
+      for (let y = WALL; y < H - WALL; y += 22) {
+        g.fillRect(1, y + 1, WALL - 3, 20);
+        g.fillRect(W - WALL + 2, y + 1, WALL - 3, 20);
+      }
+      // Frozen banners along top wall
+      for (const bx of [56, 152, 328, 424]) {
+        g.fillStyle = '#2c1b4d'; g.fillRect(bx - 6, 3, 12, 13);
+        g.fillStyle = '#52ffea'; g.fillRect(bx - 4, 5, 8, 2); g.fillRect(bx - 1, 7, 2, 6);
+      }
+
       const tile = 20;
       for (let y = WALL; y < H - WALL; y += tile) {
         for (let x = WALL; x < W - WALL; x += tile) {
@@ -3560,13 +3707,38 @@
           }
         }
       }
+      // Arcane frost conduits connecting central circle to the room quadrants
+      g.strokeStyle = 'rgba(82, 255, 234, 0.2)'; g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(WALL + 14, H / 2); g.lineTo(W / 2 - 54, H / 2);
+      g.moveTo(W / 2 + 54, H / 2); g.lineTo(W - WALL - 14, H / 2);
+      g.moveTo(W / 2, WALL + 14); g.lineTo(W / 2, H / 2 - 54);
+      g.moveTo(W / 2, H / 2 + 54); g.lineTo(W / 2, H - WALL - 14);
+      g.stroke();
+
+      // Quadrant frost crystal inlays (flat floor mosaics)
+      g.strokeStyle = 'rgba(160, 120, 255, 0.22)'; g.lineWidth = 1;
+      for (const [qx, qy] of [[76, 62], [404, 62], [76, 208], [404, 208]]) {
+        g.beginPath(); g.moveTo(qx, qy - 11); g.lineTo(qx + 11, qy); g.lineTo(qx, qy + 11); g.lineTo(qx - 11, qy); g.closePath(); g.stroke();
+        g.fillStyle = 'rgba(82, 255, 234, 0.14)'; g.fill();
+      }
+
       // Etched central runic summoning circle
-      g.strokeStyle = 'rgba(82, 255, 234, 0.32)'; g.lineWidth = 1.5;
+      g.strokeStyle = 'rgba(82, 255, 234, 0.34)'; g.lineWidth = 1.5;
       g.beginPath(); g.arc(W / 2, H / 2, 54, 0, Math.PI * 2); g.stroke();
       g.beginPath(); g.arc(W / 2, H / 2, 44, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(180, 120, 255, 0.24)'; g.lineWidth = 1;
+      g.beginPath(); g.arc(W / 2, H / 2, 24, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(82, 255, 234, 0.32)';
       for (let k = 0; k < 8; k++) {
         const a = (Math.PI * 2 * k) / 8;
         g.beginPath(); g.moveTo(W / 2 + Math.cos(a) * 44, H / 2 + Math.sin(a) * 44); g.lineTo(W / 2 + Math.cos(a) * 54, H / 2 + Math.sin(a) * 54); g.stroke();
+      }
+      // 4 Corner Void/Frost Obelisks in wall border
+      for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+        g.fillStyle = '#183654'; g.fillRect(bx - 5, by - 5, 10, 10);
+        g.fillStyle = '#52ffea'; g.fillRect(bx - 2.5, by - 2.5, 5, 5);
+        g.fillStyle = '#ffffff'; g.fillRect(bx - 1, by - 1, 2, 2);
       }
     }
 
@@ -3651,17 +3823,26 @@
     if (!bgCache[w.id]) bgCache[w.id] = buildWorldBgCanvas(w);
     ctx.drawImage(bgCache[w.id], 0, 0, W, H);
 
-    // Dynamic world glow pulses (fire braziers / runic circle)
+    // Dynamic world glow pulses (desk RGB / fire braziers / runic circle)
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    if (w.id === 2) {
+    if (w.id === 1) {
+      const rgbPulse = 0.12 + Math.sin(state.time * 2.5) * 0.04;
+      drawGlow(240, 38, 42, `rgba(82, 196, 255, ${rgbPulse})`);
+    } else if (w.id === 2) {
       const flick = 0.22 + Math.sin(state.time * 8) * 0.06;
       for (const ob of w.obstacles) {
         drawGlow(ob.x + ob.w / 2, ob.y + ob.h / 2, 34, `rgba(255, 130, 30, ${flick})`);
       }
+      for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+        drawGlow(bx, by, 26, `rgba(255, 110, 25, ${flick * 0.85})`);
+      }
     } else if (w.id === 3) {
       const pulse = 0.16 + Math.sin(state.time * 3.5) * 0.06;
       drawGlow(W / 2, H / 2, 62, `rgba(82, 255, 234, ${pulse})`);
+      for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+        drawGlow(bx, by, 24, `rgba(110, 230, 255, ${pulse * 0.9})`);
+      }
     }
     ctx.restore();
 
@@ -3682,36 +3863,92 @@
 
   function drawTitleCover() {
     ctx.setTransform(HD, 0, 0, HD, 0, 0);
-    const sky = ctx.createLinearGradient(0, 0, 0, 170);
-    sky.addColorStop(0, '#09071c'); sky.addColorStop(0.45, '#251754'); sky.addColorStop(0.8, '#5e235c'); sky.addColorStop(1, '#a63e4a');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 170);
+    // 32-bit Twilight & Ember Sky
+    const sky = ctx.createLinearGradient(0, 0, 0, 178);
+    sky.addColorStop(0, '#070617');
+    sky.addColorStop(0.38, '#1b1242');
+    sky.addColorStop(0.72, '#4d1d54');
+    sky.addColorStop(1, '#9c3648');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 178);
+
+    // Subtle Nebula Glow Bands
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    drawGlow(110, 52, 85, 'rgba(92, 60, 190, 0.16)');
+    drawGlow(396, 44, 72, 'rgba(255, 214, 130, 0.34)');
+    ctx.restore();
+
+    // Twinkling stars
     for (const s of coverStars) {
       ctx.fillStyle = Math.sin(state.time * 3 + s.phase) > -0.2 ? '#fff5c0' : '#7a75b8';
       ctx.fillRect(s.x, s.y, s.big ? 1.8 : 1, s.big ? 1.8 : 1);
     }
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    drawGlow(392, 48, 52, 'rgba(255, 232, 158, 0.42)');
-    ctx.restore();
-    ctx.fillStyle = '#ffe89e'; ctx.beginPath(); ctx.arc(392, 48, 22, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#e0be6e'; ctx.beginPath(); ctx.arc(386, 42, 4, 0, Math.PI * 2); ctx.arc(400, 54, 5, 0, Math.PI * 2); ctx.fill();
 
-    ctx.fillStyle = '#140c24'; ctx.fillRect(0, 128, W, 42); ctx.fillRect(34, 96, 86, 44); ctx.fillRect(156, 84, 168, 56); ctx.fillRect(360, 102, 92, 38);
-    ctx.beginPath(); ctx.moveTo(146, 86); ctx.lineTo(240, 48); ctx.lineTo(334, 86); ctx.closePath(); ctx.fill();
+    // Harvest Moon (upper-right, clear of center logo)
+    ctx.fillStyle = '#ffe89e'; ctx.beginPath(); ctx.arc(414, 42, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e0be6e';
+    ctx.beginPath(); ctx.arc(408, 37, 3.8, 0, Math.PI * 2); ctx.arc(421, 48, 4.6, 0, Math.PI * 2); ctx.arc(418, 33, 2.2, 0, Math.PI * 2); ctx.fill();
+
+    // Far mountain & citadel silhouette layer
+    ctx.fillStyle = '#1b1133';
+    ctx.beginPath();
+    ctx.moveTo(0, 178); ctx.lineTo(0, 136); ctx.lineTo(48, 108); ctx.lineTo(96, 134);
+    ctx.lineTo(148, 118); ctx.lineTo(240, 126); ctx.lineTo(334, 112); ctx.lineTo(392, 130);
+    ctx.lineTo(444, 98); ctx.lineTo(W, 128); ctx.lineTo(W, 178);
+    ctx.closePath(); ctx.fill();
+
+    // Mid-ground dark gothic towers (flanking left & right so center stays open)
+    ctx.fillStyle = '#110a20';
+    ctx.fillRect(0, 144, W, 36);
+    ctx.fillRect(14, 92, 74, 58);
+    ctx.beginPath(); ctx.moveTo(8, 92); ctx.lineTo(51, 68); ctx.lineTo(94, 92); ctx.closePath(); ctx.fill();
+    ctx.fillRect(390, 96, 76, 54);
+    ctx.beginPath(); ctx.moveTo(384, 96); ctx.lineTo(428, 70); ctx.lineTo(472, 96); ctx.closePath(); ctx.fill();
+
+    // Lit gothic windows on flanking towers
     ctx.fillStyle = '#ffd147';
-    for (const [wx, wy] of [[50, 108], [86, 108], [182, 102], [284, 102], [386, 114], [420, 114]]) {
-      ctx.fillRect(wx, wy, 10, 12);
+    for (const [wx, wy] of [[26, 106], [58, 106], [26, 126], [58, 126], [404, 108], [438, 108], [404, 128], [438, 128]]) {
+      ctx.fillRect(wx, wy, 9, 11);
+      ctx.fillStyle = '#fff5c0'; ctx.fillRect(wx + 2, wy + 2, 5, 3);
+      ctx.fillStyle = '#ffd147';
     }
-    ctx.fillStyle = '#0e0a1f'; ctx.fillRect(204, 76, 72, 14);
-    ctx.strokeStyle = '#52ffea'; ctx.strokeRect(204, 76, 72, 14);
-    ctx.font = 'bold 9px "Courier New", monospace'; ctx.textAlign = 'center';
+
+    // Neon SPECTRUM sign cleanly mounted on the LEFT tower (zero overlap with center title)
+    ctx.fillStyle = '#0a0718'; ctx.fillRect(18, 82, 66, 13);
+    ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 1; ctx.strokeRect(18, 82, 66, 13);
+    ctx.font = 'bold 8px "Courier New", monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = Math.floor(state.time * 4) % 2 === 0 ? '#52ffea' : '#ffd147';
-    ctx.fillText('SPECTRUM', 240, 86);
-    const bossBob = Math.sin(state.time * 2.5) * 4;
-    drawRotatedSprite(window.Sprites.boss4.enraged, 78, 122 + bossBob, 0.25, 2.2, 0.94);
-    drawRotatedSprite(window.Sprites.boss5.enraged, 404, 126 - bossBob, Math.PI - 0.25, 2.2, 0.94);
-    const floor = ctx.createLinearGradient(0, 168, 0, H);
-    floor.addColorStop(0, '#362347'); floor.addColorStop(1, '#120b1c');
-    ctx.fillStyle = floor; ctx.fillRect(0, 168, W, H - 168);
+    ctx.fillText('SPECTRUM', 51, 91);
+
+    // Perspective 32-bit stone terrace floor
+    const floor = ctx.createLinearGradient(0, 174, 0, H);
+    floor.addColorStop(0, '#362147'); floor.addColorStop(0.45, '#1d122d'); floor.addColorStop(1, '#0c0816');
+    ctx.fillStyle = floor; ctx.fillRect(0, 174, W, H - 174);
+    ctx.strokeStyle = 'rgba(255, 160, 110, 0.14)'; ctx.lineWidth = 1;
+    for (let fy = 182; fy < H; fy += 16) {
+      ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(W, fy); ctx.stroke();
+    }
+    for (let fx = -60; fx <= W + 60; fx += 48) {
+      ctx.beginPath(); ctx.moveTo(W / 2 + (fx - W / 2) * 0.45, 174); ctx.lineTo(fx, H); ctx.stroke();
+    }
+
+    // Flanking animated 32-bit bosses & hero showcase on the sides (leaving center clean for UI)
+    const bossBob = Math.sin(state.time * 2.4) * 4;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    drawGlow(58, 176 + bossBob, 38, 'rgba(255, 80, 50, 0.28)');
+    drawGlow(424, 176 - bossBob, 38, 'rgba(82, 220, 255, 0.28)');
+    ctx.restore();
+    drawRotatedSprite(window.Sprites.boss4.enraged, 56, 176 + bossBob, 0.22, 2.0, 0.95);
+    drawRotatedSprite(window.Sprites.boss5.enraged, 424, 176 - bossBob, Math.PI - 0.22, 2.0, 0.95);
+
+    // Rising atmospheric embers on cover
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 18; i++) {
+      const ex = (i * 29 + Math.sin(state.time * 1.2 + i) * 14 + W) % W;
+      const ey = H - ((state.time * (14 + (i % 4) * 5) + i * 23) % (H - 30));
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 180, 70, 0.55)' : 'rgba(82, 255, 234, 0.4)';
+      ctx.fillRect(ex, ey, 1.5, 1.5);
+    }
+    ctx.restore();
   }
 
   function render() {
@@ -3883,7 +4120,8 @@
       } else {
         const set = window.Sprites[e.spriteKey] || window.Sprites.runner;
         const frame = e.hitFlash > 0 ? set[2] : set[Math.floor(e.animTimer) % 2];
-        drawRotatedSprite(frame, e.x, e.y, e.angle, e.radius >= 9 ? 1.25 : e.radius < 5.5 ? 0.8 : 1.0, 1);
+        const sprScale = e.fromEgg ? 0.85 : (e.radius >= 9 ? 1.25 : e.radius < 5.5 ? 0.8 : 1.0);
+        drawRotatedSprite(frame, e.x, e.y, e.angle, sprScale, 1);
       }
 
       if (!e.isBoss && e.hp < e.maxHp) {

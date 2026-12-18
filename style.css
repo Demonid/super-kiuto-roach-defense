@@ -673,41 +673,75 @@ input[type="range"] {
   transform: translateY(-5px) scale(1.02);
 }
 
-/* Portada / Pantalla de Título SNES (deja ver el Cover Pixel-Art detrás) */
+/* Portada / Pantalla de Título 32-Bit HD (sin solapamientos y dejando lucir el arte lateral) */
 .title-overlay {
-  background: radial-gradient(circle at center, rgba(8, 10, 22, 0.28) 0%, rgba(5, 6, 14, 0.68) 100%);
+  background: radial-gradient(ellipse at center, rgba(10, 8, 24, 0.22) 0%, rgba(6, 5, 16, 0.58) 100%);
+  padding: 16px 16px 38px;
 }
 
 .title-wrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
-  max-width: 680px;
+  justify-content: center;
+  gap: 14px;
+  max-width: 560px;
   width: 100%;
   text-align: center;
 }
 
+.title-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px 10px;
+  background: linear-gradient(180deg, rgba(14, 12, 34, 0.82) 0%, rgba(10, 10, 26, 0.62) 100%);
+  border: 2px solid rgba(255, 212, 102, 0.55);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(82, 255, 234, 0.2);
+  backdrop-filter: blur(2px);
+}
+
+.title-edition-tag {
+  margin-bottom: 0 !important;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
 .title-logo {
-  font-size: clamp(32px, 6vw, 52px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: clamp(26px, 4.4vw, 44px);
   font-weight: 900;
-  line-height: 1.05;
+  line-height: 1.02;
   color: #ffe89e;
   letter-spacing: 0.06em;
   text-shadow:
-    0 4px 0 #8a2010,
-    4px 4px 0 #090a14,
+    0 3px 0 #8a2010,
+    3px 4px 0 #090a14,
     -2px -2px 0 #090a14,
-    0 0 28px rgba(255, 110, 50, 0.55);
-  margin-bottom: 8px;
+    0 0 24px rgba(255, 110, 50, 0.55);
+  margin: 2px 0;
+}
+
+.title-logo .accent {
+  font-size: 0.78em;
+  color: #ff6b4a;
+  letter-spacing: 0.1em;
 }
 
 .credits-line {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.14em;
   color: #8ce8ff;
   text-shadow: 2px 2px 0 #090a14;
+  padding: 2px 10px;
+  background: rgba(8, 12, 28, 0.72);
+  border-radius: 3px;
 }
 
 .credit-author {
@@ -717,26 +751,53 @@ input[type="range"] {
 .title-menu {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px 22px;
-  width: min(370px, 90vw);
-  background: linear-gradient(180deg, rgba(24, 36, 74, 0.92) 0%, rgba(12, 18, 42, 0.95) 100%);
+  gap: 8px;
+  padding: 14px 16px;
+  width: min(410px, 92vw);
+  background: linear-gradient(180deg, rgba(20, 30, 66, 0.92) 0%, rgba(10, 14, 34, 0.95) 100%);
+}
+
+.title-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
 }
 
 .menu-item {
   width: 100%;
-  text-align: left;
+  text-align: center;
+  padding: 9px 12px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.menu-featured {
   padding: 11px 16px;
   font-size: 13px;
+  letter-spacing: 0.1em;
+}
+
+.talent-cta {
+  background: linear-gradient(180deg, #1d5b7a 0%, #10324a 100%);
+  color: #ffe89e;
+  border-color: #72efdd;
+}
+
+.menu-span-2 {
+  grid-column: span 2;
 }
 
 .title-footer {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
   letter-spacing: 0.1em;
   color: #ffd147;
-  text-shadow: 2px 2px 0 #090a14;
-  animation: blinkText 1.4s steps(2) infinite;
+  background: rgba(9, 10, 22, 0.78);
+  border: 1px solid rgba(255, 209, 71, 0.35);
+  padding: 4px 12px;
+  border-radius: 3px;
+  text-shadow: 1px 1px 0 #090a14;
+  animation: blinkText 1.6s steps(2) infinite;
 }
 
 @keyframes blinkText {
@@ -1449,19 +1510,30 @@ input[type="range"] {
     overflow-y: auto;
   }
   .title-wrapper {
-    gap: 8px;
+    gap: 6px;
+  }
+  .title-hero {
+    padding: 6px 14px;
+    gap: 3px;
   }
   .title-logo {
-    font-size: 26px;
-    margin-bottom: 2px;
+    font-size: 22px;
+    margin: 0;
   }
   .title-menu {
-    padding: 10px 14px;
-    gap: 6px;
-    width: 300px;
+    padding: 8px 10px;
+    gap: 5px;
+    width: 340px;
+  }
+  .title-menu-grid {
+    gap: 5px;
   }
   .menu-item {
-    padding: 7px 12px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  .menu-featured {
+    padding: 7px 10px;
     font-size: 11px;
   }
   .panel {

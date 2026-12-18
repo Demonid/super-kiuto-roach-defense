@@ -878,6 +878,123 @@ window.Sprites = (() => {
   );
   infernal.push(makeFlash(infernal[0]));
 
+  // 11. Broodmother (World 1 bloated green/purple egg-layer)
+  const broodmother = [0, 1].map((step) =>
+    fromAscii([
+      '..KKKKKKKKKK..',
+      '.KGGPPPPPPGGK.',
+      'KGPPRRRRRRPPGK',
+      'KGPWWWWWWWWPGK',
+      'KGPPRRRRRRPPGK',
+      '.KGGPPPPPPGGK.',
+      step === 0 ? '.K.KGGGGGGK.K.' : 'K..KGGGGGGK..K',
+      '....KKKKKK....',
+    ], { 'K': '#140b18', 'G': '#377d22', 'P': '#7e22ce', 'R': '#c084fc', 'W': '#d9f99d' })
+  );
+  broodmother.push(makeFlash(broodmother[0]));
+
+  // 12. Cinder Hound (World 2 sleek leaping ember-bug)
+  const cinderhound = [0, 1].map((step) =>
+    fromAscii([
+      '..KK......KK..',
+      '.KFFK....KFFK.',
+      '..KRRRRRRRRK..',
+      '.KRRYYWWYYRRK.',
+      '.KRRRRRRRRRRK.',
+      step === 0 ? 'K..KDDDDDDK..K' : '.K.KDDDDDDK.K.',
+      '....KKKKKK....',
+    ], { 'K': '#1a0604', 'D': '#5c140c', 'R': '#e03131', 'F': '#ff922b', 'Y': '#ffd43b', 'W': '#ffffff' })
+  );
+  cinderhound.push(makeFlash(cinderhound[0]));
+
+  // 13. Bone Scarab (World 2 skeleton beetle + smoldering ember corpse)
+  const bonescarab = [0, 1].map((step) =>
+    fromAscii([
+      '...KKKKKKKK...',
+      '..KWWWWWWWWK..',
+      '.KWWKKWWKKWWK.',
+      '.KWWOOFFOOWWK.',
+      '.KWWWWWWWWWWK.',
+      '..KWWDDDDWWK..',
+      step === 0 ? '.K.KDDDDDDK.K.' : 'K..KDDDDDDK..K',
+      '....KKKKKK....',
+    ], { 'K': '#180c0a', 'W': '#f1ebe4', 'D': '#a89f96', 'O': '#ff6b35', 'F': '#ffd43b' })
+  );
+  bonescarab.push(makeFlash(bonescarab[0]));
+
+  const emberPile = fromAscii([
+    '...KKKKKK...',
+    '.KKDDDDDDKK.',
+    'KDDFFOOFFDDK',
+    'KDFOOYYOOFDK',
+    'KDDFFFFFFDDK',
+    '.KKDDDDDDKK.',
+    '...KKKKKK...',
+  ], { 'K': '#1a0806', 'D': '#4a2018', 'O': '#e8590c', 'F': '#ff922b', 'Y': '#ffe066' });
+
+  // 14. Pyromancer (World 2 crimson/gold caster)
+  const pyromancer = [0, 1].map((step) =>
+    fromAscii([
+      '....KKKKKK....',
+      '...KRRRRRRK...',
+      '..KRRYYYYRRK..',
+      '.KRYWWKKWWYRK.',
+      '.KRRRRRRRRRRK.',
+      '..KRRYYYYRRK..',
+      step === 0 ? '..K.KRRRRK.K..' : '.K..KRRRRK..K.',
+      '....KKKKKK....',
+    ], { 'K': '#1c0505', 'R': '#9c1c1c', 'Y': '#fcc419', 'W': '#fff9db' })
+  );
+  pyromancer.push(makeFlash(pyromancer[0]));
+
+  // 15. Rune Sentinel (World 3 floating cyan/steel construct)
+  const runesentinel = [0, 1].map((step) =>
+    fromAscii([
+      '....KKKKKK....',
+      '..KKSSSSSSKK..',
+      '.KSSCCCCCCSSK.',
+      'KSCCWWWWWWCCSK',
+      step === 0 ? 'KSCCCCCCCCCCSK' : 'KSCCHHHHHHCCSK',
+      '.KSSCCCCCCSSK.',
+      '..KKSSSSSSKK..',
+      '....KKKKKK....',
+    ], { 'K': '#09101a', 'S': '#64748b', 'C': '#0ea5e9', 'H': '#52ffea', 'W': '#ffffff' })
+  );
+  runesentinel.push(makeFlash(runesentinel[0]));
+
+  // 16. Frost Abomination (World 3 large icy scourge brute)
+  const frostabom = [0, 1].map((step) =>
+    fromAscii([
+      '..KKKKKKKKKK..',
+      '.KBBBBBBBBBBK.',
+      'KBBCCWWWWCCBBK',
+      'KBCWWPPPPWWCBK',
+      'KBBBBBBBBBBBBK',
+      '.KBBCCCCCCBBK.',
+      step === 0 ? '.K.KBBBBBBK.K.' : 'K..KBBBBBBK..K',
+      '....KKKKKK....',
+    ], { 'K': '#08121c', 'B': '#2b5876', 'C': '#72efdd', 'P': '#9333ea', 'W': '#e0fbfc' })
+  );
+  frostabom.push(makeFlash(frostabom[0]));
+
+  // Extra World 2 & World 3 clutter props
+  const boneSprite = fromAscii([
+    'KK....KK',
+    'KWWKKWWK',
+    '.KWWWWK.',
+    'KWWKKWWK',
+    'KK....KK',
+  ], { 'K': '#1c1412', 'W': '#e6ded5' });
+
+  const crystalSprite = fromAscii([
+    '...KK...',
+    '..KCCK..',
+    '.KCWWCK.',
+    'KCCWWCCK',
+    '.KCCCCK.',
+    '..KKKK..',
+  ], { 'K': '#091524', 'C': '#38bdf8', 'W': '#e0f2fe' });
+
   return {
     player: [playerFrame0, playerFrame1],
     skins: SKINS,
@@ -891,6 +1008,13 @@ window.Sprites = (() => {
     voidstalker,
     shadowpriest,
     infernal,
+    broodmother,
+    cinderhound,
+    bonescarab,
+    emberPile: { normal: emberPile, flash: makeFlash(emberPile) },
+    pyromancer,
+    runesentinel,
+    frostabom,
     boss1: { normal: boss1Normal, enraged: boss1Enraged, flash: makeFlash(boss1Normal) },
     boss2: { normal: boss2Normal, curled: boss2Curled, flash: makeFlash(boss2Normal) },
     boss3: { normal: boss3Normal, desp: boss3Desp, flash: makeFlash(boss3Normal) },
@@ -901,6 +1025,6 @@ window.Sprites = (() => {
     boss8: { normal: boss8Normal, enraged: boss8Enraged, flash: makeFlash(boss8Normal) },
     boss9: { normal: boss9Normal, enraged: boss9Enraged, flash: makeFlash(boss9Normal) },
     eggSac: { normal: eggSac, flash: makeFlash(eggSac) },
-    clutter: { can: canSprite, cup: cupSprite, pizza: pizzaSprite },
+    clutter: { can: canSprite, cup: cupSprite, pizza: pizzaSprite, bone: boneSprite, crystal: crystalSprite },
   };
 })();

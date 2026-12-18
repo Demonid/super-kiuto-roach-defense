@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0a10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>SUPER KIUTO ROACH DEFENSE — Edición 16-Bit</title>
+  <link rel="stylesheet" href="style.css?v=4.0" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div id="crt-overlay" class="crt-scanlines"></div>
+
+    <!-- HUD 16-Bit SNES -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-left">
+        <div class="hud-toggles">
+          <button id="speed-btn" class="snes-btn toggle-pill" title="Velocidad x1.5 (LB / T)">VEL: x1</button>
+          <button id="fullscreen-btn" class="snes-btn toggle-pill mobile-only">PANTALLA COMPLETA</button>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div class="snes-box stage-badge">
+          <span id="world-label">NV.1 (1-1)</span>
+          <span class="sep">|</span>
+          <span id="world-name">CUARTO DE STREAM</span>
+          <span class="sep">|</span>
+          <span id="enemies-left">QUEDAN: 0</span>
+        </div>
+
+        <!-- Barra Multi-Fase de Jefe -->
+        <div id="boss-bar-container" class="snes-box boss-box hidden">
+          <div class="boss-header">
+            <span class="boss-name" id="boss-name">LORD CUCARACHA</span>
+            <span class="boss-meta" id="boss-meta">FASE 1/3 • 00:00</span>
+            <div class="boss-pips" id="boss-pips"></div>
+          </div>
+          <div class="boss-track">
+            <div id="boss-underfill" class="boss-underfill"></div>
+            <div id="boss-fill" class="boss-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="snes-box score-box">
+          <div class="score-label">PUNTOS</div>
+          <div id="score-text">000000</div>
+        </div>
+        <div class="snes-box combo-box" id="combo-box">
+          <span id="combo-text">x1</span>
+        </div>
+        <button id="audio-btn" class="snes-btn icon-btn" title="Opciones de Audio (O / Start)">AUDIO</button>
+      </div>
+
+      <!-- Panel Central Inferior: Vida, Dash y Mejoras Activas -->
+      <div class="hud-bottom-center">
+        <div class="snes-box player-vitals">
+          <div class="vital-col hp-col">
+            <div class="bar-label">
+              <span>VIDA</span>
+              <span id="hp-text">100 / 100</span>
+            </div>
+            <div class="bar-track">
+              <div id="hp-fill" class="bar-fill"></div>
+            </div>
+          </div>
+          <div class="vital-col dash-col">
+            <div class="bar-label">
+              <span>DASH [ESPACIO / LT]</span>
+              <span id="dash-text">LISTO</span>
+            </div>
+            <div class="bar-track">
+              <div id="dash-fill" class="bar-fill"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Barra de Mejoras Activas (Inferior) -->
+        <div id="build-bar" class="build-bar"></div>
+      </div>
+    </div>
+
+    <!-- Controles Táctiles (solo visibles en dispositivos móviles) -->
+    <div id="mobile-controls" class="hidden">
+      <div id="touch-move-zone" class="touch-zone left-zone">
+        <div class="touch-stick-base" id="touch-move-base">
+          <div class="touch-stick-knob" id="touch-move-knob"></div>
+        </div>
+      </div>
+      <button id="touch-shoot-btn" class="snes-btn touch-shoot-btn">DISPARAR</button>
+      <button id="touch-dash-btn" class="snes-btn touch-dash-btn">DASH</button>
+    </div>
+
+    <!-- Aviso de Instalación PWA (solo móvil en vertical, desaparece al instalar o descartar) -->
+    <div id="install-overlay" class="install-overlay">
+      <div class="snes-box panel install-panel">
+        <div class="snes-tag">EDICIÓN MÓVIL • PANTALLA COMPLETA</div>
+        <h2>INSTALAR JUEGO</h2>
+        <p class="subtitle">Instala Super Kiuto en tu teléfono para jugarlo en pantalla completa horizontal sin barras del navegador.</p>
+        <p id="install-hint" class="install-hint hidden"></p>
+        <div class="modal-actions">
+          <button id="install-app-btn" class="snes-btn primary-btn">INSTALAR AHORA</button>
+          <button id="dismiss-install-btn" class="snes-btn secondary-btn">JUGAR AQUÍ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner de Nivel / Jefe -->
+    <div id="wave-banner" class="hidden">
+      <div class="banner-box snes-box">
+        <h2 id="banner-title">NIVEL 1 • MUNDO 1-1</h2>
+        <p id="banner-sub">CUARTO DE STREAM</p>
+      </div>
+    </div>
+
+    <!-- Pantalla de Título / Portada SNES -->
+    <div id="start-screen" class="overlay title-overlay">
+      <div class="title-wrapper">
+        <div class="title-hero">
+          <div class="snes-tag">EDICIÓN SUPER NINTENDO • 16-BIT</div>
+          <h1 class="title-logo">SUPER KIUTO<br><span class="accent">ROACH DEFENSE</span></h1>
+          <div class="credits-line">HECHO POR <span class="credit-author">DEMONID</span> • SPECTRUM 2026</div>
+        </div>
+
+        <div class="snes-box title-menu">
+          <button id="menu-campaign-btn" class="snes-btn menu-item primary-btn">▶ MODO CAMPAÑA (45 NIVELES)</button>
+          <button id="menu-endless-btn" class="snes-btn menu-item secondary-btn">▶ MODO INFINITO</button>
+          <button id="menu-mp-btn" class="snes-btn menu-item secondary-btn">▶ MULTIJUGADOR ONLINE</button>
+          <button id="menu-controls-btn" class="snes-btn menu-item secondary-btn">▶ CONTROLES</button>
+          <button id="start-audio-btn" class="snes-btn menu-item secondary-btn">▶ OPCIONES DE AUDIO</button>
+          <button id="back-v5-btn" class="snes-btn menu-item secondary-btn" onclick="window.location.href='../index.html'">◀ VOLVER A EDICIÓN v5.0</button>
+          <button id="menu-cheat-btn" class="snes-btn menu-item secondary-btn">▶ CHEAT MODE</button>
+          <button id="title-fullscreen-btn" class="snes-btn menu-item secondary-btn mobile-only">▶ PANTALLA COMPLETA</button>
+          <button id="title-install-btn" class="snes-btn menu-item secondary-btn mobile-only hidden">▶ INSTALAR APP</button>
+        </div>
+
+        <div class="title-footer">USA TECLADO, MOUSE O CONTROL DE XBOX • PRESIONA A / ENTER</div>
+      </div>
+      <div id="version-badge" class="version-badge">v4.0 • Modo Clásico (45 Niveles + MP)</div>
+    </div>
+
+    <!-- Pantalla de Selección de Skin -->
+    <div id="skin-screen" class="overlay hidden">
+      <div class="snes-box panel skin-panel">
+        <div class="snes-tag" id="skin-mode-tag">MODO CAMPAÑA</div>
+        <h2>ELIGE TU PERSONAJE</h2>
+        <p class="subtitle">Selecciona tu skin (D-Pad / Flechas + A / Enter o clic) antes de entrar a la acción.</p>
+        <div id="skin-grid" class="skin-grid"></div>
+        <div class="modal-actions">
+          <button id="skin-back-btn" class="snes-btn secondary-btn">VOLVER</button>
+          <button id="skin-play-btn" class="snes-btn primary-btn">¡JUGAR!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Multijugador Online (WebSocket) -->
+    <div id="mp-screen" class="overlay hidden">
+      <div class="snes-box panel mp-panel">
+        <div class="snes-tag">COOPERATIVO 2–4 JUGADORES • ONLINE</div>
+        <h2>SALA MULTIJUGADOR</h2>
+
+        <div id="mp-connect-view">
+          <div id="mp-server-banner" class="mp-server-banner">
+            <div class="mp-banner-top">
+              <span class="mp-led" id="mp-led"></span>
+              <span id="mp-wake-text">VERIFICANDO SERVIDOR...</span>
+            </div>
+          </div>
+          <div class="mp-form-row">
+            <label for="mp-name-input">TU NOMBRE</label>
+            <input id="mp-name-input" class="mp-input" type="text" maxlength="12" value="KIUTO" />
+          </div>
+          <div class="mp-form-row">
+            <label for="mp-server-input">SERVIDOR</label>
+            <input id="mp-server-input" class="mp-input" type="text" value="wss://super-kiuto-server.onrender.com" />
+          </div>
+          <div class="mp-actions-split">
+            <button id="mp-create-btn" class="snes-btn primary-btn">CREAR SALA</button>
+            <div class="mp-join-box">
+              <input id="mp-code-input" class="mp-input code-input" type="text" maxlength="4" placeholder="CÓDIGO" />
+              <button id="mp-join-btn" class="snes-btn secondary-btn">UNIRSE</button>
+            </div>
+          </div>
+          <p id="mp-status-msg" class="mp-status">Listo para jugar online. Crea una sala o únete con un código.</p>
+          <div class="modal-actions">
+            <button class="snes-btn secondary-btn logs-btn">COPIAR LOGS</button>
+            <button id="mp-back-btn" class="snes-btn secondary-btn">VOLVER</button>
+          </div>
+        </div>
+
+        <div id="mp-lobby-view" class="hidden">
+          <div class="mp-code-banner">
+            <span>CÓDIGO DE SALA:</span>
+            <strong id="mp-room-code">----</strong>
+            <button id="mp-copy-btn" class="snes-btn copy-btn" title="Copiar código">COPIAR</button>
+          </div>
+          <div id="mp-roster" class="mp-roster"></div>
+          <div class="mp-skin-strip">
+            <span class="mp-strip-label">TU SKIN:</span>
+            <div id="mp-skin-pills" class="mp-skin-pills"></div>
+          </div>
+          <p id="mp-lobby-msg" class="mp-status">Esperando jugadores...</p>
+          <div class="modal-actions">
+            <button id="mp-leave-btn" class="snes-btn danger-btn">SALIR</button>
+            <button id="mp-ready-btn" class="snes-btn secondary-btn hidden">LISTO</button>
+            <button id="mp-start-camp-btn" class="snes-btn primary-btn hidden">INICIAR CAMPAÑA</button>
+            <button id="mp-start-endless-btn" class="snes-btn secondary-btn hidden">INICIAR INFINITO</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Controles -->
+    <div id="controls-modal" class="overlay hidden">
+      <div class="snes-box panel controls-panel">
+        <div class="snes-tag">GUÍA DE CONTROLES</div>
+        <h2>TECLADO Y CONTROL XBOX</h2>
+        <div class="controls-grid">
+          <div class="control-item"><kbd>WASD / STICK IZQ</kbd><span>Moverse</span></div>
+          <div class="control-item"><kbd>MOUSE / STICK DER + RT</kbd><span>Apuntar y Disparar</span></div>
+          <div class="control-item"><kbd>ESPACIO / LT / A</kbd><span>Dash (Invulnerable)</span></div>
+          <div class="control-item"><kbd>LB / T</kbd><span>Velocidad x1.5 (Toggle)</span></div>
+          <div class="control-item"><kbd>O / ESC / START</kbd><span>Pausa y Audio</span></div>
+          <div class="control-item"><kbd>1-3 / D-PAD + A</kbd><span>Elegir Mejoras</span></div>
+        </div>
+        <div class="modal-actions">
+          <button id="close-controls-btn" class="snes-btn primary-btn">VOLVER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Audio y Opciones -->
+    <div id="audio-modal" class="overlay hidden">
+      <div class="snes-box panel audio-panel">
+        <div class="snes-tag">SONIDO Y PANTALLA</div>
+        <h2>OPCIONES DE AUDIO</h2>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="master-slider">VOLUMEN MAESTRO</label>
+            <span id="master-val">85%</span>
+          </div>
+          <input id="master-slider" type="range" min="0" max="100" value="85" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="music-slider">VOLUMEN MÚSICA (SNES)</label>
+            <span id="music-val">70%</span>
+          </div>
+          <input id="music-slider" type="range" min="0" max="100" value="70" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="sfx-slider">VOLUMEN EFECTOS (SFX)</label>
+            <span id="sfx-val">85%</span>
+          </div>
+          <input id="sfx-slider" type="range" min="0" max="100" value="85" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="cursor-slider">TAMAÑO DE MIRA</label>
+            <span id="cursor-val">100%</span>
+          </div>
+          <input id="cursor-slider" type="range" min="50" max="200" step="10" value="100" />
+        </div>
+        <div class="toggle-row">
+          <label for="crt-toggle">LÍNEAS DE PANTALLA CRT</label>
+          <input id="crt-toggle" type="checkbox" checked />
+        </div>
+        <div class="modal-actions">
+          <button id="mute-all-btn" class="snes-btn secondary-btn">SILENCIAR TODO</button>
+          <button id="pause-cheat-btn" class="snes-btn secondary-btn">CHEAT MODE</button>
+          <button class="snes-btn secondary-btn logs-btn">COPIAR LOGS</button>
+          <button id="pause-exit-btn" class="snes-btn danger-btn hidden">SALIR AL MENÚ</button>
+          <button id="close-audio-btn" class="snes-btn primary-btn">CONTINUAR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Cheat Mode (Contraseña: 321) -->
+    <div id="cheat-screen" class="overlay hidden">
+      <div class="modal-card snes-box mp-card">
+        <div class="modal-title">MODO PRUEBAS / CHEATS</div>
+
+        <div id="cheat-lock-view">
+          <div class="mp-form-row">
+            <label for="cheat-pass-input">CONTRASEÑA</label>
+            <input id="cheat-pass-input" class="mp-input" type="password" maxlength="12" placeholder="Ingresa la clave..." />
+          </div>
+          <p id="cheat-pass-msg" class="mp-status">Ingresa la contraseña para acceder a las opciones de prueba.</p>
+          <div class="modal-actions">
+            <button id="cheat-unlock-btn" class="snes-btn primary-btn">DESBLOQUEAR</button>
+            <button id="cheat-lock-close-btn" class="snes-btn secondary-btn">VOLVER</button>
+          </div>
+        </div>
+
+        <div id="cheat-panel-view" class="hidden">
+          <div class="mp-form-row">
+            <label for="cheat-world-select">MUNDO INICIAL</label>
+            <select id="cheat-world-select" class="mp-input">
+              <option value="0">1 - CASA DEL STREAM</option>
+              <option value="1">2 - COCINA MOHOSA</option>
+              <option value="2">3 - ÁTICO COLMENA</option>
+              <option value="3">4 - CIUDADELA DE CENIZA</option>
+              <option value="4">5 - CIUDADELA DE HIELO</option>
+              <option value="5">6 - NÚCLEO DEL VACÍO</option>
+              <option value="6">7 - TEMPLO FUEGO NEGRO</option>
+              <option value="7">8 - CIUDADELA LEGIÓN</option>
+              <option value="8">9 - TRONO DEL TITÁN</option>
+            </select>
+          </div>
+          <div class="mp-form-row">
+            <label for="cheat-stage-select">SALA INICIAL</label>
+            <select id="cheat-stage-select" class="mp-input">
+              <option value="1">SALA 1 (NORMAL)</option>
+              <option value="2">SALA 2 (NORMAL)</option>
+              <option value="3">SALA 3 (NORMAL)</option>
+              <option value="4">SALA 4 (NORMAL)</option>
+              <option value="5">SALA 5 (JEFE)</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <label for="cheat-god-toggle">VIDA INFINITA (GOD MODE)</label>
+            <input id="cheat-god-toggle" type="checkbox" />
+          </div>
+          <div class="toggle-row">
+            <label for="cheat-autoaim-toggle">AUTO-AIM (PC Y MÓVIL)</label>
+            <input id="cheat-autoaim-toggle" type="checkbox" />
+          </div>
+          <div class="toggle-row">
+            <label for="cheat-speed3-toggle">VELOCIDAD x3</label>
+            <input id="cheat-speed3-toggle" type="checkbox" />
+          </div>
+          <div class="toggle-row">
+            <label for="cheat-dmg5-toggle">DAÑO x5</label>
+            <input id="cheat-dmg5-toggle" type="checkbox" />
+          </div>
+          <div class="modal-actions">
+            <button id="cheat-warp-btn" class="snes-btn primary-btn">IR A ESTE MUNDO</button>
+            <button id="cheat-clear-room-btn" class="snes-btn secondary-btn">SALTAR SALA</button>
+            <button id="cheat-close-btn" class="snes-btn secondary-btn">LISTO</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Selección de Mejoras -->
+    <div id="upgrade-screen" class="overlay hidden">
+      <div class="snes-box panel upgrade-panel">
+        <div class="snes-tag" id="upgrade-tag">¡SALA COMPLETADA!</div>
+        <h2 id="upgrade-heading">ELIGE UNA MEJORA</h2>
+        <p class="subtitle">Elige 1 mejora (teclas 1, 2, 3 o botones X, Y, B en Xbox) antes de la siguiente sala.</p>
+        <div id="upgrade-cards" class="upgrade-cards"></div>
+      </div>
+    </div>
+
+    <!-- Banner de Espera Multijugador (persistente hasta que todos elijan) -->
+    <div id="mp-wait-banner" class="overlay hidden">
+      <div class="snes-box panel wait-panel">
+        <div class="snes-tag">SINCRONIZANDO EQUIPO</div>
+        <h2 id="mp-wait-title">ESPERANDO AL ANFITRIÓN</h2>
+        <p class="subtitle" id="mp-wait-sub">Esperando a que todos los jugadores elijan su mejora...</p>
+      </div>
+    </div>
+
+    <!-- Pantalla de Fin / Victoria -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="snes-box panel gameover-panel">
+        <div class="snes-tag" id="end-badge">FIN DEL JUEGO</div>
+        <h2 id="end-title">EL ENJAMBRE GANÓ</h2>
+        <p class="subtitle" id="end-subtitle">Las cucarachas han tomado el control de la casa.</p>
+        <div class="stats-summary">
+          <div class="summary-item">
+            <span class="label">NIVEL ALCANZADO</span>
+            <span class="val" id="final-wave">1-1</span>
+          </div>
+          <div class="summary-item">
+            <span class="label">CUCARACHAS APLASTADAS</span>
+            <span class="val" id="final-kills">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="label">PUNTUACIÓN FINAL</span>
+            <span class="val" id="final-score">0</span>
+          </div>
+        </div>
+        <div class="end-actions">
+          <button id="restart-btn" class="snes-btn primary-btn">REINTENTAR</button>
+          <button id="endless-btn" class="snes-btn secondary-btn hidden">MODO INFINITO</button>
+          <button class="snes-btn secondary-btn logs-btn">COPIAR LOGS</button>
+          <button id="end-menu-btn" class="snes-btn secondary-btn">MENÚ PRINCIPAL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="sprites.js?v=4.0"></script>
+  <script src="audio.js?v=4.0"></script>
+  <script src="game.js?v=4.0"></script>
+</body>
+</html>

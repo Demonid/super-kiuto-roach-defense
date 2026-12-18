@@ -1,5 +1,5 @@
-// Procedural 16-bit SNES Pixel Art Sprite & Tile Generator
-// Pre-renders crisp pixel-art matrices to offscreen canvases with zero blur.
+// Procedural 32-Bit HD Pixel Art Sprite & Tile Generator
+// Pre-renders crisp 2x shaded, beveled & anti-aliased pixel-art sprites to offscreen canvases.
 
 window.Sprites = (() => {
   function makeCanvas(w, h) {
@@ -9,6 +9,73 @@ window.Sprites = (() => {
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
     return { c, g };
+  }
+
+  // 32-bit 2x pixel-art shader: adds directional lighting, depth bevels, specular glints & smooth diagonal contours
+  function upscale32Bit(src) {
+    const sw = src.width, sh = src.height;
+    const sctx = src.getContext('2d');
+    const data = sctx.getImageData(0, 0, sw, sh).data;
+    const { c, g } = makeCanvas(sw * 2, sh * 2);
+
+    const getPx = (x, y) => {
+      if (x < 0 || y < 0 || x >= sw || y >= sh) return null;
+      const i = (y * sw + x) * 4;
+      if (data[i + 3] < 20) return null;
+      return [data[i], data[i + 1], data[i + 2], data[i + 3]];
+    };
+    const same = (a, b) => a && b && Math.abs(a[0] - b[0]) < 14 && Math.abs(a[1] - b[1]) < 14 && Math.abs(a[2] - b[2]) < 14;
+    const shade = (px, delta) => `rgba(${Math.max(0, Math.min(255, px[0] + delta))},${Math.max(0, Math.min(255, px[1] + delta))},${Math.max(0, Math.min(255, px[2] + delta))},${px[3] / 255})`;
+
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        const p = getPx(x, y);
+        const up = getPx(x, y - 1);
+        const dn = getPx(x, y + 1);
+        const lf = getPx(x - 1, y);
+        const rt = getPx(x + 1, y);
+
+        if (!p) {
+          // Subtle 32-bit diagonal contour smoothing on empty corners between two matching solid pixels
+          if (up && lf && same(up, lf) && !dn && !rt) { g.fillStyle = shade(up, -12); g.fillRect(x * 2, y * 2, 1, 1); }
+          if (up && rt && same(up, rt) && !dn && !lf) { g.fillStyle = shade(up, -12); g.fillRect(x * 2 + 1, y * 2, 1, 1); }
+          if (dn && lf && same(dn, lf) && !up && !rt) { g.fillStyle = shade(dn, -18); g.fillRect(x * 2, y * 2 + 1, 1, 1); }
+          if (dn && rt && same(dn, rt) && !up && !lf) { g.fillStyle = shade(dn, -18); g.fillRect(x * 2 + 1, y * 2 + 1, 1, 1); }
+          continue;
+        }
+
+        const lum = p[0] * 0.299 + p[1] * 0.587 + p[2] * 0.114;
+        const isOutline = lum < 36;
+        const topEdge = !up || !same(p, up);
+        const leftEdge = !lf || !same(p, lf);
+        const botEdge = !dn || !same(p, dn);
+        const rightEdge = !rt || !same(p, rt);
+
+        // 4 sub-pixels (2x2) with directional 32-bit bevel shading
+        const tl = isOutline ? 6 : (topEdge || leftEdge ? 26 : (lum > 195 ? 14 : 6));
+        const tr = isOutline ? 0 : (topEdge ? 14 : rightEdge ? -14 : 0);
+        const bl = isOutline ? -4 : (leftEdge ? 8 : botEdge ? -18 : -4);
+        const br = isOutline ? -8 : (botEdge || rightEdge ? -28 : -10);
+
+        g.fillStyle = shade(p, tl); g.fillRect(x * 2, y * 2, 1, 1);
+        g.fillStyle = shade(p, tr); g.fillRect(x * 2 + 1, y * 2, 1, 1);
+        g.fillStyle = shade(p, bl); g.fillRect(x * 2, y * 2 + 1, 1, 1);
+        g.fillStyle = shade(p, br); g.fillRect(x * 2 + 1, y * 2 + 1, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  function upgradeSet(arr) {
+    const f0 = upscale32Bit(arr[0]);
+    const f1 = upscale32Bit(arr[1]);
+    return [f0, f1, makeFlash(f0)];
+  }
+
+  function upgradeBoss(normalSrc, altSrc, altKey) {
+    const n = upscale32Bit(normalSrc);
+    const a = upscale32Bit(altSrc);
+    return { normal: n, [altKey]: a, flash: makeFlash(n) };
   }
 
   function fromAscii(rows, palette, scale = 1) {
@@ -995,36 +1062,52 @@ window.Sprites = (() => {
     '..KKKK..',
   ], { 'K': '#091524', 'C': '#38bdf8', 'W': '#e0f2fe' });
 
+  // Upgrade all hero skins to 32-bit 2x shaded canvases
+  for (const key of Object.keys(SKINS)) {
+    SKINS[key].frames = SKINS[key].frames.map((f) => upscale32Bit(f));
+  }
+  const p0HD = upscale32Bit(playerFrame0);
+  const p1HD = upscale32Bit(playerFrame1);
+  const eggHD = upscale32Bit(eggSac);
+  const emberHD = upscale32Bit(emberPile);
+
   return {
-    player: [playerFrame0, playerFrame1],
+    is32Bit: true,
+    player: [p0HD, p1HD],
     skins: SKINS,
-    scuttler,
-    runner,
-    tank,
-    spitter,
-    bomber,
-    charger,
-    frostmage,
-    voidstalker,
-    shadowpriest,
-    infernal,
-    broodmother,
-    cinderhound,
-    bonescarab,
-    emberPile: { normal: emberPile, flash: makeFlash(emberPile) },
-    pyromancer,
-    runesentinel,
-    frostabom,
-    boss1: { normal: boss1Normal, enraged: boss1Enraged, flash: makeFlash(boss1Normal) },
-    boss2: { normal: boss2Normal, curled: boss2Curled, flash: makeFlash(boss2Normal) },
-    boss3: { normal: boss3Normal, desp: boss3Desp, flash: makeFlash(boss3Normal) },
-    boss4: { normal: boss4Normal, enraged: boss4Enraged, flash: makeFlash(boss4Normal) },
-    boss5: { normal: boss5Normal, enraged: boss5Enraged, flash: makeFlash(boss5Normal) },
-    boss6: { normal: boss6Normal, enraged: boss6Enraged, flash: makeFlash(boss6Normal) },
-    boss7: { normal: boss7Normal, enraged: boss7Enraged, flash: makeFlash(boss7Normal) },
-    boss8: { normal: boss8Normal, enraged: boss8Enraged, flash: makeFlash(boss8Normal) },
-    boss9: { normal: boss9Normal, enraged: boss9Enraged, flash: makeFlash(boss9Normal) },
-    eggSac: { normal: eggSac, flash: makeFlash(eggSac) },
-    clutter: { can: canSprite, cup: cupSprite, pizza: pizzaSprite, bone: boneSprite, crystal: crystalSprite },
+    scuttler: upgradeSet(scuttler),
+    runner: upgradeSet(runner),
+    tank: upgradeSet(tank),
+    spitter: upgradeSet(spitter),
+    bomber: upgradeSet(bomber),
+    charger: upgradeSet(charger),
+    frostmage: upgradeSet(frostmage),
+    voidstalker: upgradeSet(voidstalker),
+    shadowpriest: upgradeSet(shadowpriest),
+    infernal: upgradeSet(infernal),
+    broodmother: upgradeSet(broodmother),
+    cinderhound: upgradeSet(cinderhound),
+    bonescarab: upgradeSet(bonescarab),
+    emberPile: { normal: emberHD, flash: makeFlash(emberHD) },
+    pyromancer: upgradeSet(pyromancer),
+    runesentinel: upgradeSet(runesentinel),
+    frostabom: upgradeSet(frostabom),
+    boss1: upgradeBoss(boss1Normal, boss1Enraged, 'enraged'),
+    boss2: upgradeBoss(boss2Normal, boss2Curled, 'curled'),
+    boss3: upgradeBoss(boss3Normal, boss3Desp, 'desp'),
+    boss4: upgradeBoss(boss4Normal, boss4Enraged, 'enraged'),
+    boss5: upgradeBoss(boss5Normal, boss5Enraged, 'enraged'),
+    boss6: upgradeBoss(boss6Normal, boss6Enraged, 'enraged'),
+    boss7: upgradeBoss(boss7Normal, boss7Enraged, 'enraged'),
+    boss8: upgradeBoss(boss8Normal, boss8Enraged, 'enraged'),
+    boss9: upgradeBoss(boss9Normal, boss9Enraged, 'enraged'),
+    eggSac: { normal: eggHD, flash: makeFlash(eggHD) },
+    clutter: {
+      can: upscale32Bit(canSprite),
+      cup: upscale32Bit(cupSprite),
+      pizza: upscale32Bit(pizzaSprite),
+      bone: upscale32Bit(boneSprite),
+      crystal: upscale32Bit(crystalSprite),
+    },
   };
 })();

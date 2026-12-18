@@ -2,13 +2,14 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
-  // Authentic 16-bit SNES widescreen pixel resolution
+  // 32-Bit HD widescreen resolution (960x540 native over 480x270 logical coordinates)
   const W = 480;
   const H = 270;
   const WALL = 18;
+  const HD = 2;
 
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * HD;
+  canvas.height = H * HD;
   ctx.imageSmoothingEnabled = false;
 
   // ---- DOM ELEMENTS ----
@@ -3461,100 +3462,218 @@
     }
   }
 
-  // ---- 16-BIT SNES RENDERER ----
+  // ---- 32-BIT HD RENDERER ----
+  const bgCache = {};
+  const ambientMotes = Array.from({ length: 34 }, () => ({
+    x: rand(WALL + 4, W - WALL - 4),
+    y: rand(WALL + 4, H - WALL - 4),
+    vx: rand(-6, 6),
+    vy: rand(-12, -3),
+    size: rand(0.8, 1.8),
+    phase: rand(0, Math.PI * 2),
+  }));
+
+  function drawGlow(x, y, r, innerCol, outerCol = 'rgba(0,0,0,0)') {
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, innerCol);
+    grad.addColorStop(1, outerCol);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function buildWorldBgCanvas(w) {
+    const c = document.createElement('canvas');
+    c.width = W * HD;
+    c.height = H * HD;
+    const g = c.getContext('2d');
+    g.scale(HD, HD);
+
+    if (w.id === 1) {
+      // WORLD 1: 32-bit Detailed Hardwood Room + Ornate Rug + Shadowed Walls
+      g.fillStyle = '#1b110c'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#4a3122'; g.fillRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
+      for (let y = WALL; y < H - WALL; y += 14) {
+        g.fillStyle = ((y / 14) % 2 === 0) ? '#4e3424' : '#442c1e';
+        g.fillRect(WALL, y, W - WALL * 2, 14);
+        // Subtle wood grain lines
+        g.fillStyle = 'rgba(20, 10, 5, 0.22)';
+        g.fillRect(WALL, y + 13, W - WALL * 2, 1);
+        g.fillStyle = 'rgba(255, 220, 180, 0.05)';
+        g.fillRect(WALL, y + 1, W - WALL * 2, 1);
+        const off = ((y / 14) % 2) * 32;
+        for (let x = WALL + 28 + off; x < W - WALL; x += 64) {
+          g.fillStyle = 'rgba(18, 9, 4, 0.35)';
+          g.fillRect(x, y, 1, 14);
+          g.fillStyle = 'rgba(15, 8, 4, 0.5)';
+          g.fillRect(x - 3, y + 3, 1, 1);
+          g.fillRect(x - 3, y + 10, 1, 1);
+        }
+      }
+      // Ornate 32-bit woven rug with fringes & inner diamond filigree
+      g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(131, 89, 222, 116);
+      g.fillStyle = '#5e2320'; g.fillRect(130, 88, 220, 114);
+      g.fillStyle = '#85352e'; g.fillRect(134, 92, 212, 106);
+      g.strokeStyle = '#e0a958'; g.lineWidth = 1.5; g.strokeRect(137, 95, 206, 100);
+      g.strokeStyle = '#ffd17a'; g.lineWidth = 0.8; g.strokeRect(141, 99, 198, 92);
+      // Center medallion
+      g.fillStyle = '#5c1f1c';
+      g.beginPath(); g.moveTo(240, 118); g.lineTo(272, 145); g.lineTo(240, 172); g.lineTo(208, 145); g.closePath(); g.fill();
+      g.strokeStyle = '#e0a958'; g.stroke();
+      // Fringes
+      g.fillStyle = '#e6d3b3';
+      for (let fy = 91; fy < 199; fy += 4) { g.fillRect(127, fy, 3, 1.5); g.fillRect(350, fy, 3, 1.5); }
+    } else if (w.id === 2) {
+      // WORLD 2: 32-bit Soulslike Carved Obsidian Flagstones & Lava Cracks
+      g.fillStyle = '#120706'; g.fillRect(0, 0, W, H);
+      const tile = 20;
+      for (let y = WALL; y < H - WALL; y += tile) {
+        for (let x = WALL; x < W - WALL; x += tile) {
+          const hash = ((x * 37 + y * 17) % 11) - 5;
+          const r = 42 + hash * 1.5, gr = 23 + hash * 0.8, b = 22 + hash * 0.8;
+          g.fillStyle = `rgb(${r},${gr},${b})`;
+          g.fillRect(x, y, tile, tile);
+          // 32-bit stone bevel
+          g.fillStyle = 'rgba(255, 190, 150, 0.08)'; g.fillRect(x + 1, y + 1, tile - 2, 1); g.fillRect(x + 1, y + 1, 1, tile - 2);
+          g.fillStyle = 'rgba(0, 0, 0, 0.35)'; g.fillRect(x, y + tile - 1, tile, 1); g.fillRect(x + tile - 1, y, 1, tile);
+        }
+      }
+      // Glowing magma fissures
+      g.strokeStyle = 'rgba(255, 90, 20, 0.55)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(WALL + 14, H / 2); g.lineTo(150, H / 2 - 22); g.lineTo(240, H / 2 + 12); g.lineTo(340, H / 2 - 18); g.lineTo(W - WALL - 14, H / 2); g.stroke();
+      g.strokeStyle = 'rgba(255, 220, 100, 0.75)'; g.lineWidth = 1; g.stroke();
+    } else {
+      // WORLD 3: 32-bit WoW Icecrown Beveled Frost Runestone & Magic Circle
+      g.fillStyle = '#07111e'; g.fillRect(0, 0, W, H);
+      const tile = 20;
+      for (let y = WALL; y < H - WALL; y += tile) {
+        for (let x = WALL; x < W - WALL; x += tile) {
+          const hash = ((x * 29 + y * 13) % 9) - 4;
+          g.fillStyle = `rgb(${24 + hash},${46 + hash * 1.5},${72 + hash * 2})`;
+          g.fillRect(x, y, tile, tile);
+          g.fillStyle = 'rgba(130, 240, 255, 0.12)'; g.fillRect(x + 1, y + 1, tile - 2, 1); g.fillRect(x + 1, y + 1, 1, tile - 2);
+          g.fillStyle = 'rgba(4, 10, 22, 0.4)'; g.fillRect(x, y + tile - 1, tile, 1); g.fillRect(x + tile - 1, y, 1, tile);
+          if ((x + y) % 40 === 0) {
+            g.fillStyle = 'rgba(180, 250, 255, 0.06)';
+            g.beginPath(); g.moveTo(x + 2, y + tile - 2); g.lineTo(x + tile - 2, y + 2); g.lineTo(x + tile - 2, y + 6); g.lineTo(x + 6, y + tile - 2); g.fill();
+          }
+        }
+      }
+      // Etched central runic summoning circle
+      g.strokeStyle = 'rgba(82, 255, 234, 0.32)'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(W / 2, H / 2, 54, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(W / 2, H / 2, 44, 0, Math.PI * 2); g.stroke();
+      for (let k = 0; k < 8; k++) {
+        const a = (Math.PI * 2 * k) / 8;
+        g.beginPath(); g.moveTo(W / 2 + Math.cos(a) * 44, H / 2 + Math.sin(a) * 44); g.lineTo(W / 2 + Math.cos(a) * 54, H / 2 + Math.sin(a) * 54); g.stroke();
+      }
+    }
+
+    // 32-bit Beveled 3D Walls & Inner Wall Shadow
+    g.strokeStyle = w.id === 1 ? '#8a5d40' : w.id === 2 ? '#b84220' : '#58c4e6';
+    g.lineWidth = 2;
+    g.strokeRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
+    g.fillStyle = 'rgba(0,0,0,0.38)';
+    g.fillRect(WALL + 1, WALL + 1, W - WALL * 2 - 2, 5);
+    g.fillRect(WALL + 1, WALL + 1, 4, H - WALL * 2 - 2);
+
+    // Spawn grates
+    for (const sp of SPAWN_POINTS) {
+      g.fillStyle = '#070508'; g.fillRect(Math.round(sp.x - 6), Math.round(sp.y - 6), 12, 12);
+      g.strokeStyle = '#4a3a35'; g.lineWidth = 1; g.strokeRect(Math.round(sp.x - 6), Math.round(sp.y - 6), 12, 12);
+    }
+
+    // Detailed 32-bit Obstacles
+    for (const ob of w.obstacles) {
+      g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(ob.x + 3, ob.y + 4, ob.w, ob.h);
+      if (ob.type === 'desk') {
+        const dg = g.createLinearGradient(ob.x, ob.y, ob.x, ob.y + ob.h);
+        dg.addColorStop(0, '#734a2e'); dg.addColorStop(1, '#472c1a');
+        g.fillStyle = dg; g.fillRect(ob.x, ob.y, ob.w, ob.h);
+        g.strokeStyle = '#1a0f08'; g.lineWidth = 1; g.strokeRect(ob.x, ob.y, ob.w, ob.h);
+        // Dual Monitors with glowing screens
+        g.fillStyle = '#141720'; g.fillRect(ob.x + 16, ob.y + 3, 42, 8); g.fillRect(ob.x + 70, ob.y + 3, 42, 8);
+        g.fillStyle = '#52c4ff'; g.fillRect(ob.x + 18, ob.y + 8, 38, 2.5);
+        g.fillStyle = '#c084fc'; g.fillRect(ob.x + 72, ob.y + 8, 38, 2.5);
+        // RGB Keyboard & Mousepad
+        g.fillStyle = '#1c202b'; g.fillRect(ob.x + 40, ob.y + 15, 38, 8);
+        const rgb = g.createLinearGradient(ob.x + 42, 0, ob.x + 76, 0);
+        rgb.addColorStop(0, '#ff3859'); rgb.addColorStop(0.5, '#ffd147'); rgb.addColorStop(1, '#52ffea');
+        g.fillStyle = rgb; g.fillRect(ob.x + 42, ob.y + 17, 34, 2);
+      } else if (ob.type === 'bed') {
+        g.fillStyle = '#4a2e1d'; g.fillRect(ob.x, ob.y, ob.w, ob.h);
+        g.fillStyle = '#dfd3c3'; g.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
+        const bg = g.createLinearGradient(ob.x, ob.y + 16, ob.x, ob.y + ob.h);
+        bg.addColorStop(0, '#4a6785'); bg.addColorStop(1, '#2c4159');
+        g.fillStyle = bg; g.fillRect(ob.x + 3, ob.y + 16, ob.w - 6, ob.h - 19);
+        g.fillStyle = '#f8f3ec'; g.fillRect(ob.x + 6, ob.y + 5, 24, 9); g.fillRect(ob.x + 36, ob.y + 5, 24, 9);
+        g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(ob.x + 6, ob.y + 12, 24, 2); g.fillRect(ob.x + 36, ob.y + 12, 24, 2);
+      } else if (ob.type === 'cinderPillar') {
+        g.fillStyle = '#260d0b'; g.fillRect(ob.x, ob.y, ob.w, ob.h);
+        g.fillStyle = '#521e17'; g.fillRect(ob.x + 2, ob.y + 2, ob.w - 4, ob.h - 4);
+        g.strokeStyle = '#8c3323'; g.strokeRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
+        g.fillStyle = '#ff6b35'; g.fillRect(ob.x + 8, ob.y + 8, ob.w - 16, ob.h - 16);
+        g.fillStyle = '#ffe066'; g.fillRect(ob.x + 10, ob.y + 10, ob.w - 20, ob.h - 20);
+      } else {
+        const ig = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
+        ig.addColorStop(0, '#4da6d6'); ig.addColorStop(1, '#183757');
+        g.fillStyle = ig; g.fillRect(ob.x, ob.y, ob.w, ob.h);
+        g.strokeStyle = '#9eeeff'; g.lineWidth = 1; g.strokeRect(ob.x + 1, ob.y + 1, ob.w - 2, ob.h - 2);
+        g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(ob.x + 4, ob.y + 4, ob.w - 8, 3);
+      }
+    }
+
+    // Spectrum Easter Egg in all worlds
+    g.font = 'bold 7px "Courier New", monospace';
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(255, 255, 255, 0.24)';
+    g.fillText('Spectrum', 240, 145);
+    g.fillText('Spectrum', 60, 232);
+    g.fillText('Spectrum', 420, 48);
+
+    return c;
+  }
+
   function drawRotatedSprite(spr, x, y, angle, scale = 1, alpha = 1) {
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(Math.round(x), Math.round(y));
+    ctx.translate(x, y);
     ctx.rotate(angle);
-    const dw = spr.width * scale, dh = spr.height * scale;
+    const div = window.Sprites.is32Bit ? 2 : 1;
+    const dw = (spr.width / div) * scale, dh = (spr.height / div) * scale;
     ctx.drawImage(spr, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
   }
 
   function drawWorldBackground() {
     const w = currentWorld();
-    if (w.id === 1) {
-      ctx.fillStyle = '#241812'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#472f21'; ctx.fillRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
-      ctx.fillStyle = '#362116';
-      for (let y = WALL + 16; y < H - WALL; y += 16) ctx.fillRect(WALL, y, W - WALL * 2, 1);
-      ctx.fillStyle = '#6e2d29'; ctx.fillRect(130, 88, 220, 114);
-      ctx.fillStyle = '#8c3d35'; ctx.fillRect(134, 92, 212, 106);
-      ctx.fillStyle = '#d49a55'; ctx.strokeRect(136, 94, 208, 102);
-    } else if (w.id === 2) {
-      ctx.fillStyle = '#170a09'; ctx.fillRect(0, 0, W, H);
-      const tile = 20;
-      for (let y = WALL; y < H - WALL; y += tile) {
-        for (let x = WALL; x < W - WALL; x += tile) {
-          const even = (((x - WALL) / tile) + ((y - WALL) / tile)) % 2 === 0;
-          ctx.fillStyle = even ? '#2b1817' : '#211211';
-          ctx.fillRect(x, y, tile, tile);
-        }
-      }
-      ctx.strokeStyle = `rgba(255, 130, 30, ${0.24 + Math.sin(state.time * 3.5) * 0.1})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(WALL + 20, H / 2); ctx.lineTo(W / 2, H / 2 - 28); ctx.lineTo(W - WALL - 20, H / 2); ctx.stroke();
-    } else {
-      ctx.fillStyle = '#091524'; ctx.fillRect(0, 0, W, H);
-      const tile = 20;
-      for (let y = WALL; y < H - WALL; y += tile) {
-        for (let x = WALL; x < W - WALL; x += tile) {
-          const even = (((x - WALL) / tile) + ((y - WALL) / tile)) % 2 === 0;
-          ctx.fillStyle = even ? '#1c344d' : '#15283d';
-          ctx.fillRect(x, y, tile, tile);
-        }
-      }
-      ctx.strokeStyle = `rgba(82, 255, 234, ${0.22 + Math.sin(state.time * 3) * 0.1})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(W / 2, H / 2, 46, 0, Math.PI * 2); ctx.stroke();
-    }
+    if (!bgCache[w.id]) bgCache[w.id] = buildWorldBgCanvas(w);
+    ctx.drawImage(bgCache[w.id], 0, 0, W, H);
 
-    ctx.strokeStyle = w.id === 1 ? '#734d36' : w.id === 2 ? '#a63a1e' : '#52b8d9';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
-
-    for (const sp of SPAWN_POINTS) {
-      ctx.fillStyle = '#0c080b'; ctx.fillRect(Math.round(sp.x - 5), Math.round(sp.y - 5), 10, 10);
+    // Dynamic world glow pulses (fire braziers / runic circle)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (w.id === 2) {
+      const flick = 0.22 + Math.sin(state.time * 8) * 0.06;
+      for (const ob of w.obstacles) {
+        drawGlow(ob.x + ob.w / 2, ob.y + ob.h / 2, 34, `rgba(255, 130, 30, ${flick})`);
+      }
+    } else if (w.id === 3) {
+      const pulse = 0.16 + Math.sin(state.time * 3.5) * 0.06;
+      drawGlow(W / 2, H / 2, 62, `rgba(82, 255, 234, ${pulse})`);
     }
+    ctx.restore();
+
     for (const d of state.decals) {
-      ctx.fillStyle = d.color; ctx.fillRect(d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+      ctx.fillStyle = d.color;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r, d.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
     }
+    const cDiv = window.Sprites.is32Bit ? 2 : 1;
     for (const c of clutter) {
       const spr = window.Sprites.clutter[c.type];
-      if (spr) ctx.drawImage(spr, Math.round(c.x), Math.round(c.y));
+      if (spr) ctx.drawImage(spr, Math.round(c.x), Math.round(c.y), spr.width / cDiv, spr.height / cDiv);
     }
-
-    for (const ob of w.obstacles) {
-      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(ob.x + 2, ob.y + 3, ob.w, ob.h);
-      if (ob.type === 'desk') {
-        ctx.fillStyle = '#5c3b24'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-        ctx.fillStyle = '#181b24'; ctx.fillRect(ob.x + 18, ob.y + 3, 40, 7); ctx.fillRect(ob.x + 70, ob.y + 3, 40, 7);
-        ctx.fillStyle = '#52c4ff'; ctx.fillRect(ob.x + 20, ob.y + 8, 36, 2);
-      } else if (ob.type === 'bed') {
-        ctx.fillStyle = '#4a2e1d'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-        ctx.fillStyle = '#3b526b'; ctx.fillRect(ob.x + 3, ob.y + 16, ob.w - 6, ob.h - 19);
-        ctx.fillStyle = '#f2eae0'; ctx.fillRect(ob.x + 6, ob.y + 5, 24, 9); ctx.fillRect(ob.x + 36, ob.y + 5, 24, 9);
-      } else if (ob.type === 'cinderPillar') {
-        ctx.fillStyle = '#381512'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-        ctx.fillStyle = '#63241c'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
-        ctx.fillStyle = '#ff9f1c'; ctx.fillRect(ob.x + 9, ob.y + 9, 8, 8);
-      } else {
-        ctx.fillStyle = '#1e4266'; ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-        ctx.fillStyle = '#3a7ca5'; ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
-        ctx.fillStyle = '#52ffea'; ctx.fillRect(ob.x + 6, ob.y + 6, ob.w - 12, 4);
-      }
-    }
-
-    // Spectrum Easter Egg in all worlds
-    ctx.save();
-    ctx.font = 'bold 7px "Courier New", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.fillText('Spectrum', 240, 145);
-    ctx.fillText('Spectrum', 60, 232);
-    ctx.fillText('Spectrum', 420, 48);
-    ctx.restore();
   }
 
   const coverStars = Array.from({ length: 48 }, () => ({
@@ -3562,27 +3681,41 @@
   }));
 
   function drawTitleCover() {
-    const bands = ['#0c0a24', '#141138', '#1f1852', '#311f66', '#4a256b', '#6b2c5c', '#993d4a'];
-    const bh = Math.ceil(168 / bands.length);
-    for (let i = 0; i < bands.length; i++) { ctx.fillStyle = bands[i]; ctx.fillRect(0, i * bh, W, bh + 1); }
+    ctx.setTransform(HD, 0, 0, HD, 0, 0);
+    const sky = ctx.createLinearGradient(0, 0, 0, 170);
+    sky.addColorStop(0, '#09071c'); sky.addColorStop(0.45, '#251754'); sky.addColorStop(0.8, '#5e235c'); sky.addColorStop(1, '#a63e4a');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 170);
     for (const s of coverStars) {
       ctx.fillStyle = Math.sin(state.time * 3 + s.phase) > -0.2 ? '#fff5c0' : '#7a75b8';
-      ctx.fillRect(s.x, s.y, s.big ? 2 : 1, s.big ? 2 : 1);
+      ctx.fillRect(s.x, s.y, s.big ? 1.8 : 1, s.big ? 1.8 : 1);
     }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    drawGlow(392, 48, 52, 'rgba(255, 232, 158, 0.42)');
+    ctx.restore();
     ctx.fillStyle = '#ffe89e'; ctx.beginPath(); ctx.arc(392, 48, 22, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#181029'; ctx.fillRect(0, 128, W, 42); ctx.fillRect(156, 84, 168, 56);
+    ctx.fillStyle = '#e0be6e'; ctx.beginPath(); ctx.arc(386, 42, 4, 0, Math.PI * 2); ctx.arc(400, 54, 5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#140c24'; ctx.fillRect(0, 128, W, 42); ctx.fillRect(34, 96, 86, 44); ctx.fillRect(156, 84, 168, 56); ctx.fillRect(360, 102, 92, 38);
+    ctx.beginPath(); ctx.moveTo(146, 86); ctx.lineTo(240, 48); ctx.lineTo(334, 86); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd147';
+    for (const [wx, wy] of [[50, 108], [86, 108], [182, 102], [284, 102], [386, 114], [420, 114]]) {
+      ctx.fillRect(wx, wy, 10, 12);
+    }
     ctx.fillStyle = '#0e0a1f'; ctx.fillRect(204, 76, 72, 14);
     ctx.strokeStyle = '#52ffea'; ctx.strokeRect(204, 76, 72, 14);
     ctx.font = 'bold 9px "Courier New", monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = Math.floor(state.time * 4) % 2 === 0 ? '#52ffea' : '#ffd147';
     ctx.fillText('SPECTRUM', 240, 86);
-    const bossBob = Math.round(Math.sin(state.time * 2.5) * 4);
-    drawRotatedSprite(window.Sprites.boss4.enraged, 78, 122 + bossBob, 0.25, 2.2, 0.92);
-    drawRotatedSprite(window.Sprites.boss5.enraged, 404, 126 - bossBob, Math.PI - 0.25, 2.2, 0.92);
-    ctx.fillStyle = '#291c33'; ctx.fillRect(0, 168, W, H - 168);
+    const bossBob = Math.sin(state.time * 2.5) * 4;
+    drawRotatedSprite(window.Sprites.boss4.enraged, 78, 122 + bossBob, 0.25, 2.2, 0.94);
+    drawRotatedSprite(window.Sprites.boss5.enraged, 404, 126 - bossBob, Math.PI - 0.25, 2.2, 0.94);
+    const floor = ctx.createLinearGradient(0, 168, 0, H);
+    floor.addColorStop(0, '#362347'); floor.addColorStop(1, '#120b1c');
+    ctx.fillStyle = floor; ctx.fillRect(0, 168, W, H - 168);
   }
 
   function render() {
+    ctx.setTransform(HD, 0, 0, HD, 0, 0);
     if (state.mode === 'menu' || state.mode === 'skin' || state.mode === 'map' || state.mode === 'talents') {
       drawTitleCover();
       return;
@@ -3729,8 +3862,8 @@
       if (e.type === 'w1_bomber' && e.aiState === 'fuse') {
         ctx.strokeStyle = '#ff9f1c'; ctx.beginPath(); ctx.arc(Math.round(e.x), Math.round(e.y), 16, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.fillRect(Math.round(e.x - e.radius), Math.round(e.y + e.radius * 0.45), Math.round(e.radius * 2), Math.round(e.radius * 0.7));
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius * 0.72, e.radius * 1.05, e.radius * 0.42, 0, 0, Math.PI * 2); ctx.fill();
 
       if (e.isBoss) {
         const set = bossSpriteMap[e.type] || window.Sprites.boss1;
@@ -3800,12 +3933,14 @@
         ctx.fillText(`¡MARCA ${p.markedTimer.toFixed(1)}s!`, Math.round(p.x), Math.round(p.y - 19));
       }
 
-      ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(Math.round(p.x - 6), Math.round(p.y + 4), 12, 4);
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 6.5, 7.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
       const alpha = p.invulnTimer > 0 && p.dashActiveTimer <= 0 && Math.floor(state.time * 24) % 2 === 0 ? 0.45 : 1;
       drawRotatedSprite(pFrames[Math.floor(p.walkPhase) % 2], p.x - Math.cos(p.angle) * p.recoil, p.y - Math.sin(p.angle) * p.recoil, p.angle, 1.15, alpha);
       if (p.muzzleFlash > 0) {
-        ctx.fillStyle = '#fff59d';
-        ctx.fillRect(Math.round(p.x + Math.cos(p.angle) * 11 - 2), Math.round(p.y + Math.sin(p.angle) * 11 - 2), 5, 5);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        drawGlow(p.x + Math.cos(p.angle) * 11, p.y + Math.sin(p.angle) * 11, 14, 'rgba(255, 245, 160, 0.75)');
+        ctx.restore();
       }
 
       // Mini HP & Dash bars under player
@@ -3824,17 +3959,33 @@
       ctx.lineTo(Math.round((arc.x1 + arc.x2) / 2 + rand(-5, 5)), Math.round((arc.y1 + arc.y2) / 2 + rand(-5, 5)));
       ctx.lineTo(Math.round(arc.x2), Math.round(arc.y2)); ctx.stroke();
     }
+    // 32-bit Glowing Bullets with Motion Trails
     for (const b of state.bullets) {
-      const s = Math.max(3, Math.round(b.radius * 1.6));
-      ctx.fillStyle = b.color || '#ff9f1c'; ctx.fillRect(Math.round(b.x - s / 2), Math.round(b.y - s / 2), s, s);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - 1), 2, 2);
+      const col = b.color || '#ff9f1c';
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, b.radius * 0.9); ctx.globalAlpha = 0.45;
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.028, b.y - b.vy * 0.028); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.5), 0, Math.PI * 2); ctx.fill();
     }
     for (const eb of state.enemyBullets) {
-      const s = Math.max(4, Math.round(eb.radius * 1.8));
-      ctx.fillStyle = '#120814'; ctx.fillRect(Math.round(eb.x - s / 2 - 1), Math.round(eb.y - s / 2 - 1), s + 2, s + 2);
-      ctx.fillStyle = eb.color; ctx.fillRect(Math.round(eb.x - s / 2), Math.round(eb.y - s / 2), s, s);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(eb.x - 1), Math.round(eb.y - 1), 2, 2);
+      ctx.fillStyle = '#120814'; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius + 1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = eb.color; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(eb.x - 0.6, eb.y - 0.6, Math.max(1, eb.radius * 0.4), 0, Math.PI * 2); ctx.fill();
     }
+    // 32-bit Atmospheric Motes (dust / rising embers / drifting frost)
+    const mCol = wId === 2 ? 'rgba(255, 160, 50, 0.55)' : wId === 3 ? 'rgba(180, 245, 255, 0.5)' : 'rgba(255, 240, 200, 0.22)';
+    ctx.fillStyle = mCol;
+    for (const mt of ambientMotes) {
+      const mx = ((mt.x + state.time * mt.vx) % (W - WALL * 2) + (W - WALL * 2)) % (W - WALL * 2) + WALL;
+      const my = ((mt.y + state.time * (wId === 3 ? -mt.vy * 0.8 : mt.vy)) % (H - WALL * 2) + (H - WALL * 2)) % (H - WALL * 2) + WALL;
+      ctx.fillRect(mx, my, mt.size, mt.size);
+    }
+    // Subtle 32-bit cinematic edge vignette
+    const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, W * 0.65);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(4,4,12,0.34)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
     for (const pt of state.particles) { ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size); }
     for (const ft of state.floatingTexts) {
       ctx.font = ft.big ? 'bold 9px "Courier New", monospace' : 'bold 7px "Courier New", monospace';

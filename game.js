@@ -64,6 +64,7 @@
   const startScreen = document.getElementById('start-screen');
   const menuCampaignBtn = document.getElementById('menu-campaign-btn');
   const menuTalentsBtn = document.getElementById('menu-talents-btn');
+  const menuWardrobeBtn = document.getElementById('menu-wardrobe-btn');
   const menuEndlessBtn = document.getElementById('menu-endless-btn');
   const menuClassicBtn = document.getElementById('menu-classic-btn');
   const menuControlsBtn = document.getElementById('menu-controls-btn');
@@ -89,13 +90,22 @@
   const talentGridEl = document.getElementById('talent-grid');
   const talentsBackBtn = document.getElementById('talents-back-btn');
 
-  // Skin selector
+  // Skin selector & Wardrobe
   const skinScreen = document.getElementById('skin-screen');
   const skinModeTag = document.getElementById('skin-mode-tag');
   const skinGridEl = document.getElementById('skin-grid');
   const skinWeaponStrip = document.getElementById('skin-weapon-strip');
   const skinBackBtn = document.getElementById('skin-back-btn');
+  const skinWardrobeBtn = document.getElementById('skin-wardrobe-btn');
   const skinPlayBtn = document.getElementById('skin-play-btn');
+
+  const wardrobeScreen = document.getElementById('wardrobe-screen');
+  const wardrobePreviewCanvas = document.getElementById('wardrobe-preview-canvas');
+  const wardrobeStageLabel = document.getElementById('wardrobe-stage-label');
+  const wardrobePresetsEl = document.getElementById('wardrobe-presets');
+  const wardrobeControlsEl = document.getElementById('wardrobe-controls');
+  const wardrobeRandomBtn = document.getElementById('wardrobe-random-btn');
+  const wardrobeBackBtn = document.getElementById('wardrobe-back-btn');
 
   // Controls & Audio/Pause
   const controlsModal = document.getElementById('controls-modal');
@@ -241,6 +251,7 @@
     unlockedWeapons: ['rifle'],
     selectedWeapon: 'rifle',
     selectedSkin: 'kiuto',
+    outfit: { ...(window.Sprites.outfitPresets ? window.Sprites.outfitPresets.kiuto : {}) },
     talents: { vit: 0, str: 0, agi: 0, dash: 0, arm: 0, crit: 0, med: 0 },
   });
 
@@ -251,12 +262,14 @@
       if (!raw) return;
       const parsed = JSON.parse(raw);
       const base = defaultSave();
+      const presetFallback = (window.Sprites.outfitPresets && window.Sprites.outfitPresets[parsed.selectedSkin]) || base.outfit;
       save = {
         ...base,
         ...parsed,
         bestStage: { ...base.bestStage, ...(parsed.bestStage || {}) },
         clearedBosses: { ...(parsed.clearedBosses || {}) },
         talents: { ...base.talents, ...(parsed.talents || {}) },
+        outfit: { ...presetFallback, ...(parsed.outfit || {}) },
         unlockedWeapons: Array.isArray(parsed.unlockedWeapons) && parsed.unlockedWeapons.length ? parsed.unlockedWeapons : ['rifle'],
       };
     } catch (_) {
@@ -1095,15 +1108,11 @@
       card.className = 'skin-card' + (save.selectedSkin === sk.id ? ' selected' : '');
       const preview = document.createElement('canvas');
       preview.width = 48;
-      preview.height = 48;
+      preview.height = 56;
       const pctx = preview.getContext('2d');
       pctx.imageSmoothingEnabled = false;
       const spriteFrame = window.Sprites.skins[sk.id].frames[0];
-      pctx.save();
-      pctx.translate(24, 24);
-      pctx.rotate(-Math.PI / 2);
-      pctx.drawImage(spriteFrame, -20, -20, 40, 40);
-      pctx.restore();
+      pctx.drawImage(spriteFrame, 4, 2, 40, 52);
       const nameEl = document.createElement('span');
       nameEl.className = 'skin-name';
       nameEl.textContent = sk.name;
@@ -1113,12 +1122,187 @@
         window.sound.init();
         window.sound.playHit(false);
         save.selectedSkin = sk.id;
+        if (window.Sprites.outfitPresets && window.Sprites.outfitPresets[sk.id]) {
+          save.outfit = { ...window.Sprites.outfitPresets[sk.id] };
+        }
         persistSave();
         gpMenu.skinIdx = idx;
         renderSkinGrid();
         refreshGamepadFocus();
       });
       skinGridEl.appendChild(card);
+    });
+  }
+
+  // ---- VESTIDOR (CUSTOMIZACIÓN MODULAR 3/4 EN VIVO) ----
+  let wardrobeReturnTo = 'menu';
+  function openWardrobe(returnTo = 'menu') {
+    wardrobeReturnTo = returnTo;
+    state.mode = 'wardrobe';
+    startScreen.classList.add('hidden');
+    skinScreen.classList.add('hidden');
+    wardrobeScreen.classList.remove('hidden');
+    renderWardrobeUI();
+    renderWardrobePreview();
+  }
+
+  function closeWardrobe() {
+    wardrobeScreen.classList.add('hidden');
+    persistSave();
+    if (wardrobeReturnTo === 'skin') {
+      openSkinSelector(state.pendingEndless);
+    } else {
+      state.mode = 'menu';
+      startScreen.classList.remove('hidden');
+      refreshGamepadFocus();
+    }
+  }
+
+  function renderWardrobeUI() {
+    const cat = window.Sprites.customCatalog;
+    if (!cat) return;
+
+    // Presets clásicos (1 clic)
+    wardrobePresetsEl.innerHTML = '';
+    SKIN_LIST.forEach((sk) => {
+      const btn = document.createElement('button');
+      btn.className = 'snes-btn secondary-btn preset-pill';
+      btn.textContent = sk.name;
+      btn.addEventListener('click', () => {
+        window.sound.init();
+        window.sound.playHit(false);
+        save.selectedSkin = sk.id;
+        if (window.Sprites.outfitPresets[sk.id]) {
+          save.outfit = { ...window.Sprites.outfitPresets[sk.id] };
+        }
+        persistSave();
+        renderWardrobeUI();
+      });
+      wardrobePresetsEl.appendChild(btn);
+    });
+
+    const sections = [
+      { label: 'PIEL / ESPECIE', key: 'skin', items: cat.skins },
+      { label: 'PEINADO / CABEZA', key: 'hair', items: cat.hairs, colorKey: 'hairColor', colors: cat.hairColors },
+      { label: 'CAMISETA / TORSO', key: 'shirt', items: cat.shirts, colorKey: 'shirtColor', colors: cat.shirtColors },
+      { label: 'PANTALÓN', key: 'pants', items: cat.pants, colorKey: 'pantColor', colors: cat.pantColors },
+      { label: 'BOTAS / CALZADO', key: 'boots', items: cat.boots, colorKey: 'bootColor', colors: cat.bootColors },
+      { label: 'ACCESORIO', key: 'accessory', items: cat.accessories },
+    ];
+
+    wardrobeControlsEl.innerHTML = '';
+    sections.forEach((sec) => {
+      const row = document.createElement('div');
+      row.className = 'wardrobe-row';
+      const curItem = sec.items.find((it) => it.id === save.outfit[sec.key]) || sec.items[0];
+      const head = document.createElement('div');
+      head.className = 'wardrobe-row-head';
+      head.innerHTML = `<span>${sec.label}</span><span class="wardrobe-row-val">${curItem.name}</span>`;
+      row.appendChild(head);
+
+      const chips = document.createElement('div');
+      chips.className = 'wardrobe-chips';
+      sec.items.forEach((it) => {
+        const chip = document.createElement('button');
+        chip.className = 'wardrobe-chip' + (save.outfit[sec.key] === it.id ? ' active' : '');
+        chip.textContent = it.name;
+        chip.addEventListener('click', () => {
+          window.sound.init();
+          window.sound.playHit(false);
+          save.outfit[sec.key] = it.id;
+          persistSave();
+          renderWardrobeUI();
+        });
+        chips.appendChild(chip);
+      });
+      row.appendChild(chips);
+
+      if (sec.colors) {
+        const swatches = document.createElement('div');
+        swatches.className = 'wardrobe-swatches';
+        sec.colors.forEach((col) => {
+          const sw = document.createElement('button');
+          sw.className = 'color-swatch' + (save.outfit[sec.colorKey] === col.id ? ' active' : '');
+          sw.style.background = col.id;
+          sw.title = col.name;
+          sw.addEventListener('click', () => {
+            window.sound.init();
+            window.sound.playHit(false);
+            save.outfit[sec.colorKey] = col.id;
+            persistSave();
+            renderWardrobeUI();
+          });
+          swatches.appendChild(sw);
+        });
+        row.appendChild(swatches);
+      }
+
+      wardrobeControlsEl.appendChild(row);
+    });
+
+    const wp = getWeapon();
+    if (wardrobeStageLabel) wardrobeStageLabel.textContent = `PERSPECTIVA 3/4 • ${wp.shortName}`;
+  }
+
+  function renderWardrobePreview() {
+    if (!wardrobePreviewCanvas) return;
+    const pctx = wardrobePreviewCanvas.getContext('2d');
+    pctx.imageSmoothingEnabled = false;
+    const pw = wardrobePreviewCanvas.width, ph = wardrobePreviewCanvas.height;
+    pctx.clearRect(0, 0, pw, ph);
+
+    // Pedestal 32-bit
+    pctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    pctx.beginPath(); pctx.ellipse(pw / 2, ph - 26, 42, 12, 0, 0, Math.PI * 2); pctx.fill();
+    pctx.strokeStyle = 'rgba(114, 239, 221, 0.45)';
+    pctx.lineWidth = 2;
+    pctx.beginPath(); pctx.ellipse(pw / 2, ph - 26, 46, 14, 0, 0, Math.PI * 2); pctx.stroke();
+
+    const built = window.Sprites.buildCustomHero(save.outfit);
+    const walkSeq = [0, 1, 0, 2];
+    const frame = built.frames[walkSeq[Math.floor(state.time * 5) % 4]];
+    const facingLeft = Math.sin(state.time * 0.7) < -0.55;
+
+    pctx.save();
+    pctx.translate(pw / 2, ph - 32);
+    if (facingLeft) pctx.scale(-1, 1);
+    pctx.drawImage(frame, -56, -142, 112, 146);
+    // Weapon preview in hand
+    const wSpr = window.Sprites.weapons && window.Sprites.weapons[save.selectedWeapon || 'rifle'];
+    if (wSpr) {
+      const aimBob = Math.sin(state.time * 3) * 0.08;
+      pctx.save();
+      pctx.translate(18, -46);
+      pctx.rotate(aimBob);
+      pctx.drawImage(wSpr, -12, -20, 72, 36);
+      pctx.restore();
+    }
+    pctx.restore();
+  }
+
+  if (menuWardrobeBtn) menuWardrobeBtn.addEventListener('click', () => { window.sound.init(); openWardrobe('menu'); });
+  if (skinWardrobeBtn) skinWardrobeBtn.addEventListener('click', () => { window.sound.init(); openWardrobe('skin'); });
+  if (wardrobeBackBtn) wardrobeBackBtn.addEventListener('click', closeWardrobe);
+  if (wardrobeRandomBtn) {
+    wardrobeRandomBtn.addEventListener('click', () => {
+      window.sound.init();
+      window.sound.playUpgrade();
+      const cat = window.Sprites.customCatalog;
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
+      save.outfit = {
+        skin: pick(cat.skins),
+        hair: pick(cat.hairs),
+        hairColor: pick(cat.hairColors),
+        shirt: pick(cat.shirts),
+        shirtColor: pick(cat.shirtColors),
+        pants: pick(cat.pants),
+        pantColor: pick(cat.pantColors),
+        boots: pick(cat.boots),
+        bootColor: pick(cat.bootColors),
+        accessory: pick(cat.accessories),
+      };
+      persistSave();
+      renderWardrobeUI();
     });
   }
 
@@ -1279,7 +1463,7 @@
     prevUp: false, prevDown: false, prevLeft: false, prevRight: false, navRepeatTimer: 0,
   };
   const gpMenu = { startIdx: 0, audioIdx: 0, upgradeIdx: 0, skinIdx: 0, endIdx: 0, lockTimer: 0 };
-  const titleMenuBtns = [menuCampaignBtn, menuTalentsBtn, menuEndlessBtn, menuClassicBtn, menuControlsBtn, startAudioBtn, menuCheatBtn];
+  const titleMenuBtns = [menuCampaignBtn, menuTalentsBtn, menuWardrobeBtn, menuEndlessBtn, menuClassicBtn, menuControlsBtn, startAudioBtn, menuCheatBtn].filter(Boolean);
 
   function getAudioMenuEls() {
     const els = [
@@ -1446,6 +1630,7 @@
       if (!cheatScreen.classList.contains('hidden')) cheatScreen.classList.add('hidden');
       else if (!audioModal.classList.contains('hidden')) closeAudioModal();
       else if (!controlsModal.classList.contains('hidden')) closeControlsModal();
+      else if (state.mode === 'wardrobe') closeWardrobe();
       else if (state.mode === 'skin') closeSkinSelector();
       else if (state.mode === 'playing' || state.mode === 'menu') openAudioModal();
     }
@@ -1462,6 +1647,9 @@
       else if (e.code === 'Enter') { launchGameWithSelectedSkin(); return; }
       else return;
       save.selectedSkin = SKIN_LIST[gpMenu.skinIdx].id;
+      if (window.Sprites.outfitPresets && window.Sprites.outfitPresets[save.selectedSkin]) {
+        save.outfit = { ...window.Sprites.outfitPresets[save.selectedSkin] };
+      }
       persistSave();
       renderSkinGrid();
       refreshGamepadFocus();
@@ -1493,7 +1681,9 @@
 
     return {
       skin: save.selectedSkin,
+      outfit: { ...(save.outfit || {}) },
       weaponId: wp.id,
+      isMoving: false,
       x: W / 2,
       y: H - WALL - 42,
       radius: 7,
@@ -2800,7 +2990,8 @@
       p.y += p.dashDirY * moveSpd * 2.85 * dt;
       state.afterimages.push({ x: p.x, y: p.y, angle: p.angle, skin: p.skin, life: 0.15, maxLife: 0.15 });
     } else {
-      if (inp.mx !== 0 || inp.my !== 0) p.walkPhase += dt * 10;
+      p.isMoving = (inp.mx !== 0 || inp.my !== 0);
+      if (p.isMoving) p.walkPhase += dt * 10;
       p.x += inp.mx * moveSpd * dt;
       p.y += inp.my * moveSpd * dt;
     }
@@ -3940,6 +4131,23 @@
     drawRotatedSprite(window.Sprites.boss4.enraged, 56, 176 + bossBob, 0.22, 2.0, 0.95);
     drawRotatedSprite(window.Sprites.boss5.enraged, 424, 176 - bossBob, Math.PI - 0.22, 2.0, 0.95);
 
+    // Player's custom 3/4 Hero standing on the lower-left foreground terrace!
+    if (window.Sprites.buildCustomHero) {
+      const heroBuilt = window.Sprites.buildCustomHero(save.outfit);
+      const hFrame = heroBuilt.frames[[0, 1, 0, 2][Math.floor(state.time * 4) % 4]];
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(98, 242, 12, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(hFrame, 98 - 17, 242 - 42, 34, 44);
+      const wSpr = window.Sprites.weapons && window.Sprites.weapons[save.selectedWeapon || 'rifle'];
+      if (wSpr) {
+        ctx.save();
+        ctx.translate(106, 224);
+        ctx.rotate(Math.sin(state.time * 2.2) * 0.08 - 0.12);
+        ctx.drawImage(wSpr, -3, -6, 24, 12);
+        ctx.restore();
+      }
+    }
+
     // Rising atmospheric embers on cover
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 18; i++) {
@@ -3953,8 +4161,9 @@
 
   function render() {
     ctx.setTransform(HD, 0, 0, HD, 0, 0);
-    if (state.mode === 'menu' || state.mode === 'skin' || state.mode === 'map' || state.mode === 'talents') {
+    if (state.mode === 'menu' || state.mode === 'skin' || state.mode === 'map' || state.mode === 'talents' || state.mode === 'wardrobe') {
       drawTitleCover();
+      if (state.mode === 'wardrobe') renderWardrobePreview();
       return;
     }
 
@@ -4172,12 +4381,39 @@
       }
 
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.beginPath(); ctx.ellipse(p.x, p.y + 6.5, 7.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 7.5, 7.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
       const alpha = p.invulnTimer > 0 && p.dashActiveTimer <= 0 && Math.floor(state.time * 24) % 2 === 0 ? 0.45 : 1;
-      drawRotatedSprite(pFrames[Math.floor(p.walkPhase) % 2], p.x - Math.cos(p.angle) * p.recoil, p.y - Math.sin(p.angle) * p.recoil, p.angle, 1.15, alpha);
+      const customHero = window.Sprites.buildCustomHero ? window.Sprites.buildCustomHero(p.outfit) : { frames: pFrames };
+      const facingLeft = Math.cos(p.angle) < 0;
+      const walkCycle = [1, 0, 2, 0];
+      const heroFrame = p.isMoving ? customHero.frames[walkCycle[Math.floor(p.walkPhase) % 4]] : customHero.frames[0];
+      const hW = 19, hH = 24.5;
+      const recoilX = Math.cos(p.angle) * p.recoil * 0.65;
+      const recoilY = Math.sin(p.angle) * p.recoil * 0.65;
+
+      // 3/4 Perspective Hero (upright, flips left/right toward aim, never spins 360°)
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x - recoilX, p.y - recoilY);
+      if (p.dashActiveTimer > 0) ctx.rotate(facingLeft ? -0.18 : 0.18);
+      if (facingLeft) ctx.scale(-1, 1);
+      ctx.drawImage(heroFrame, -hW / 2, -hH + 8.5, hW, hH);
+      ctx.restore();
+
+      // Separate 32-bit Weapon rotating 360° toward aim (flips cleanly when aiming left)
+      const wSpr = window.Sprites.weapons && window.Sprites.weapons[p.weaponId || 'rifle'];
+      if (wSpr) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x + (facingLeft ? -3 : 3) - recoilX * 1.4, p.y - 1 - recoilY * 1.4);
+        ctx.rotate(p.angle);
+        if (facingLeft) ctx.scale(1, -1);
+        ctx.drawImage(wSpr, -3, -4.5, 16, 8);
+        ctx.restore();
+      }
       if (p.muzzleFlash > 0) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        drawGlow(p.x + Math.cos(p.angle) * 11, p.y + Math.sin(p.angle) * 11, 14, 'rgba(255, 245, 160, 0.75)');
+        drawGlow(p.x + Math.cos(p.angle) * 14, p.y - 1 + Math.sin(p.angle) * 14, 14, 'rgba(255, 245, 160, 0.75)');
         ctx.restore();
       }
 

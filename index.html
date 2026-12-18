@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.2</title>
-  <link rel="stylesheet" href="style.css?v=5.2" />
+  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.3</title>
+  <link rel="stylesheet" href="style.css?v=5.3" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -129,7 +129,7 @@
     <div id="start-screen" class="overlay title-overlay">
       <div class="title-wrapper">
         <div class="title-hero">
-          <div class="snes-tag title-edition-tag">EDICIÓN 32-BIT HD • ROGUELITE v5.2</div>
+          <div class="snes-tag title-edition-tag">EDICIÓN 32-BIT HD • ROGUELITE v5.3</div>
           <h1 class="title-logo">SUPER KIUTO<span class="accent">ROACH DEFENSE</span></h1>
           <div class="credits-line">HECHO POR <span class="credit-author">DEMONID</span> • SPECTRUM 2026</div>
         </div>
@@ -138,11 +138,12 @@
           <button id="menu-campaign-btn" class="snes-btn menu-item menu-featured primary-btn">▶ EXPEDICIÓN (MAPA)</button>
           <button id="menu-talents-btn" class="snes-btn menu-item menu-featured talent-cta">▶ TALENTOS Y ARMAS (🪙 0)</button>
           <div class="title-menu-grid">
+            <button id="menu-wardrobe-btn" class="snes-btn menu-item wardrobe-cta">▶ VESTIDOR</button>
             <button id="menu-endless-btn" class="snes-btn menu-item secondary-btn">▶ INFINITO</button>
             <button id="menu-classic-btn" class="snes-btn menu-item secondary-btn">▶ CLÁSICO v4</button>
             <button id="menu-controls-btn" class="snes-btn menu-item secondary-btn">▶ CONTROLES</button>
             <button id="start-audio-btn" class="snes-btn menu-item secondary-btn">▶ AUDIO</button>
-            <button id="menu-cheat-btn" class="snes-btn menu-item menu-span-2 secondary-btn">▶ CHEAT MODE</button>
+            <button id="menu-cheat-btn" class="snes-btn menu-item secondary-btn">▶ CHEAT MODE</button>
             <button id="title-fullscreen-btn" class="snes-btn menu-item menu-span-2 secondary-btn mobile-only">▶ PANTALLA COMPLETA</button>
             <button id="title-install-btn" class="snes-btn menu-item menu-span-2 secondary-btn mobile-only hidden">▶ INSTALAR APP</button>
           </div>
@@ -150,7 +151,7 @@
 
         <div class="title-footer">TECLADO, MOUSE O XBOX • PRESIONA A / ENTER</div>
       </div>
-      <div id="version-badge" class="version-badge">v5.2 • Portada & Mapas 32-Bit HD</div>
+      <div id="version-badge" class="version-badge">v5.3 • Héroe 3/4 & Vestidor 32-Bit</div>
     </div>
 
     <!-- Mapa del Mundo (8 Regiones: 3 Jugables + 5 Placeholders) -->
@@ -218,7 +219,37 @@
         <div id="skin-weapon-strip" class="skin-weapon-strip"></div>
         <div class="modal-actions">
           <button id="skin-back-btn" class="snes-btn secondary-btn">VOLVER</button>
+          <button id="skin-wardrobe-btn" class="snes-btn wardrobe-cta">🎨 PERSONALIZAR</button>
           <button id="skin-play-btn" class="snes-btn primary-btn">¡JUGAR!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vestidor / Customización Modular 3/4 en Vivo -->
+    <div id="wardrobe-screen" class="overlay hidden">
+      <div class="snes-box panel wardrobe-panel">
+        <div class="wardrobe-top-bar">
+          <div>
+            <div class="snes-tag">VESTIDOR 32-BIT • PERSPECTIVA 3/4</div>
+            <h2>PERSONALIZA TU HÉROE</h2>
+          </div>
+          <div class="wardrobe-top-actions">
+            <button id="wardrobe-random-btn" class="snes-btn secondary-btn">🎲 ALEATORIO</button>
+            <button id="wardrobe-back-btn" class="snes-btn primary-btn">GUARDAR Y VOLVER</button>
+          </div>
+        </div>
+
+        <div class="wardrobe-body">
+          <div class="wardrobe-stage-col">
+            <div class="snes-box wardrobe-stage">
+              <canvas id="wardrobe-preview-canvas" width="160" height="184"></canvas>
+              <div class="wardrobe-stage-label" id="wardrobe-stage-label">PERSPECTIVA 3/4 HD</div>
+            </div>
+            <div class="wardrobe-presets-label">PRESETS CLÁSICOS (1 CLIC)</div>
+            <div id="wardrobe-presets" class="wardrobe-presets"></div>
+          </div>
+
+          <div class="wardrobe-controls-col" id="wardrobe-controls"></div>
         </div>
       </div>
     </div>
@@ -391,8 +422,8 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=5.2"></script>
-  <script src="audio.js?v=5.2"></script>
-  <script src="game.js?v=5.2"></script>
+  <script src="sprites.js?v=5.3"></script>
+  <script src="audio.js?v=5.3"></script>
+  <script src="game.js?v=5.3"></script>
 </body>
 </html>

@@ -1062,12 +1062,415 @@ window.Sprites = (() => {
     '..KKKK..',
   ], { 'K': '#091524', 'C': '#38bdf8', 'W': '#e0f2fe' });
 
-  // Upgrade all hero skins to 32-bit 2x shaded canvases
-  for (const key of Object.keys(SKINS)) {
-    SKINS[key].frames = SKINS[key].frames.map((f) => upscale32Bit(f));
+  // ---- 3/4 PERSPECTIVE 32-BIT PAPER-DOLL HERO & MODULAR CUSTOMIZATION SYSTEM ----
+  const CUSTOM_CATALOG = {
+    skins: [
+      { id: 'light',  name: 'Clara',      base: '#ffdfc4', shade: '#e0b394', blush: '#f7a8b8' },
+      { id: 'warm',   name: 'Cálida',     base: '#f2c29b', shade: '#cc966e', blush: '#e8958a' },
+      { id: 'tan',    name: 'Morena',     base: '#d49a6a', shade: '#a87046', blush: '#c77a66' },
+      { id: 'dark',   name: 'Oscura',     base: '#8d5524', shade: '#633814', blush: '#8f4738' },
+      { id: 'pale',   name: 'Pálida',     base: '#f6eef8', shade: '#d4c8dc', blush: '#e0a6c8' },
+      { id: 'fox',    name: 'Zorra Ari',  base: '#f27d24', shade: '#c4550c', blush: '#fff1d6' },
+    ],
+    hairs: [
+      { id: 'short',     name: 'Corto Clásico' },
+      { id: 'pompadour', name: 'Copete' },
+      { id: 'twintails', name: 'Coletas' },
+      { id: 'long',      name: 'Largo' },
+      { id: 'curly',     name: 'Rizado' },
+      { id: 'beard',     name: 'Barba + Corto' },
+      { id: 'beanie',    name: 'Gorro Cuadros' },
+      { id: 'fox',       name: 'Orejas Zorra' },
+      { id: 'chefhat',   name: 'Gorro Chef' },
+      { id: 'spiky',     name: 'Spiky Hero' },
+      { id: 'bald',      name: 'Rapado' },
+    ],
+    hairColors: [
+      { id: '#1b1822', name: 'Negro' },
+      { id: '#6e472b', name: 'Castaño' },
+      { id: '#f08a24', name: 'Naranja' },
+      { id: '#ffd147', name: 'Rubio' },
+      { id: '#e8eef5', name: 'Blanco' },
+      { id: '#d93250', name: 'Carmesí' },
+      { id: '#38bdf8', name: 'Cian' },
+      { id: '#a855f7', name: 'Violeta' },
+    ],
+    shirts: [
+      { id: 'tee',      name: 'Camiseta' },
+      { id: 'suit',     name: 'Traje Formal' },
+      { id: 'jacket',   name: 'Chaqueta' },
+      { id: 'armor',    name: 'Armadura' },
+      { id: 'hoodie',   name: 'Hoodie' },
+      { id: 'chef',     name: 'Filipa Chef' },
+      { id: 'tactical', name: 'Chaleco Táctico' },
+    ],
+    shirtColors: [
+      { id: '#f2c522', name: 'Dorado' },
+      { id: '#2e5be6', name: 'Azul Rey' },
+      { id: '#d93226', name: 'Rojo' },
+      { id: '#2ea859', name: 'Esmeralda' },
+      { id: '#3b4252', name: 'Grafito' },
+      { id: '#f5f2eb', name: 'Blanco' },
+      { id: '#7c3aed', name: 'Púrpura' },
+      { id: '#ff85c0', name: 'Rosa' },
+    ],
+    pants: [
+      { id: 'jeans',   name: 'Jeans' },
+      { id: 'slacks',  name: 'Pantalón' },
+      { id: 'shorts',  name: 'Shorts' },
+      { id: 'cargo',   name: 'Cargo' },
+      { id: 'greaves', name: 'Grebas' },
+      { id: 'sport',   name: 'Deportivo' },
+    ],
+    pantColors: [
+      { id: '#2c4a7a', name: 'Mezclilla' },
+      { id: '#232634', name: 'Negro' },
+      { id: '#5c6678', name: 'Gris' },
+      { id: '#3d5a3a', name: 'Oliva' },
+      { id: '#6e3a28', name: 'Café' },
+      { id: '#8b2438', name: 'Vino' },
+    ],
+    boots: [
+      { id: 'sneakers', name: 'Tenis' },
+      { id: 'combat',   name: 'Botas Combate' },
+      { id: 'leather',  name: 'Botas Cuero' },
+      { id: 'iron',     name: 'Botas Hierro' },
+      { id: 'neon',     name: 'Botas Neón' },
+      { id: 'formal',   name: 'Zapatos' },
+    ],
+    bootColors: [
+      { id: '#2b2420', name: 'Oscuro' },
+      { id: '#7a4424', name: 'Cuero' },
+      { id: '#d93226', name: 'Rojo' },
+      { id: '#e8eef5', name: 'Blanco' },
+      { id: '#52ffea', name: 'Neón Cian' },
+      { id: '#ffd147', name: 'Dorado' },
+    ],
+    accessories: [
+      { id: 'none',    name: 'Ninguno' },
+      { id: 'glasses', name: 'Lentes' },
+      { id: 'visor',   name: 'Gafas Neón' },
+      { id: 'cape',    name: 'Capa Real' },
+      { id: 'scarf',   name: 'Bufanda Roja' },
+      { id: 'foxtail', name: 'Cola Zorra' },
+      { id: 'crown',   name: 'Corona' },
+      { id: 'bandana', name: 'Bandana' },
+      { id: 'cheeks',  name: 'Chapitas' },
+    ],
+  };
+
+  const OUTFIT_PRESETS = {
+    kiuto:   { skin: 'light', hair: 'short',     hairColor: '#1b1822', shirt: 'tee',      shirtColor: '#f2c522', pants: 'jeans',   pantColor: '#5c6678', boots: 'sneakers', bootColor: '#d93226', accessory: 'cheeks' },
+    jimenez: { skin: 'light', hair: 'pompadour', hairColor: '#1b1822', shirt: 'suit',     shirtColor: '#2e5be6', pants: 'slacks',  pantColor: '#232634', boots: 'formal',   bootColor: '#2b2420', accessory: 'none' },
+    zoe:     { skin: 'tan',   hair: 'twintails', hairColor: '#1b1822', shirt: 'hoodie',   shirtColor: '#3b4252', pants: 'shorts',  pantColor: '#232634', boots: 'combat',   bootColor: '#2b2420', accessory: 'none' },
+    pez:     { skin: 'tan',   hair: 'chefhat',   hairColor: '#1b1822', shirt: 'chef',     shirtColor: '#f5f2eb', pants: 'slacks',  pantColor: '#232634', boots: 'formal',   bootColor: '#2b2420', accessory: 'none' },
+    edu:     { skin: 'pale',  hair: 'bald',      hairColor: '#1b1822', shirt: 'tactical', shirtColor: '#3b4252', pants: 'cargo',   pantColor: '#232634', boots: 'combat',   bootColor: '#2b2420', accessory: 'visor' },
+    lluvia:  { skin: 'light', hair: 'long',      hairColor: '#6e472b', shirt: 'hoodie',   shirtColor: '#ff85c0', pants: 'jeans',   pantColor: '#2c4a7a', boots: 'leather',  bootColor: '#7a4424', accessory: 'glasses' },
+    gaby:    { skin: 'light', hair: 'curly',     hairColor: '#1b1822', shirt: 'jacket',   shirtColor: '#7c3aed', pants: 'jeans',   pantColor: '#232634', boots: 'combat',   bootColor: '#2b2420', accessory: 'cheeks' },
+    faire:   { skin: 'warm',  hair: 'beard',     hairColor: '#1b1822', shirt: 'tee',      shirtColor: '#3b4252', pants: 'cargo',   pantColor: '#3d5a3a', boots: 'leather',  bootColor: '#7a4424', accessory: 'glasses' },
+    oscar:   { skin: 'pale',  hair: 'beanie',    hairColor: '#e8eef5', shirt: 'jacket',   shirtColor: '#d93226', pants: 'sport',   pantColor: '#5c6678', boots: 'sneakers', bootColor: '#e8eef5', accessory: 'none' },
+    ari:     { skin: 'fox',   hair: 'fox',       hairColor: '#f08a24', shirt: 'tactical', shirtColor: '#2ea859', pants: 'shorts',  pantColor: '#6e3a28', boots: 'leather',  bootColor: '#7a4424', accessory: 'foxtail' },
+  };
+
+  function adjustHex(hex, amt) {
+    const n = parseInt((hex || '#888888').replace('#', ''), 16);
+    const r = Math.max(0, Math.min(255, ((n >> 16) & 255) + amt));
+    const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
+    const b = Math.max(0, Math.min(255, (n & 255) + amt));
+    return `rgb(${r},${g},${b})`;
   }
-  const p0HD = upscale32Bit(playerFrame0);
-  const p1HD = upscale32Bit(playerFrame1);
+
+  const customHeroCache = {};
+  function buildCustomHero(rawOutfit) {
+    const o = Object.assign({}, OUTFIT_PRESETS.kiuto, rawOutfit || {});
+    const cacheKey = JSON.stringify(o);
+    if (customHeroCache[cacheKey]) return customHeroCache[cacheKey];
+
+    const skinObj = CUSTOM_CATALOG.skins.find((s) => s.id === o.skin) || CUSTOM_CATALOG.skins[0];
+    const hc = o.hairColor || '#1b1822';
+    const hcHi = adjustHex(hc, 34);
+    const hcDk = adjustHex(hc, -28);
+    const sc = o.shirtColor || '#f2c522';
+    const scHi = adjustHex(sc, 28);
+    const scDk = adjustHex(sc, -34);
+    const pc = o.pantColor || '#2c4a7a';
+    const pcDk = adjustHex(pc, -30);
+    const bc = o.bootColor || '#2b2420';
+    const bcHi = adjustHex(bc, 32);
+    const K = '#120e17';
+
+    // Generate 3 frames: 0=idle, 1=walkA, 2=walkB on a 20x26 grid, then upscale32Bit -> 40x52 HD
+    const frames = [0, 1, 2].map((frameIdx) => {
+      const { c, g } = makeCanvas(20, 26);
+      const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+      const bob = frameIdx === 0 ? 0 : (frameIdx === 1 ? -1 : 0);
+      const lFootDy = frameIdx === 1 ? -1 : (frameIdx === 2 ? 1 : 0);
+      const rFootDy = frameIdx === 2 ? -1 : (frameIdx === 1 ? 1 : 0);
+
+      // ---- LAYER 0: BACK ACCESSORIES (Cape / Fox Tail / Back Long Hair) ----
+      if (o.accessory === 'cape') {
+        px(3, 13 + bob, 14, 9, K);
+        px(4, 14 + bob, 12, 7, '#a81c2e');
+        px(5, 14 + bob, 10, 5, '#d93245');
+        px(4, 20 + bob, 12, 1, '#ffd147');
+      }
+      if (o.accessory === 'foxtail') {
+        const wag = frameIdx === 1 ? -1 : 0;
+        px(1, 16 + bob + wag, 5, 6, K);
+        px(2, 17 + bob + wag, 4, 4, '#f08a24');
+        px(1, 17 + bob + wag, 2, 2, '#fff5e0');
+      }
+      if (o.hair === 'long' || o.hair === 'curly' || o.hair === 'twintails') {
+        px(4, 9 + bob, 12, 9, K);
+        px(5, 10 + bob, 10, 7, hcDk);
+      }
+
+      // ---- LAYER 1: LEGS / PANTS + BOOTS (y = 19..25) ----
+      const lY = 20 + lFootDy;
+      const rY = 20 + rFootDy;
+      // Pants hip & legs
+      px(6, 18 + bob, 8, 3, K);
+      px(7, 19 + bob, 6, 2, pc);
+      // Left leg (x=6..9), Right leg (x=10..13)
+      if (o.pants === 'shorts') {
+        px(6, 19 + bob, 4, 2, pc); px(10, 19 + bob, 4, 2, pcDk);
+        // Bare lower legs
+        px(6, lY + 1, 3, 2, K); px(7, lY + 1, 2, 2, skinObj.base);
+        px(11, rY + 1, 3, 2, K); px(11, rY + 1, 2, 2, skinObj.shade);
+      } else {
+        px(6, lY, 4, 3, K); px(7, lY, 2, 3, pc);
+        px(10, rY, 4, 3, K); px(11, rY, 2, 3, pcDk);
+        if (o.pants === 'greaves') {
+          px(7, lY + 1, 2, 1, '#cbd5e1'); px(11, rY + 1, 2, 1, '#94a3b8');
+        } else if (o.pants === 'sport') {
+          px(6, lY, 1, 3, '#f8fafc'); px(13, rY, 1, 3, '#f8fafc');
+        } else if (o.pants === 'cargo') {
+          px(6, lY + 1, 1, 2, pcDk); px(13, rY + 1, 1, 2, pcDk);
+        }
+      }
+      // Belt line
+      px(6, 18 + bob, 8, 1, '#261e1a');
+      px(9, 18 + bob, 2, 1, '#ffd147');
+
+      // Boots / Shoes (y = 22..25)
+      const drawBoot = (bx, by) => {
+        px(bx - 1, by, 5, 3, K);
+        px(bx, by + 1, 3, 1, bc);
+        if (o.boots === 'sneakers') {
+          px(bx, by + 2, 4, 1, '#f8fafc'); // white sole
+          px(bx + 2, by + 1, 1, 1, '#ffffff');
+        } else if (o.boots === 'combat') {
+          px(bx, by, 3, 2, bc);
+          px(bx, by + 2, 4, 1, '#18181b');
+          px(bx + 1, by, 1, 1, bcHi);
+        } else if (o.boots === 'leather') {
+          px(bx, by, 3, 1, bcHi); // folded cuff
+          px(bx, by + 1, 4, 1, bc);
+          px(bx, by + 2, 4, 1, '#3b2010');
+        } else if (o.boots === 'iron') {
+          px(bx, by, 3, 2, '#94a3b8');
+          px(bx, by, 2, 1, '#e2e8f0');
+          px(bx, by + 2, 4, 1, '#475569');
+        } else if (o.boots === 'neon') {
+          px(bx, by, 3, 2, '#1e293b');
+          px(bx, by + 2, 4, 1, bc); // glowing sole
+          px(bx + 2, by + 1, 1, 1, '#ffffff');
+        } else {
+          // formal
+          px(bx, by + 1, 4, 1, bc);
+          px(bx + 2, by + 1, 1, 1, bcHi);
+          px(bx, by + 2, 4, 1, '#111116');
+        }
+      };
+      drawBoot(6, Math.min(23, lY + 2));
+      drawBoot(11, Math.min(23, rY + 2));
+
+      // ---- LAYER 2: TORSO / SHIRT / ARMS (y = 13..18) ----
+      px(5, 13 + bob, 10, 6, K);
+      px(6, 13 + bob, 8, 5, sc);
+      px(6, 13 + bob, 8, 1, scHi);
+      px(6, 17 + bob, 8, 1, scDk);
+      // Shirt style details
+      if (o.shirt === 'suit') {
+        px(9, 13 + bob, 2, 4, '#f8fafc'); // white shirt V
+        px(9, 14 + bob, 2, 3, '#111827'); // tie
+        px(6, 14 + bob, 2, 3, scHi);
+      } else if (o.shirt === 'jacket') {
+        px(8, 13 + bob, 4, 5, '#e2e8f0'); // inner tee
+        px(6, 13 + bob, 2, 5, sc); px(12, 13 + bob, 2, 5, scDk);
+        px(8, 14 + bob, 1, 3, scDk); px(11, 14 + bob, 1, 3, scDk);
+      } else if (o.shirt === 'armor') {
+        px(4, 13 + bob, 3, 3, '#cbd5e1'); px(13, 13 + bob, 3, 3, '#94a3b8'); // pauldrons
+        px(7, 14 + bob, 6, 3, scHi);
+        px(9, 14 + bob, 2, 3, '#ffd147'); // chest emblem
+      } else if (o.shirt === 'hoodie') {
+        px(7, 13 + bob, 6, 1, scDk);
+        px(8, 14 + bob, 1, 2, '#f8fafc'); px(11, 14 + bob, 1, 2, '#f8fafc'); // strings
+        px(7, 16 + bob, 6, 2, scDk); // front pocket
+      } else if (o.shirt === 'chef') {
+        px(6, 13 + bob, 8, 5, '#f8f6f0');
+        px(8, 14 + bob, 1, 1, '#262626'); px(11, 14 + bob, 1, 1, '#262626');
+        px(8, 16 + bob, 1, 1, '#262626'); px(11, 16 + bob, 1, 1, '#262626');
+      } else if (o.shirt === 'tactical') {
+        px(6, 13 + bob, 8, 5, sc);
+        px(6, 15 + bob, 3, 2, scDk); px(11, 15 + bob, 3, 2, scDk); // pouches
+        px(9, 13 + bob, 2, 5, '#1f2937'); // zipper
+      } else {
+        // classic tee
+        px(9, 13 + bob, 2, 1, skinObj.shade);
+      }
+      // Arms & hands
+      px(4, 14 + bob, 2, 4, K); px(4, 14 + bob, 2, 2, sc); px(4, 16 + bob, 2, 2, skinObj.base);
+      px(14, 14 + bob, 2, 4, K); px(14, 14 + bob, 2, 2, scDk); px(14, 16 + bob, 2, 2, skinObj.shade);
+
+      // ---- LAYER 3: HEAD / FACE (y = 5..12) ----
+      px(5, 5 + bob, 10, 8, K);
+      px(6, 6 + bob, 8, 6, skinObj.base);
+      px(6, 11 + bob, 8, 1, skinObj.shade);
+      if (o.skin === 'fox') {
+        // Ari white fox muzzle/cheeks
+        px(7, 10 + bob, 6, 2, '#fff5e0');
+      }
+      // Expressive 3/4 eyes (looking slightly right)
+      px(8, 8 + bob, 2, 2, '#120e17'); px(8, 8 + bob, 1, 1, '#ffffff');
+      px(12, 8 + bob, 2, 2, '#120e17'); px(12, 8 + bob, 1, 1, '#ffffff');
+
+      // ---- LAYER 4: HAIR / HAT ----
+      if (o.hair === 'short') {
+        px(5, 4 + bob, 10, 3, K); px(6, 5 + bob, 8, 2, hc); px(7, 5 + bob, 4, 1, hcHi);
+        px(5, 6 + bob, 2, 3, hc);
+      } else if (o.hair === 'pompadour') {
+        px(5, 3 + bob, 11, 4, K); px(6, 4 + bob, 9, 3, hc); px(8, 4 + bob, 6, 1, hcHi);
+        px(5, 6 + bob, 2, 3, hcDk);
+      } else if (o.hair === 'twintails') {
+        px(5, 4 + bob, 10, 3, K); px(6, 5 + bob, 8, 2, hc);
+        px(3, 6 + bob, 3, 7, K); px(4, 7 + bob, 2, 5, hc); px(4, 10 + bob, 2, 2, '#ff85c0');
+        px(14, 6 + bob, 3, 7, K); px(14, 7 + bob, 2, 5, hc); px(14, 10 + bob, 2, 2, '#ff85c0');
+      } else if (o.hair === 'long') {
+        px(5, 4 + bob, 10, 3, K); px(6, 5 + bob, 8, 2, hc); px(7, 5 + bob, 4, 1, hcHi);
+        px(4, 6 + bob, 2, 8, hc); px(14, 6 + bob, 2, 8, hcDk);
+      } else if (o.hair === 'curly') {
+        px(4, 3 + bob, 12, 4, K); px(5, 4 + bob, 10, 3, hc); px(7, 4 + bob, 4, 1, hcHi);
+        px(3, 6 + bob, 3, 6, hc); px(14, 6 + bob, 3, 6, hcDk);
+      } else if (o.hair === 'beard') {
+        px(5, 4 + bob, 10, 3, K); px(6, 5 + bob, 8, 2, hc);
+        px(6, 10 + bob, 8, 3, hc); px(7, 11 + bob, 6, 2, hcDk); // full beard
+      } else if (o.hair === 'beanie') {
+        px(5, 3 + bob, 10, 4, K); px(6, 4 + bob, 8, 3, '#d93226');
+        px(6, 5 + bob, 8, 1, '#18181b'); px(8, 4 + bob, 1, 3, '#18181b'); px(11, 4 + bob, 1, 3, '#18181b');
+        px(9, 2 + bob, 2, 2, '#d93226'); // pom-pom
+        px(5, 7 + bob, 2, 2, hc); px(13, 7 + bob, 2, 2, hc); // bangs
+      } else if (o.hair === 'fox') {
+        // Cute pointed fox ears!
+        px(5, 2 + bob, 4, 4, K); px(6, 3 + bob, 2, 3, hc); px(6, 4 + bob, 1, 2, '#fff5e0');
+        px(11, 2 + bob, 4, 4, K); px(12, 3 + bob, 2, 3, hc); px(13, 4 + bob, 1, 2, '#fff5e0');
+        px(6, 5 + bob, 8, 2, hc); px(7, 5 + bob, 4, 1, hcHi);
+        px(5, 6 + bob, 1, 4, hc); px(14, 6 + bob, 1, 4, hcDk);
+      } else if (o.hair === 'chefhat') {
+        px(5, 1 + bob, 10, 5, K);
+        px(6, 2 + bob, 8, 4, '#ffffff');
+        px(7, 2 + bob, 2, 2, '#e2e8f0'); px(11, 2 + bob, 2, 2, '#e2e8f0');
+        px(6, 5 + bob, 8, 1, '#cbd5e1');
+      } else if (o.hair === 'spiky') {
+        px(4, 3 + bob, 12, 4, K);
+        px(5, 4 + bob, 10, 3, hc);
+        px(6, 2 + bob, 2, 2, hcHi); px(10, 2 + bob, 2, 2, hcHi); px(13, 3 + bob, 2, 2, hc);
+      } else if (o.hair === 'bald') {
+        px(8, 6 + bob, 3, 1, '#ffffff'); // shiny head glint
+      }
+
+      // ---- LAYER 5: FRONT ACCESSORIES ----
+      if (o.accessory === 'cheeks') {
+        px(6, 10 + bob, 2, 1, skinObj.blush); px(12, 10 + bob, 2, 1, skinObj.blush);
+      } else if (o.accessory === 'glasses') {
+        px(7, 8 + bob, 3, 3, '#18181b'); px(11, 8 + bob, 3, 3, '#18181b');
+        px(8, 9 + bob, 1, 1, '#bfefff'); px(12, 9 + bob, 1, 1, '#bfefff');
+        px(10, 9 + bob, 1, 1, '#18181b');
+      } else if (o.accessory === 'visor') {
+        px(7, 8 + bob, 7, 2, '#111827');
+        px(8, 8 + bob, 6, 2, '#52ffea');
+        px(9, 8 + bob, 3, 1, '#ffffff');
+      } else if (o.accessory === 'scarf') {
+        px(5, 12 + bob, 10, 2, K);
+        px(6, 12 + bob, 8, 2, '#e63946');
+        px(6, 14 + bob, 2, 3, '#d93226');
+      } else if (o.accessory === 'crown') {
+        px(6, 2 + bob, 8, 3, K);
+        px(7, 3 + bob, 6, 2, '#ffd147');
+        px(7, 2 + bob, 1, 1, '#ffd147'); px(9, 2 + bob, 2, 1, '#ffd147'); px(12, 2 + bob, 1, 1, '#ffd147');
+        px(9, 4 + bob, 2, 1, '#ff3859');
+      } else if (o.accessory === 'bandana') {
+        px(5, 6 + bob, 10, 2, '#e63946');
+        px(3, 6 + bob, 2, 2, '#b91c1c');
+      }
+
+      return upscale32Bit(c);
+    });
+
+    const result = { frames, flash: makeFlash(frames[0]) };
+    customHeroCache[cacheKey] = result;
+    return result;
+  }
+
+  // ---- 4 SEPARATE 32-BIT WEAPON SPRITES (facing right, rotated toward aim in game.js) ----
+  function makeWeaponSprite(rows, pal) {
+    return upscale32Bit(fromAscii(rows, Object.assign({ K: '#111018' }, pal)));
+  }
+  const WEAPONS_32 = {
+    rifle: makeWeaponSprite([
+      '.......KKKK.......',
+      '......KCCCCK......',
+      '.KKKKKGGGGGGKKKKK.',
+      'KRRRRGGGGGGGGGGGGK',
+      'KRRRRGGGGGGGGGGYYK',
+      '.KKKKKGGGKKKGGKKK.',
+      '.....KGGK..KGGK...',
+      '.....KKKK..KKKK...',
+    ], { G: '#64748b', R: '#d93226', C: '#52ffea', Y: '#ffd147' }),
+    shotgun: makeWeaponSprite([
+      '..................',
+      '...KKKKKKKKKKKKKK.',
+      '..KGGGGGGGGGGGGGGK',
+      'KKWWWWGGGGGGGGGGYK',
+      'KWWWWWKKKKKKKKKKKK',
+      'KKWWKK.KWWWWK.....',
+      '.KKKK..KKKKKK.....',
+      '..................',
+    ], { G: '#94a3b8', W: '#9c5a2c', Y: '#ff9f1c' }),
+    smg: makeWeaponSprite([
+      '....KKKKKK........',
+      '...KCCCCCCK.......',
+      '..KGGGGGGGGKKKK...',
+      '.KGGCCCCCCCCGGGK..',
+      '.KGGGGGGGGGGGGGKK.',
+      '..KKKKGGKKKGKKKK..',
+      '.....KGGK.KGGK....',
+      '.....KKKK.KKKK....',
+    ], { G: '#475569', C: '#38bdf8' }),
+    cannon: makeWeaponSprite([
+      '...KKKKKKKKKKK....',
+      '..KPPPPPPPPPPPKKK.',
+      '.KPPCCCCCCCCCCPPPK',
+      'KGGGCCCCCCCCCCYYYK',
+      'KGGGCCCCCCCCCCYYYK',
+      '.KPPCCCCCCCCCCPPPK',
+      '..KPPPPPPPPPPPKKK.',
+      '...KKKKKKKKKKK....',
+    ], { G: '#334155', P: '#7c3aed', C: '#52ffea', Y: '#ffd147' }),
+  };
+
+  // Upgrade all 10 classic hero skins to the new 3/4 32-bit Paper-Doll sprites!
+  for (const key of Object.keys(SKINS)) {
+    if (OUTFIT_PRESETS[key]) {
+      const built = buildCustomHero(OUTFIT_PRESETS[key]);
+      SKINS[key].frames = built.frames;
+      SKINS[key].preset = OUTFIT_PRESETS[key];
+    } else {
+      SKINS[key].frames = SKINS[key].frames.map((f) => upscale32Bit(f));
+    }
+  }
+  const p0HD = SKINS.kiuto.frames[0];
+  const p1HD = SKINS.kiuto.frames[1];
   const eggHD = upscale32Bit(eggSac);
   const emberHD = upscale32Bit(emberPile);
 
@@ -1075,6 +1478,10 @@ window.Sprites = (() => {
     is32Bit: true,
     player: [p0HD, p1HD],
     skins: SKINS,
+    weapons: WEAPONS_32,
+    customCatalog: CUSTOM_CATALOG,
+    outfitPresets: OUTFIT_PRESETS,
+    buildCustomHero,
     scuttler: upgradeSet(scuttler),
     runner: upgradeSet(runner),
     tank: upgradeSet(tank),

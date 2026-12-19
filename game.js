@@ -64,6 +64,7 @@
   const startScreen = document.getElementById('start-screen');
   const menuCampaignBtn = document.getElementById('menu-campaign-btn');
   const menuTalentsBtn = document.getElementById('menu-talents-btn');
+  const menuBossTestBtn = document.getElementById('menu-boss-test-btn');
   const menuWardrobeBtn = document.getElementById('menu-wardrobe-btn');
   const menuEndlessBtn = document.getElementById('menu-endless-btn');
   const menuClassicBtn = document.getElementById('menu-classic-btn');
@@ -747,6 +748,8 @@
     hudEl.classList.add('hidden');
     bossBarContainer.classList.add('hidden');
     waveBanner.classList.add('hidden');
+    state.bossTestMode = false;
+    state.colossus = null;
     window.sound.playMusic('title');
     state.mode = 'menu';
     updatePersistentUI();
@@ -1622,7 +1625,7 @@
     prevUp: false, prevDown: false, prevLeft: false, prevRight: false, navRepeatTimer: 0,
   };
   const gpMenu = { startIdx: 0, audioIdx: 0, upgradeIdx: 0, skinIdx: 0, endIdx: 0, lockTimer: 0 };
-  const titleMenuBtns = [menuCampaignBtn, menuTalentsBtn, menuWardrobeBtn, menuEndlessBtn, menuClassicBtn, menuControlsBtn, startAudioBtn, menuCheatBtn].filter(Boolean);
+  const titleMenuBtns = [menuCampaignBtn, menuTalentsBtn, menuBossTestBtn, menuWardrobeBtn, menuEndlessBtn, menuClassicBtn, menuControlsBtn, startAudioBtn, menuCheatBtn].filter(Boolean);
 
   function getAudioMenuEls() {
     const els = [
@@ -1908,6 +1911,8 @@
   }
 
   function resetGame(isEndlessStart = false, startWorldIdx = 0, startStageNum = 1) {
+    state.bossTestMode = false;
+    state.colossus = null;
     state.worldIdx = clamp(startWorldIdx, 0, PLAYABLE_WORLDS.length - 1);
     state.stageInWorld = clamp(startStageNum, 1, ROOMS_PER_WORLD);
     state.endlessLoop = 0;
@@ -2417,7 +2422,7 @@
 
   function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle = null) {
     if (e.dead) return;
-    if (e.isBoss && (e.phaseShiftTimer > 0 || e.stunned)) return;
+    if (e.isBoss && (e.phaseShiftTimer > 0 || (e.stunned && e.type !== 'colossus_core'))) return;
 
     const p = state.player;
     let raw = cheat.dmg5 ? baseDmg * 5 : baseDmg;
@@ -2450,6 +2455,10 @@
     // Boss Raid Shield (-85% damage until broken via zone!)
     if (e.isBoss && e.shieldActive) {
       dmg = Math.max(1, Math.round(dmg * 0.15));
+    }
+    if (e.type === 'colossus_core' && state.colossus) {
+      if (state.colossus.armL.dead && state.colossus.armR.dead) dmg = Math.round(dmg * 1.25);
+      if (state.colossus.vulnTimer > 0) dmg = Math.round(dmg * 1.40);
     }
     if (e.type === 'w1_sub2' && e.aiState === 'spinRoll') {
       dmg = Math.max(2, Math.round(dmg * 0.55));
@@ -2492,6 +2501,27 @@
     }
 
     if (e.hp > 0) return;
+
+    // Colossus Boss Test: special phase break -> 2-step Égida Rúnica shield mechanic!
+    if (e.type === 'colossus_core' && e.barsLeft > 1 && state.colossus) {
+      e.barsLeft -= 1;
+      e.hp = e.hpPerBar;
+      e.maxHp = e.hpPerBar;
+      e.dpsBucket = 0;
+      e.phase += 1;
+      state.enemyBullets = [];
+      state.lasers = [];
+      state.mortars = [];
+      window.sound.playPhaseBreak();
+      addShake(9);
+      state.hitStop = 0.06;
+      spawnShockwave(e.x, e.y, 105, '#52ffea');
+      spawnHealthPickup(clamp(e.x - 42, WALL + 20, W - WALL - 20), WALL + 86, 14);
+      spawnHealthPickup(clamp(e.x + 42, WALL + 20, W - WALL - 20), WALL + 86, 14);
+      activateColossusShield();
+      updateBossHUD(e);
+      return;
+    }
 
     // Boss Phase Transition
     if (e.isBoss && e.barsLeft > 1) {
@@ -2575,6 +2605,25 @@
       spawnHazard(e.x, e.y, 16, 4.0, 0.7);
     }
 
+    if (e.type === 'colossus_arm_l' || e.type === 'colossus_arm_r') {
+      window.sound.playExplosion();
+      addShake(8);
+      spawnShockwave(e.x, e.y, 68, '#ff9f1c');
+      spawnParticles(e.x, e.y, 28, '#ff6b35', 25, 115, 2, 4, 0.55);
+      spawnFloatingText(e.x, e.y - 10, e.type === 'colossus_arm_l' ? '¡CAÑÓN DESTRUIDO!' : '¡MARTILLO DESTRUIDO!', '#ffd147', true);
+      spawnHealthPickup(e.x, e.y + 22, 16);
+      showBanner('¡ARMA DESTRUIDA!', e.type === 'colossus_arm_l' ? 'El Coloso perdió sus LÁSERES DE PLASMA.' : 'El Coloso perdió sus SWIRLIES SÍSMICOS.', 2.4);
+      return;
+    }
+    if (e.type === 'raid_carrier' && state.colossus && state.colossus.core && state.colossus.core.shieldActive) {
+      window.sound.playUpgrade();
+      spawnShockwave(e.x, e.y, 38, '#ffd147');
+      if (!state.colossus.chargeOrb && !state.colossus.hasCharge) {
+        state.colossus.chargeOrb = { x: e.x, y: e.y, life: 14.0 };
+        spawnFloatingText(e.x, e.y - 10, '¡CARGA DE SOBRECARGA!', '#ffd147', true);
+      }
+      return;
+    }
     if (e.isBoss) {
       // Twin Boss special: if one twin dies, enrage remaining twin instead of clearing room!
       const otherBossAlive = state.enemies.some((o) => o !== e && o.isBoss && !o.dead);
@@ -2601,6 +2650,13 @@
       spawnDecal(e.x, e.y, 24, 'rgba(110, 175, 42, 0.55)');
       spawnParticles(e.x, e.y, 45, '#a6e637', 30, 150, 2, 4, 0.7);
       spawnFloatingText(e.x, e.y - 12, '¡JEFE DERROTADO!', '#ffd147', true);
+      if (e.type === 'colossus_core') {
+        for (const other of state.enemies) {
+          if (!other.isBoss) other.dead = true;
+        }
+        triggerEndScreen(true);
+        return;
+      }
       awardBossCoins(state.stageInWorld);
       showBanner('¡JEFE DERROTADO!', e.isFinalBoss ? '¡REGIÓN COMPLETADA!' : '¡RELIQUIA DE SUB-JEFE DESBLOQUEADA!', 2.2);
       for (const other of state.enemies) {
@@ -2774,12 +2830,14 @@
     window.sound.stopMusic();
 
     const w = currentWorld();
-    if (save.bestStage[w.id] === undefined || state.stageInWorld > save.bestStage[w.id]) {
-      if (isVictory) save.bestStage[w.id] = ROOMS_PER_WORLD;
-      else save.bestStage[w.id] = Math.max(save.bestStage[w.id] || 0, state.stageInWorld - 1);
-    }
-    if (isVictory && state.worldIdx + 1 >= save.unlockedWorlds && state.worldIdx + 1 < PLAYABLE_WORLDS.length) {
-      save.unlockedWorlds = state.worldIdx + 2;
+    if (!state.bossTestMode) {
+      if (save.bestStage[w.id] === undefined || state.stageInWorld > save.bestStage[w.id]) {
+        if (isVictory) save.bestStage[w.id] = ROOMS_PER_WORLD;
+        else save.bestStage[w.id] = Math.max(save.bestStage[w.id] || 0, state.stageInWorld - 1);
+      }
+      if (isVictory && state.worldIdx + 1 >= save.unlockedWorlds && state.worldIdx + 1 < PLAYABLE_WORLDS.length) {
+        save.unlockedWorlds = state.worldIdx + 2;
+      }
     }
     if (save.stats) {
       if (!isVictory) save.stats.deaths = (save.stats.deaths || 0) + 1;
@@ -2795,14 +2853,22 @@
     finalScoreEl.textContent = state.score.toLocaleString();
 
     if (isVictory) {
-      const beatFinalWorld = state.worldIdx === PLAYABLE_WORLDS.length - 1 && !state.startedEndless;
-      endBadge.textContent = '¡VICTORIA DE EXPEDICIÓN!';
-      endTitle.textContent = beatFinalWorld ? '¡FELICIDADES, COMPLETASTE EL JUEGO!' : `¡${w.name} COMPLETADO!`;
-      endSubtitle.textContent = beatFinalWorld
-        ? 'Felicidades, completaste el juego, que chingue su madre Reiven'
-        : 'Has desbloqueado la siguiente Región en el Mapa del Mundo.';
-      endlessBtn.classList.toggle('hidden', !beatFinalWorld);
-      window.sound.playWaveClear();
+      if (state.bossTestMode) {
+        endBadge.textContent = '⚔️ BOSS TEST COMPLETADO';
+        endTitle.textContent = '¡COLOSO DE LA FORJA DERROTADO!';
+        endSubtitle.textContent = 'Dominaste las partes destructibles, el Escudo en 2 pasos y las mecánicas de Raid.';
+        endlessBtn.classList.add('hidden');
+        window.sound.playWaveClear();
+      } else {
+        const beatFinalWorld = state.worldIdx === PLAYABLE_WORLDS.length - 1 && !state.startedEndless;
+        endBadge.textContent = '¡VICTORIA DE EXPEDICIÓN!';
+        endTitle.textContent = beatFinalWorld ? '¡FELICIDADES, COMPLETASTE EL JUEGO!' : `¡${w.name} COMPLETADO!`;
+        endSubtitle.textContent = beatFinalWorld
+          ? 'Felicidades, completaste el juego, que chingue su madre Reiven'
+          : 'Has desbloqueado la siguiente Región en el Mapa del Mundo.';
+        endlessBtn.classList.toggle('hidden', !beatFinalWorld);
+        window.sound.playWaveClear();
+      }
     } else {
       endBadge.textContent = 'FIN DE LA EXPEDICIÓN';
       endTitle.textContent = 'EL ENJAMBRE GANÓ';
@@ -3626,7 +3692,11 @@
       const d = Math.hypot(dx, dy) || 1;
       const dirX = dx / d, dirY = dy / d;
 
-      if (e.isBoss) {
+      if (e.isBoss && e.type === 'colossus_core') {
+        if (e.stunned) { e.stunTimer -= dt; if (e.stunTimer <= 0) e.stunned = false; }
+      } else if (e.type === 'colossus_arm_l' || e.type === 'colossus_arm_r') {
+        // Stationary part updated by updateColossus()
+      } else if (e.isBoss) {
         updateBoss(e, dt, dx, dy, d, dirX, dirY);
       } else if (e.type === 'egg') {
         e.hatchTimer -= dt;
@@ -3901,8 +3971,12 @@
       if (state.lightningArcs[i].life <= 0) state.lightningArcs.splice(i, 1);
     }
 
+    if (state.bossTestMode && state.colossus) {
+      updateColossus(dt, p);
+    }
+
     // Stage Complete Check
-    if (state.spawnQueue.length === 0 && state.enemies.length === 0) {
+    if (!state.bossTestMode && state.spawnQueue.length === 0 && state.enemies.length === 0) {
       const stg = state.stageInWorld;
       const isFinal = stg === ROOMS_PER_WORLD;
       const isSubBoss = stg === 5 || stg === 10 || stg === 15;
@@ -4654,6 +4728,10 @@
       drawRotatedSprite(window.Sprites.boss3.desp, c.x, c.y, c.angle, 1.1, Math.max(0.25, (c.life / c.maxLife) * 0.6));
     }
 
+    if (state.bossTestMode && state.colossus) {
+      drawColossus();
+    }
+
     // Enemies & Bosses
     const bossSpriteMap = {
       w1_sub1: window.Sprites.boss1, w1_sub2: window.Sprites.boss2, w1_sub3a: window.Sprites.boss1, w1_sub3b: window.Sprites.boss3, w1_final: window.Sprites.boss3,
@@ -4687,7 +4765,11 @@
         ctx.beginPath(); ctx.arc(tx, ty, 20, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-      if (e.isBoss) {
+      if (e.isBoss && e.type === 'colossus_core') {
+        if (e.stunned) { e.stunTimer -= dt; if (e.stunTimer <= 0) e.stunned = false; }
+      } else if (e.type === 'colossus_arm_l' || e.type === 'colossus_arm_r') {
+        // Stationary part updated by updateColossus()
+      } else if (e.isBoss) {
         const set = bossSpriteMap[e.type] || window.Sprites.boss1;
         const mainSpr = set.enraged || set.desp || set.normal;
         const spr = e.hitFlash > 0 ? set.flash : (e.aiState === 'spinRoll' && set.curled ? set.curled : (e.barsLeft === 1 ? mainSpr : set.normal));
@@ -4921,12 +5003,341 @@
     window.addEventListener(ev, startTitleMusicOnce, { passive: true });
   });
 
+  // ---- BOSS TEST: EL COLOSO DE LA FORJA (MODERN WOW RAID ENCOUNTER) ----
+  function makeColossusPart(type, name, x, y, radius, hp, isBoss = false, bars = 1) {
+    return {
+      id: Math.random().toString(36).slice(2),
+      type, name, x, y, radius,
+      hp, maxHp: hp, hpPerBar: hp,
+      barsLeft: bars, totalBars: bars,
+      secPerBar: 25, maxDps: 9999, dpsBucket: 0,
+      phase: 1,
+      speed: 0, damage: 18,
+      angle: Math.PI / 2,
+      vx: 0, vy: 0,
+      isBoss, isFinalBoss: isBoss,
+      stationary: true,
+      shieldActive: false,
+      stunned: false, stunTimer: 0,
+      phaseShiftTimer: 0,
+      hitFlash: 0, animTimer: 0, chillTimer: 0,
+      aiState: 'idle', aiTimer: 1,
+      dead: false,
+      spriteKey: 'tank',
+    };
+  }
+
+  function startBossTest() {
+    window.sound.init();
+    startScreen.classList.add('hidden');
+    worldMapScreen.classList.add('hidden');
+    talentsScreen.classList.add('hidden');
+    skinScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    hudEl.classList.remove('hidden');
+
+    state.bossTestMode = true;
+    state.worldIdx = 1; // Ciudadela de Ceniza backdrop fits the Forge Colossus!
+    state.stageInWorld = 20;
+    state.endlessLoop = 0;
+    state.startedEndless = false;
+    state.score = 0;
+    state.kills = 0;
+    state.runCoins = 0;
+    state.runTimeSec = 0;
+    state.damageLog = [];
+    state.damageBySource = {};
+    state.lastHitSource = null;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.enemies = [];
+    state.spawnQueue = [];
+    state.bullets = [];
+    state.enemyBullets = [];
+    state.hazards = [];
+    state.mortars = [];
+    state.lasers = [];
+    state.bossClones = [];
+    state.mines = [];
+    state.raidZone = null;
+    state.pickups = [];
+    state.lightningArcs = [];
+    state.bossElapsed = 0;
+    state.upgradeLevels = {};
+    state.player = createPlayer();
+    state.player.x = W / 2;
+    state.player.y = H - WALL - 36;
+    renderBuildBar();
+    updatePersistentUI();
+
+    const core = makeColossusPart('colossus_core', 'EL COLOSO DE LA FORJA', W / 2, WALL + 34, 24, 1450, true, 3);
+    const armL = makeColossusPart('colossus_arm_l', 'CAÑÓN DE PLASMA', W / 2 - 80, WALL + 38, 17, 920, false, 1);
+    const armR = makeColossusPart('colossus_arm_r', 'MARTILLO SÍSMICO', W / 2 + 80, WALL + 38, 17, 920, false, 1);
+    state.enemies.push(core, armL, armR);
+    state.colossus = {
+      core, armL, armR,
+      armLTimer: 1.8, armRTimer: 2.3,
+      wallTimer: 6.0, baitTimer: 8.5, soakTimer: 7.5,
+      baitCd: 0,
+      chargeOrb: null,
+      hasCharge: false,
+      chargeTimer: 0,
+      conduit: null,
+      vulnTimer: 0,
+    };
+
+    state.mode = 'playing';
+    window.sound.playBossRoar();
+    window.sound.playMusic('boss');
+    updateBossHUD(core);
+    bossBarContainer.classList.remove('hidden');
+    showBanner('⚔️ EL COLOSO DE LA FORJA', 'Destruye sus brazos o rompe su Égida en 2 pasos', 2.8);
+  }
+
+  function activateColossusShield() {
+    const col = state.colossus;
+    if (!col || !col.core) return;
+    col.core.shieldActive = true;
+    col.chargeOrb = null;
+    col.hasCharge = false;
+    col.chargeTimer = 0;
+    col.conduit = { x: W / 2, y: H - WALL - 28, radius: 19 };
+    // Spawn 2 Portadores de Núcleo on opposite flanks
+    [WALL + 46, W - WALL - 46].forEach((cx) => {
+      const add = spawnEnemy('w2_knight', cx, WALL + 115);
+      if (add) {
+        add.type = 'raid_carrier';
+        add.maxHp = 260; add.hp = 260;
+        add.speed = 34; add.radius = 10;
+        add.damage = 14;
+      }
+    });
+    showBanner('¡ÉGIDA RÚNICA ACTIVA!', 'Mata un PORTADOR → recoge el ORBE → llévalo al CONDUCTO', 3.0);
+  }
+
+  function updateColossus(dt, p) {
+    const col = state.colossus;
+    if (!col || !col.core || col.core.dead) return;
+    const core = col.core;
+    if (col.vulnTimer > 0) col.vulnTimer = Math.max(0, col.vulnTimer - dt);
+    if (col.baitCd > 0) {
+      col.baitCd = Math.max(0, col.baitCd - dt);
+      if (col.baitCd === 0) {
+        spawnHazard(p.x, p.y, 24, 9.5, 0.75);
+        spawnShockwave(p.x, p.y, 28, '#d946ef');
+        spawnFloatingText(p.x, p.y - 12, '¡CHARCO DE VACÍO!', '#d946ef', true);
+      }
+    }
+
+    // Step 2: Pickup Carga de Sobrecarga orb
+    if (col.chargeOrb) {
+      col.chargeOrb.life -= dt;
+      if (dist(p.x, p.y, col.chargeOrb.x, col.chargeOrb.y) < p.radius + 14) {
+        col.chargeOrb = null;
+        col.hasCharge = true;
+        col.chargeTimer = 10.0;
+        window.sound.playUpgrade();
+        spawnFloatingText(p.x, p.y - 14, '¡LLEVA AL CONDUCTO!', '#ffd147', true);
+      } else if (col.chargeOrb.life <= 0) {
+        col.chargeOrb = null;
+      }
+    }
+    // Step 3: Deliver Carga to Conduit -> Break Égida!
+    if (col.hasCharge) {
+      col.chargeTimer -= dt;
+      if (col.conduit && dist(p.x, p.y, col.conduit.x, col.conduit.y) < col.conduit.radius + p.radius + 2) {
+        col.hasCharge = false;
+        col.chargeTimer = 0;
+        col.conduit = null;
+        core.shieldActive = false;
+        core.stunned = true;
+        core.stunTimer = 4.0;
+        col.vulnTimer = 6.0;
+        window.sound.playPhaseBreak();
+        addShake(10);
+        spawnShockwave(core.x, core.y, 120, '#ffd147');
+        spawnFloatingText(core.x, core.y + 10, '¡ÉGIDA DESTRUIDA! +40% DAÑO', '#ffd147', true);
+        spawnHealthPickup(W / 2 - 38, H / 2 + 12, 15);
+        spawnHealthPickup(W / 2 + 38, H / 2 + 12, 15);
+        showBanner('¡ESCUDO ROTO!', 'El Coloso está aturdido 4s y vulnerable (+40% daño).', 2.4);
+      } else if (col.chargeTimer <= 0) {
+        col.hasCharge = false;
+      }
+    }
+
+    if (core.stunned) return;
+
+    // Left Arm: Plasma Cannon (lasers & aimed burst)
+    if (!col.armL.dead) {
+      col.armLTimer -= dt;
+      if (col.armLTimer <= 0) {
+        col.armLTimer = core.phase >= 3 ? 2.5 : 3.2;
+        if (Math.random() < 0.55) {
+          const ang = Math.atan2(p.y - col.armL.y, p.x - col.armL.x);
+          state.lasers.push({ x: col.armL.x, y: col.armL.y, angle: ang, rotSpeed: core.phase >= 2 ? 0.14 : 0, warnTimer: 0.92, fireTimer: 0.65, fired: false });
+        } else {
+          const baseA = Math.atan2(p.y - col.armL.y, p.x - col.armL.x);
+          for (let k = -1; k <= 1; k++) {
+            const a = baseA + k * 0.22;
+            state.enemyBullets.push({ x: col.armL.x, y: col.armL.y + 10, vx: Math.cos(a) * 112, vy: Math.sin(a) * 112, radius: 3.4, damage: 14, life: 3.0, color: '#52ffea', source: 'Cañón de Plasma' });
+          }
+        }
+      }
+    }
+
+    // Right Arm: Seismic Hammer (swirlies/mortars & ring)
+    if (!col.armR.dead) {
+      col.armRTimer -= dt;
+      if (col.armRTimer <= 0) {
+        col.armRTimer = core.phase >= 3 ? 2.7 : 3.4;
+        const count = core.phase >= 2 ? 3 : 2;
+        for (let k = 0; k < count; k++) {
+          const mx = clamp(p.x + rand(-48, 48), WALL + 24, W - WALL - 24);
+          const my = clamp(p.y + rand(-36, 36), WALL + 72, H - WALL - 20);
+          state.mortars.push({ x: mx, y: my, radius: 22, timer: 1.05 + k * 0.22, maxTimer: 1.05 + k * 0.22, burstShots: 6, color: '#ff9f1c', dropHazardRadius: 0 });
+        }
+      }
+    }
+
+    // Core: Energy wall with clear safe gap
+    col.wallTimer -= dt;
+    if (col.wallTimer <= 0) {
+      col.wallTimer = core.phase >= 3 ? 5.2 : 6.8;
+      const gap = Math.floor(rand(1, 9));
+      for (let k = 0; k <= 10; k++) {
+        if (k === gap || k === gap + 1) continue;
+        const bx = WALL + 24 + k * ((W - WALL * 2 - 48) / 10);
+        state.enemyBullets.push({ x: bx, y: WALL + 44, vx: 0, vy: 82 + core.phase * 8, radius: 3.6, damage: 14, life: 3.6, color: '#ff595e', source: 'Muro del Coloso' });
+      }
+    }
+
+    // Core: Bait puddle mark (Forces edge positioning)
+    if (core.phase >= 2) {
+      col.baitTimer -= dt;
+      if (col.baitTimer <= 0) {
+        col.baitTimer = 9.0;
+        col.baitCd = 3.0;
+        p.markedTimer = 3.0;
+        spawnFloatingText(p.x, p.y - 16, '¡DEJA EL CHARCO EN ORILLA!', '#d946ef', true);
+      }
+      // Core: Soak Zone
+      col.soakTimer -= dt;
+      if (col.soakTimer <= 0 && !state.raidZone) {
+        col.soakTimer = 11.5;
+        state.raidZone = {
+          x: rand(WALL + 70, W - WALL - 70),
+          y: rand(WALL + 100, H - WALL - 46),
+          radius: 22, color: '#52ffea', timer: 5.5, maxTimer: 5.5,
+          mode: 'soak', label: '¡ABSORBE (SOAK)!', soakTime: 0,
+        };
+      }
+    }
+  }
+
+  function drawColossus() {
+    const col = state.colossus;
+    if (!col || !col.core) return;
+    const { core, armL, armR } = col;
+
+    // Armored chassis bolted to top wall
+    ctx.save();
+    ctx.fillStyle = '#1b1824';
+    ctx.fillRect(W / 2 - 104, WALL - 4, 208, 42);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W / 2 - 104, WALL - 4, 208, 42);
+
+    // Connecting glowing conduits to arms
+    ctx.strokeStyle = armL.dead ? '#3f3f46' : '#52ffea';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(core.x - 18, core.y); ctx.lineTo(armL.x + 12, armL.y); ctx.stroke();
+    ctx.strokeStyle = armR.dead ? '#3f3f46' : '#ff9f1c';
+    ctx.beginPath(); ctx.moveTo(core.x + 18, core.y); ctx.lineTo(armR.x - 12, armR.y); ctx.stroke();
+
+    // Central Core
+    const coreColor = core.stunned ? '#64748b' : (core.phase === 1 ? '#ffd147' : core.phase === 2 ? '#d946ef' : '#ff3859');
+    drawGlow(core.x, core.y, 44, core.shieldActive ? 'rgba(82,255,234,0.38)' : 'rgba(255,140,60,0.3)');
+    ctx.fillStyle = '#0f101a';
+    ctx.beginPath(); ctx.arc(core.x, core.y, core.radius + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = core.hitFlash > 0 ? '#ffffff' : '#2d2638';
+    ctx.beginPath(); ctx.arc(core.x, core.y, core.radius, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = coreColor;
+    ctx.beginPath(); ctx.arc(core.x, core.y, 11 + Math.sin(state.time * 7) * 1.6, 0, Math.PI * 2); ctx.fill();
+    if (core.shieldActive) {
+      ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(core.x, core.y, core.radius + 9 + Math.sin(state.time * 10) * 1.5, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (col.vulnTimer > 0) {
+      ctx.font = 'bold 6px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
+      ctx.fillText(`+40% DAÑO ${col.vulnTimer.toFixed(1)}s`, core.x, core.y + core.radius + 10);
+    }
+
+    // Left Arm (Plasma Cannon) & Right Arm (Seismic Hammer)
+    const drawArm = (arm, colHex, label) => {
+      if (arm.dead) {
+        ctx.fillStyle = '#1f1f26';
+        ctx.beginPath(); ctx.arc(arm.x, arm.y, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff9f1c';
+        if (Math.floor(state.time * 14) % 3 === 0) ctx.fillRect(arm.x - 2, arm.y - 2, 4, 4);
+        return;
+      }
+      ctx.fillStyle = '#0f101a';
+      ctx.fillRect(arm.x - 19, arm.y - 17, 38, 34);
+      ctx.fillStyle = arm.hitFlash > 0 ? '#ffffff' : '#334155';
+      ctx.fillRect(arm.x - 16, arm.y - 14, 32, 28);
+      ctx.fillStyle = colHex;
+      ctx.fillRect(arm.x - 8, arm.y - 5, 16, 12);
+      // Mini HP bar under arm
+      const bw = 38;
+      ctx.fillStyle = '#090a14'; ctx.fillRect(arm.x - bw / 2, arm.y + 20, bw, 4);
+      ctx.fillStyle = colHex; ctx.fillRect(arm.x - bw / 2, arm.y + 20, Math.round(bw * clamp(arm.hp / arm.maxHp, 0, 1)), 4);
+      ctx.font = 'bold 5px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#f8f6f0';
+      ctx.fillText(label, arm.x, arm.y + 30);
+    };
+    drawArm(armL, '#52ffea', 'CAÑÓN');
+    drawArm(armR, '#ff9f1c', 'MARTILLO');
+
+    // Conduit pad (when Égida Rúnica active)
+    if (col.conduit) {
+      const cd = col.conduit;
+      ctx.strokeStyle = col.hasCharge ? '#ffd147' : '#52ffea';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cd.x, cd.y, cd.radius + Math.sin(state.time * 8) * 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = col.hasCharge ? 'rgba(255,209,71,0.22)' : 'rgba(82,255,234,0.14)';
+      ctx.beginPath(); ctx.arc(cd.x, cd.y, cd.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 6px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = col.hasCharge ? '#ffd147' : '#52ffea';
+      ctx.fillText(col.hasCharge ? '¡DESCARGA AQUÍ!' : 'CONDUCTO', cd.x, cd.y + 2);
+    }
+
+    // Carga de Sobrecarga Orb
+    if (col.chargeOrb) {
+      const o = col.chargeOrb;
+      drawGlow(o.x, o.y, 22, 'rgba(255,209,71,0.55)');
+      ctx.fillStyle = '#ffd147';
+      ctx.beginPath(); ctx.arc(o.x, o.y + Math.sin(state.time * 10) * 2, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 5.5px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
+      ctx.fillText('¡RECOGE!', o.x, o.y - 10);
+    }
+
+    // Golden aura on player while carrying charge
+    if (col.hasCharge && state.player) {
+      ctx.strokeStyle = '#ffd147'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(state.player.x, state.player.y, 14 + Math.sin(state.time * 14) * 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = 'bold 6px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
+      ctx.fillText(`⚡ ${col.chargeTimer.toFixed(1)}s`, state.player.x, state.player.y - 18);
+    }
+    ctx.restore();
+  }
+
+  if (menuBossTestBtn) menuBossTestBtn.addEventListener('click', startBossTest);
+
   // End screen buttons
   restartBtn.addEventListener('click', () => {
     window.sound.init();
     gameoverScreen.classList.add('hidden');
     hudEl.classList.remove('hidden');
-    resetGame(state.startedEndless, state.startedEndless ? 0 : state.worldIdx, 1);
+    if (state.bossTestMode) startBossTest();
+    else resetGame(state.startedEndless, state.startedEndless ? 0 : state.worldIdx, 1);
   });
   endTalentsBtn.addEventListener('click', () => { window.sound.init(); openTalentsScreen('menu'); });
   endMapBtn.addEventListener('click', () => { window.sound.init(); openWorldMap(); });

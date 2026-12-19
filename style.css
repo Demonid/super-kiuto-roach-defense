@@ -1976,6 +1976,15 @@ input[type="range"] {
 }
 
 /* ---- VESTIDOR 32-BIT (CUSTOMIZACIÓN 3/4 EN VIVO) ---- */
+.boss-test-cta {
+  background: linear-gradient(180deg, #9b1c1c 0%, #581010 100%);
+  color: #ffe89e;
+  border-color: #ff8c94;
+}
+.boss-test-cta:hover {
+  filter: brightness(1.12);
+}
+
 .wardrobe-cta {
   background: linear-gradient(180deg, #6d28d9 0%, #3b147a 100%);
   color: #ffe89e;

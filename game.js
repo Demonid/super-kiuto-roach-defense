@@ -5065,8 +5065,21 @@
     state.bossElapsed = 0;
     state.upgradeLevels = {};
     state.player = createPlayer();
+    // Randomize weapon + 4 balanced upgrades + 1 Boss Relic for every Boss Test run!
+    const rndWp = WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
+    state.player.weaponId = rndWp.id;
+    const upgPool = [...UPGRADES].sort(() => Math.random() - 0.5).slice(0, 4);
+    upgPool.forEach((u, idx) => {
+      const lv = (idx < 2 && u.maxLevel >= 2 && u.id !== 'multishot_run') ? (Math.random() < 0.5 ? 2 : 1) : 1;
+      for (let k = 0; k < lv; k++) u.apply(state.player);
+      state.upgradeLevels[u.id] = lv;
+    });
+    const rndRelic = BOSS_RELICS[Math.floor(Math.random() * BOSS_RELICS.length)];
+    rndRelic.apply(state.player);
+    state.upgradeLevels[rndRelic.id] = 1;
     state.player.x = W / 2;
     state.player.y = H - WALL - 36;
+    if (hudWeaponBadge) hudWeaponBadge.textContent = rndWp.shortName;
     renderBuildBar();
     updatePersistentUI();
 
@@ -5091,7 +5104,7 @@
     window.sound.playMusic('boss');
     updateBossHUD(core);
     bossBarContainer.classList.remove('hidden');
-    showBanner('⚔️ EL COLOSO DE LA FORJA', 'Destruye sus brazos o rompe su Égida en 2 pasos', 2.8);
+    showBanner(`⚔️ EL COLOSO DE LA FORJA`, `${rndWp.icon} ${rndWp.shortName} • ${rndRelic.icon} ${rndRelic.title} + 4 mejoras`, 3.2);
   }
 
   function activateColossusShield() {

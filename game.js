@@ -2146,7 +2146,7 @@
       w3_mite:     { radius: 4.8, hp: 11, speed: 92, damage: 10, score: 40, sprite: 'runner' },
     };
     const cfg = cfgs[type] || cfgs.w1_worker;
-    state.enemies.push({
+    const enemy = {
       id: nextEnemyId++,
       type,
       spriteKey: cfg.sprite,
@@ -2167,7 +2167,9 @@
       dirX: 0,
       dirY: 1,
       revivedOnce: false,
-    });
+    };
+    state.enemies.push(enemy);
+    return enemy;
   }
 
   function addShake(amt) {
@@ -5150,6 +5152,27 @@
       }
     }
 
+    // Anti-softlock: if shield is active with no carrier, no orb, and player not holding charge, respawn a carrier!
+    if (core.shieldActive && !col.chargeOrb && !col.hasCharge) {
+      const aliveCarriers = state.enemies.some((en) => en.type === 'raid_carrier' && !en.dead);
+      if (!aliveCarriers) {
+        col.carrierRespawnTimer = (col.carrierRespawnTimer || 0) + dt;
+        if (col.carrierRespawnTimer >= 1.2) {
+          col.carrierRespawnTimer = 0;
+          const add = spawnEnemy('w2_knight', W / 2, WALL + 108);
+          if (add) {
+            add.type = 'raid_carrier';
+            add.maxHp = 240; add.hp = 240;
+            add.speed = 36; add.radius = 10.5;
+            add.damage = 14;
+          }
+          spawnFloatingText(W / 2, WALL + 96, '¡NUEVO PORTADOR!', '#ffd147', true);
+        }
+      } else {
+        col.carrierRespawnTimer = 0;
+      }
+    }
+
     // Step 2: Pickup Carga de Sobrecarga orb
     if (col.chargeOrb) {
       col.chargeOrb.life -= dt;
@@ -5338,6 +5361,16 @@
       ctx.beginPath(); ctx.arc(o.x, o.y + Math.sin(state.time * 10) * 2, 7, 0, Math.PI * 2); ctx.fill();
       ctx.font = 'bold 5.5px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
       ctx.fillText('¡RECOGE!', o.x, o.y - 10);
+    }
+
+    // Highlight all live Portadores with a pulsing golden ring & label so they are unmistakable
+    for (const en of state.enemies) {
+      if (en.type === 'raid_carrier' && !en.dead) {
+        ctx.strokeStyle = '#ffd147'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(en.x, en.y, en.radius + 5 + Math.sin(state.time * 12) * 1.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = 'bold 5.5px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
+        ctx.fillText('PORTADOR', en.x, en.y - en.radius - 8);
+      }
     }
 
     // Golden aura on player while carrying charge

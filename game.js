@@ -314,8 +314,8 @@
     { id: 'dash',      icon: '💨',   name: 'REFLEJOS DE DASH',    desc: '-4% enfriamiento de Dash/nv',                     costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% CD Dash` },
     { id: 'dashlen',   icon: '🌀',   name: 'PASO SOMBRÍO',        desc: '+5% duración e invulnerabilidad de Dash/nv',      costs: [5, 9, 14, 20],                        bonusText: (lv) => `+${lv * 5}% Invuln.` },
     { id: 'arm',       icon: '🛡️',   name: 'CORAZA ANTITOXINAS',  desc: '-4% daño recibido por nivel',                     costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% Daño Rec.` },
-    { id: 'shield',    icon: '🔷',   name: 'BARRERA TÁCTICA',     desc: '+6 escudo que se recarga al iniciar cada sala',   costs: [6, 11, 17, 25],                       bonusText: (lv) => `+${lv * 6} Escudo` },
-    { id: 'med',       icon: '❤️‍🩹', name: 'RECUPERACIÓN TOTAL',  desc: '+8% cura (salas/corazones) y +0.6% robo de vida real/nv', costs: [5, 10, 16, 24], bonusText: (lv) => `+${lv * 8}% Cura • +${(lv * 0.6).toFixed(1)}% Vamp.` },
+    { id: 'shield',    icon: '🔷',   name: 'BARRERA TÁCTICA',     desc: '+8 escudo que se recarga al iniciar cada sala',   costs: [6, 11, 17, 25],                       bonusText: (lv) => `+${lv * 8} Escudo` },
+    { id: 'med',       icon: '❤️‍🩹', name: 'RECUPERACIÓN TOTAL',  desc: '+8% cura (salas/corazones) y +0.4% robo de vida real/nv', costs: [5, 10, 16, 24], bonusText: (lv) => `+${lv * 8}% Cura • +${(lv * 0.4).toFixed(1)}% Vamp.` },
     { id: 'magnet',    icon: '🧲',   name: 'ATRACCIÓN',           desc: '+15% radio de imán de corazones/nv',              costs: [4, 7, 11, 16],                        bonusText: (lv) => `+${lv * 15}% Imán` },
     { id: 'greed',     icon: '🪙',   name: 'BOTÍN EXTRA',         desc: '+6% monedas soltadas por jefes/nv',               costs: [5, 9, 14, 21, 30],                    bonusText: (lv) => `+${lv * 6}% Monedas` },
     { id: 'luck',      icon: '🍀',   name: 'FORTUNA',             desc: '+6% prob. de Reliquia de Jefe en salas normales', costs: [6, 12, 19, 28],                       bonusText: (lv) => `+${lv * 6}% Reliquia` },
@@ -430,7 +430,7 @@
       name: 'CIUDADELA DE CENIZA',
       theme: 'Soulslike • Catacumbas Ígneas',
       desc: 'Escarabajos óseos que reviven, caballeros con escudo y piromantes.',
-      hpMult: 2.45, dmgMult: 1.45, recPower: 'Nv. 6–14',
+      hpMult: 2.45, dmgMult: 1.35, recPower: 'Nv. 6–14',
       musicPool: ['world4', 'world7'],
       coinRewards: { 5: 5, 10: 8, 15: 12, 20: 25 },
       enemies: ['w2_hound', 'w2_skeleton', 'w2_knight', 'w2_pyro', 'w2_golem'],
@@ -458,7 +458,7 @@
       name: 'BASTIÓN DE ESCARCHA',
       theme: 'Raid WoW • Escarcha y Vacío',
       desc: 'Sacerdotes sanadores, centinelas láser y mecánicas letales de Raid.',
-      hpMult: 5.2, dmgMult: 1.95, recPower: 'Nv. 15–28',
+      hpMult: 5.2, dmgMult: 1.72, recPower: 'Nv. 15–28',
       musicPool: ['world5', 'world6', 'world9'],
       coinRewards: { 5: 12, 10: 18, 15: 25, 20: 50 },
       enemies: ['w3_acolyte', 'w3_stalker', 'w3_priest', 'w3_sentinel', 'w3_abom'],
@@ -587,7 +587,7 @@
     },
     {
       id: 'bio_siphon', icon: '🩸', title: 'ROBO DE VIDA', tag: 'CURACIÓN', maxLevel: 3,
-      desc: 'Robas +1.5% del daño real infligido como vida (+4.5% máx.).',
+      desc: 'Robas +1.0% del daño real infligido como vida (+3.0% máx., con tope/s).',
       apply: (p) => { p.bioSiphon += 1; },
     },
     {
@@ -1863,13 +1863,15 @@
       knockbackMult: 1.0,
       critChance: baseCrit,
       critMult: 1.5 + (t.critdmg || 0) * 0.08,
-      roomShieldMax: (t.shield || 0) * 6,
-      roomShield: (t.shield || 0) * 6,
+      roomShieldMax: (t.shield || 0) * 8,
+      roomShield: (t.shield || 0) * 8,
       reviveReady: (t.revive || 0) > 0,
       sideShots: 0,
       extraFrontShots: 0,
       execLv: 0,
       lifestealPool: 0,
+      lsCapTimer: 0,
+      lsUsedThisSec: 0,
       pierce: 0,
       explosiveLv: 0,
       chainLv: 0,
@@ -2231,9 +2233,15 @@
     }
 
     // Primary weapon pellets (+1 permanent bullet from Cañón Doble + in-run Cañón Adicional!)
+    // Escalado decreciente justo en armas de 1 bala para evitar x4 DPS sin penalización
     const extraPellets = ((save.talents.multishot || 0) > 0 ? 1 : 0) + (p.extraFrontShots || 0);
     const totalPellets = wp.pellets + extraPellets;
-    const effSpread = (wp.pellets === 1 && extraPellets > 0) ? Math.max(wp.spread, 0.068) : wp.spread;
+    const isSingleShotWeapon = wp.pellets === 1;
+    const msDmgScale = (isSingleShotWeapon && extraPellets > 0)
+      ? (extraPellets === 1 ? 0.85 : extraPellets === 2 ? 0.72 : 0.62)
+      : 1.0;
+    const msProcScale = (isSingleShotWeapon && extraPellets > 0) ? 0.75 : 1.0;
+    const effSpread = (isSingleShotWeapon && extraPellets > 0) ? Math.max(wp.spread, 0.068) : wp.spread;
     const startA = p.angle - ((totalPellets - 1) * effSpread) / 2;
     for (let i = 0; i < totalPellets; i++) {
       const a = startA + i * effSpread + rand(-0.015, 0.015);
@@ -2241,11 +2249,11 @@
         x: mx, y: my,
         vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
         radius: bRad,
-        damage: baseDmg,
+        damage: baseDmg * msDmgScale,
         knockback: wp.knockback * p.knockbackMult,
         pierceLeft: p.pierce,
         bounceLeft: p.ricochet,
-        procCoeff: wp.procCoeff,
+        procCoeff: wp.procCoeff * msProcScale,
         splashR: wp.splashR,
         foamExplode: triggerExplosiveFoam && i === Math.floor(totalPellets / 2),
         color: p.plasmaConv ? '#52ffea' : wp.color,
@@ -2468,14 +2476,18 @@
     spawnFloatingText(e.x, e.y - e.radius, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#ffd147' : '#ffffff', isCrit);
     spawnParticles(e.x, e.y, isCrit ? 5 : 2, '#a6e637', 20, 65, 1, 2, 0.22);
 
-    // Robo de vida real proporcional al daño infligido (% del daño con acumulador decimal)
-    const lsPct = (save.talents.med || 0) * 0.006 + (p.bioSiphon || 0) * 0.015;
-    if (lsPct > 0 && p.hp < p.maxHp && dmg > 0) {
+    // Robo de vida real proporcional al daño infligido (% del daño con acumulador y tope/s)
+    const lsPct = (save.talents.med || 0) * 0.004 + (p.bioSiphon || 0) * 0.010;
+    const lsSecCap = Math.max(5, Math.round(p.maxHp * 0.055));
+    if (lsPct > 0 && p.hp < p.maxHp && dmg > 0 && (p.lsUsedThisSec || 0) < lsSecCap) {
       p.lifestealPool = (p.lifestealPool || 0) + dmg * lsPct;
       if (p.lifestealPool >= 1) {
-        const gain = Math.floor(p.lifestealPool);
+        const gain = Math.min(Math.floor(p.lifestealPool), lsSecCap - (p.lsUsedThisSec || 0));
         p.lifestealPool -= gain;
-        healPlayer(gain, true, true);
+        if (gain > 0) {
+          p.lsUsedThisSec = (p.lsUsedThisSec || 0) + gain;
+          healPlayer(gain, true, true);
+        }
       }
     }
 
@@ -3318,6 +3330,8 @@
     if (p.chainCd > 0) p.chainCd = Math.max(0, p.chainCd - dt);
     if (p.stormCd > 0) p.stormCd = Math.max(0, p.stormCd - dt);
     if (p.siphonOrbCd > 0) p.siphonOrbCd = Math.max(0, p.siphonOrbCd - dt);
+    p.lsCapTimer = (p.lsCapTimer || 0) + dt;
+    if (p.lsCapTimer >= 1.0) { p.lsCapTimer -= 1.0; p.lsUsedThisSec = 0; }
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 16);
     if (p.muzzleFlash > 0) p.muzzleFlash = Math.max(0, p.muzzleFlash - dt);
     if (p.markedTimer > 0) p.markedTimer = Math.max(0, p.markedTimer - dt);

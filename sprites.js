@@ -270,7 +270,31 @@ window.Sprites = (() => {
       g.fillRect(9, 1, 1, 4);
       g.fillRect(3, 3, 10, 1);
     }
-    if (extras.fox) {
+    if (extras.ari) {
+      // Long fluffy mauve-brown side hair behind face
+      g.fillStyle = '#141013';
+      g.fillRect(1, 5, 3, 10);
+      g.fillRect(12, 5, 3, 10);
+      g.fillStyle = hair;
+      g.fillRect(2, 5, 2, 9);
+      g.fillRect(12, 5, 2, 9);
+      g.fillStyle = '#754c4b';
+      g.fillRect(2, 11, 2, 3);
+      g.fillRect(12, 11, 2, 3);
+      // Tall pointed fox ears with dark tips & cream fluff
+      g.fillStyle = '#141013';
+      g.fillRect(2, 0, 4, 4);
+      g.fillRect(10, 0, 4, 4);
+      g.fillStyle = '#24161a';
+      g.fillRect(3, 0, 2, 2);
+      g.fillRect(11, 0, 2, 2);
+      g.fillStyle = hair;
+      g.fillRect(3, 2, 2, 2);
+      g.fillRect(11, 2, 2, 2);
+      g.fillStyle = '#fff3ea';
+      g.fillRect(4, 2, 1, 2);
+      g.fillRect(11, 2, 1, 2);
+    } else if (extras.fox) {
       // Fox ears on top
       g.fillStyle = '#141013';
       g.fillRect(2, 0, 4, 4);
@@ -287,9 +311,14 @@ window.Sprites = (() => {
     }
 
     // Eyes
-    g.fillStyle = '#141013';
+    g.fillStyle = extras.ari ? '#9e262e' : '#141013';
     g.fillRect(5, 7, 2, 2);
     g.fillRect(9, 7, 2, 2);
+    if (extras.ari) {
+      g.fillStyle = '#ff7854';
+      g.fillRect(5, 8, 2, 1);
+      g.fillRect(9, 8, 2, 1);
+    }
     g.fillStyle = '#ffffff';
     g.fillRect(5, 7, 1, 1);
     g.fillRect(9, 7, 1, 1);
@@ -313,8 +342,24 @@ window.Sprites = (() => {
     // Body / Outfit
     g.fillStyle = '#141013';
     g.fillRect(3, 11, 10, 5);
-    g.fillStyle = shirt;
-    g.fillRect(4, 12, 8, 4);
+    if (extras.ari) {
+      // Black choker with silver O-ring + fair shoulders + peach-orange crop sweater
+      g.fillStyle = '#1f1419';
+      g.fillRect(6, 11, 4, 1);
+      g.fillStyle = '#dce4f0';
+      g.fillRect(7, 11, 2, 1);
+      g.fillStyle = skin;
+      g.fillRect(4, 12, 8, 1);
+      g.fillStyle = shirt;
+      g.fillRect(4, 13, 8, 3);
+      g.fillStyle = '#261b20';
+      g.fillRect(4, 15, 2, 1);
+      g.fillRect(10, 15, 2, 1);
+      g.fillRect(7, 13, 2, 1);
+    } else {
+      g.fillStyle = shirt;
+      g.fillRect(4, 12, 8, 4);
+    }
     if (extras.tie) {
       g.fillStyle = '#ffffff';
       g.fillRect(7, 12, 2, 3);
@@ -362,8 +407,8 @@ window.Sprites = (() => {
       { mermaidTail: true }
     ),
     zorra: makeHeroSkin(
-      { H: '#ff7a1c', h: '#ffa24d', S: '#ff9638', s: '#d96214', B: '#fff3e0', T: '#3b1d4a', t: '#613278' },
-      { longHair: true, fox: true, cheeks: '#ff9ebb' }
+      { H: '#a87a74', h: '#c79a92', S: '#ffdfc4', s: '#e0b394', B: '#ffdfc4', T: '#f4a46a', t: '#ffc48e' },
+      { longHair: true, ari: true, cheeks: '#f7a8b8' }
     ),
   };
 
@@ -1081,6 +1126,7 @@ window.Sprites = (() => {
       { id: 'beard',     name: 'Barba + Corto' },
       { id: 'beanie',    name: 'Gorro Cuadros' },
       { id: 'fox',       name: 'Orejas Zorra' },
+      { id: 'ari_hair',  name: 'Zorrita Ari' },
       { id: 'chefhat',   name: 'Gorro Chef' },
       { id: 'spiky',     name: 'Spiky Hero' },
       { id: 'bald',      name: 'Rapado' },
@@ -1088,6 +1134,7 @@ window.Sprites = (() => {
     hairColors: [
       { id: '#1b1822', name: 'Negro' },
       { id: '#6e472b', name: 'Castaño' },
+      { id: '#a87a74', name: 'Malva' },
       { id: '#f08a24', name: 'Naranja' },
       { id: '#ffd147', name: 'Rubio' },
       { id: '#e8eef5', name: 'Blanco' },
@@ -1103,9 +1150,11 @@ window.Sprites = (() => {
       { id: 'hoodie',   name: 'Hoodie' },
       { id: 'chef',     name: 'Filipa Chef' },
       { id: 'tactical', name: 'Chaleco Táctico' },
+      { id: 'ari_crop', name: 'Suéter Ari' },
     ],
     shirtColors: [
       { id: '#f2c522', name: 'Dorado' },
+      { id: '#f4a46a', name: 'Durazno' },
       { id: '#2e5be6', name: 'Azul Rey' },
       { id: '#d93226', name: 'Rojo' },
       { id: '#2ea859', name: 'Esmeralda' },
@@ -1121,9 +1170,11 @@ window.Sprites = (() => {
       { id: 'cargo',   name: 'Cargo' },
       { id: 'greaves', name: 'Grebas' },
       { id: 'sport',   name: 'Deportivo' },
+      { id: 'ari_skirt', name: 'Falda Cuadros' },
     ],
     pantColors: [
       { id: '#2c4a7a', name: 'Mezclilla' },
+      { id: '#263029', name: 'Verde Oscuro' },
       { id: '#232634', name: 'Negro' },
       { id: '#5c6678', name: 'Gris' },
       { id: '#3d5a3a', name: 'Oliva' },
@@ -1137,9 +1188,11 @@ window.Sprites = (() => {
       { id: 'iron',     name: 'Botas Hierro' },
       { id: 'neon',     name: 'Botas Neón' },
       { id: 'formal',   name: 'Zapatos' },
+      { id: 'ari_kicks', name: 'Tenis Altos' },
     ],
     bootColors: [
       { id: '#2b2420', name: 'Oscuro' },
+      { id: '#e07a94', name: 'Rosa' },
       { id: '#7a4424', name: 'Cuero' },
       { id: '#d93226', name: 'Rojo' },
       { id: '#e8eef5', name: 'Blanco' },
@@ -1153,6 +1206,7 @@ window.Sprites = (() => {
       { id: 'cape',    name: 'Capa Real' },
       { id: 'scarf',   name: 'Bufanda Roja' },
       { id: 'foxtail', name: 'Cola Zorra' },
+      { id: 'ari_tail', name: 'Cola Malva' },
       { id: 'crown',   name: 'Corona' },
       { id: 'bandana', name: 'Bandana' },
       { id: 'cheeks',  name: 'Chapitas' },
@@ -1169,8 +1223,9 @@ window.Sprites = (() => {
     gaby:    { skin: 'light', hair: 'curly',     hairColor: '#1b1822', shirt: 'jacket',   shirtColor: '#7c3aed', pants: 'jeans',   pantColor: '#232634', boots: 'combat',   bootColor: '#2b2420', accessory: 'cheeks' },
     faire:   { skin: 'warm',  hair: 'beard',     hairColor: '#1b1822', shirt: 'tee',      shirtColor: '#3b4252', pants: 'cargo',   pantColor: '#3d5a3a', boots: 'leather',  bootColor: '#7a4424', accessory: 'glasses' },
     oscar:   { skin: 'pale',  hair: 'beanie',    hairColor: '#e8eef5', shirt: 'jacket',   shirtColor: '#d93226', pants: 'sport',   pantColor: '#5c6678', boots: 'sneakers', bootColor: '#e8eef5', accessory: 'none' },
-    ari:     { skin: 'fox',   hair: 'fox',       hairColor: '#f08a24', shirt: 'tactical', shirtColor: '#2ea859', pants: 'shorts',  pantColor: '#6e3a28', boots: 'leather',  bootColor: '#7a4424', accessory: 'foxtail' },
+    zorra:   { skin: 'light', hair: 'ari_hair',  hairColor: '#a87a74', shirt: 'ari_crop', shirtColor: '#f4a46a', pants: 'ari_skirt', pantColor: '#263029', boots: 'ari_kicks', bootColor: '#e07a94', accessory: 'ari_tail' },
   };
+  OUTFIT_PRESETS.ari = OUTFIT_PRESETS.zorra;
 
   function adjustHex(hex, amt) {
     const n = parseInt((hex || '#888888').replace('#', ''), 16);
@@ -1220,9 +1275,23 @@ window.Sprites = (() => {
         px(2, 17 + bob + wag, 4, 4, '#f08a24');
         px(1, 17 + bob + wag, 2, 2, '#fff5e0');
       }
-      if (o.hair === 'long' || o.hair === 'curly' || o.hair === 'twintails') {
+      if (o.accessory === 'ari_tail') {
+        const wag = frameIdx === 1 ? -1 : 0;
+        px(0, 14 + bob + wag, 6, 8, K);
+        px(1, 15 + bob + wag, 5, 6, '#a87a74');
+        px(1, 18 + bob + wag, 5, 3, '#754c4b');
+        px(0, 16 + bob + wag, 2, 4, '#fff3ea');
+        px(1, 15 + bob + wag, 2, 2, '#fff3ea');
+        px(2, 15 + bob + wag, 2, 1, '#c79a92');
+      }
+      if (o.hair === 'long' || o.hair === 'curly' || o.hair === 'twintails' || o.hair === 'ari_hair') {
         px(4, 9 + bob, 12, 9, K);
         px(5, 10 + bob, 10, 7, hcDk);
+        if (o.hair === 'ari_hair') {
+          px(3, 12 + bob, 14, 7, K);
+          px(4, 12 + bob, 12, 6, hcDk);
+          px(5, 11 + bob, 10, 4, hc);
+        }
       }
 
       // ---- LAYER 1: LEGS / PANTS + BOOTS (y = 19..25) ----
@@ -1232,7 +1301,18 @@ window.Sprites = (() => {
       px(6, 18 + bob, 8, 3, K);
       px(7, 19 + bob, 6, 2, pc);
       // Left leg (x=6..9), Right leg (x=10..13)
-      if (o.pants === 'shorts') {
+      if (o.pants === 'ari_skirt') {
+        // Dark brown belt + silver buckle (y=18) + dark green plaid mini-skirt (y=19) + white lace hem (y=20)
+        px(5, 18 + bob, 10, 3, K);
+        px(6, 18 + bob, 8, 1, '#3b2024');
+        px(9, 18 + bob, 2, 1, '#dce4f0');
+        px(6, 19 + bob, 8, 1, pc);
+        px(7, 19 + bob, 1, 1, '#8a3b42'); px(10, 19 + bob, 1, 1, '#5e6e5c'); px(12, 19 + bob, 1, 1, '#8a3b42');
+        px(6, 20 + bob, 1, 1, '#f8f2f5'); px(8, 20 + bob, 1, 1, '#f8f2f5'); px(11, 20 + bob, 1, 1, '#f8f2f5'); px(13, 20 + bob, 1, 1, '#f8f2f5');
+        // Dark thigh-high stockings with cream stripe
+        px(6, lY + 1, 4, 2, K); px(7, lY + 1, 2, 2, '#2a1f24'); px(7, lY + 1, 2, 1, '#f2e8eb');
+        px(10, rY + 1, 4, 2, K); px(11, rY + 1, 2, 2, '#2a1f24'); px(11, rY + 1, 2, 1, '#f2e8eb');
+      } else if (o.pants === 'shorts') {
         px(6, 19 + bob, 4, 2, pc); px(10, 19 + bob, 4, 2, pcDk);
         // Bare lower legs
         px(6, lY + 1, 3, 2, K); px(7, lY + 1, 2, 2, skinObj.base);
@@ -1249,8 +1329,10 @@ window.Sprites = (() => {
         }
       }
       // Belt line
-      px(6, 18 + bob, 8, 1, '#261e1a');
-      px(9, 18 + bob, 2, 1, '#ffd147');
+      if (o.pants !== 'ari_skirt') {
+        px(6, 18 + bob, 8, 1, '#261e1a');
+        px(9, 18 + bob, 2, 1, '#ffd147');
+      }
 
       // Boots / Shoes (y = 22..25)
       const drawBoot = (bx, by) => {
@@ -1275,6 +1357,12 @@ window.Sprites = (() => {
           px(bx, by, 3, 2, '#1e293b');
           px(bx, by + 2, 4, 1, bc); // glowing sole
           px(bx + 2, by + 1, 1, 1, '#ffffff');
+        } else if (o.boots === 'ari_kicks') {
+          // Chunky pink & black high-top sneakers with cream/pink sole
+          px(bx, by, 3, 1, bc); // pink high cuff
+          px(bx, by + 1, 3, 1, '#241a20'); // dark body
+          px(bx + 1, by + 1, 1, 1, bc); // pink lace accent
+          px(bx, by + 2, 4, 1, '#f2d5e0'); // cream-pink sole
         } else {
           // formal
           px(bx, by + 1, 4, 1, bc);
@@ -1286,7 +1374,7 @@ window.Sprites = (() => {
       drawBoot(11, Math.min(23, rY + 2));
 
       // ---- LAYER 2: TORSO / SHIRT / ARMS (y = 13..18) ----
-      px(5, 13 + bob, 10, 6, K);
+      px(5, 13 + bob, 10, o.shirt === 'ari_crop' ? 5 : 6, K);
       px(6, 13 + bob, 8, 5, sc);
       px(6, 13 + bob, 8, 1, scHi);
       px(6, 17 + bob, 8, 1, scDk);
@@ -1311,6 +1399,15 @@ window.Sprites = (() => {
         px(6, 13 + bob, 8, 5, '#f8f6f0');
         px(8, 14 + bob, 1, 1, '#262626'); px(11, 14 + bob, 1, 1, '#262626');
         px(8, 16 + bob, 1, 1, '#262626'); px(11, 16 + bob, 1, 1, '#262626');
+      } else if (o.shirt === 'ari_crop') {
+        // Off-shoulder peach-orange cropped knit sweater + bare shoulders/midriff + choker w/ silver ring
+        px(6, 13 + bob, 8, 1, skinObj.base); // bare shoulders
+        px(6, 12 + bob, 8, 1, '#1f1419'); px(9, 12 + bob, 2, 1, '#dce4f0'); // choker + O-ring
+        px(6, 14 + bob, 8, 3, sc);
+        px(6, 14 + bob, 8, 1, scHi);
+        px(9, 14 + bob, 2, 2, '#4a2626'); // front criss-cross lace
+        px(9, 15 + bob, 1, 1, sc);
+        px(6, 17 + bob, 8, 1, skinObj.base); // bare midriff
       } else if (o.shirt === 'tactical') {
         px(6, 13 + bob, 8, 5, sc);
         px(6, 15 + bob, 3, 2, scDk); px(11, 15 + bob, 3, 2, scDk); // pouches
@@ -1320,8 +1417,13 @@ window.Sprites = (() => {
         px(9, 13 + bob, 2, 1, skinObj.shade);
       }
       // Arms & hands
-      px(4, 14 + bob, 2, 4, K); px(4, 14 + bob, 2, 2, sc); px(4, 16 + bob, 2, 2, skinObj.base);
-      px(14, 14 + bob, 2, 4, K); px(14, 14 + bob, 2, 2, scDk); px(14, 16 + bob, 2, 2, skinObj.shade);
+      if (o.shirt === 'ari_crop') {
+        px(4, 14 + bob, 2, 4, K); px(4, 14 + bob, 2, 2, sc); px(4, 16 + bob, 2, 1, '#261b20'); px(4, 17 + bob, 2, 1, skinObj.base);
+        px(14, 14 + bob, 2, 4, K); px(14, 14 + bob, 2, 2, scDk); px(14, 16 + bob, 2, 1, '#261b20'); px(14, 17 + bob, 2, 1, skinObj.shade);
+      } else {
+        px(4, 14 + bob, 2, 4, K); px(4, 14 + bob, 2, 2, sc); px(4, 16 + bob, 2, 2, skinObj.base);
+        px(14, 14 + bob, 2, 4, K); px(14, 14 + bob, 2, 2, scDk); px(14, 16 + bob, 2, 2, skinObj.shade);
+      }
 
       // ---- LAYER 3: HEAD / FACE (y = 5..12) ----
       px(5, 5 + bob, 10, 8, K);
@@ -1332,8 +1434,13 @@ window.Sprites = (() => {
         px(7, 10 + bob, 6, 2, '#fff5e0');
       }
       // Expressive 3/4 eyes (looking slightly right)
-      px(8, 8 + bob, 2, 2, '#120e17'); px(8, 8 + bob, 1, 1, '#ffffff');
-      px(12, 8 + bob, 2, 2, '#120e17'); px(12, 8 + bob, 1, 1, '#ffffff');
+      if (o.hair === 'ari_hair') {
+        px(8, 8 + bob, 2, 2, '#9e262e'); px(8, 9 + bob, 2, 1, '#ff7854'); px(8, 8 + bob, 1, 1, '#ffffff');
+        px(12, 8 + bob, 2, 2, '#9e262e'); px(12, 9 + bob, 2, 1, '#ff7854'); px(12, 8 + bob, 1, 1, '#ffffff');
+      } else {
+        px(8, 8 + bob, 2, 2, '#120e17'); px(8, 8 + bob, 1, 1, '#ffffff');
+        px(12, 8 + bob, 2, 2, '#120e17'); px(12, 8 + bob, 1, 1, '#ffffff');
+      }
 
       // ---- LAYER 4: HAIR / HAT ----
       if (o.hair === 'short') {
@@ -1360,6 +1467,14 @@ window.Sprites = (() => {
         px(6, 5 + bob, 8, 1, '#18181b'); px(8, 4 + bob, 1, 3, '#18181b'); px(11, 4 + bob, 1, 3, '#18181b');
         px(9, 2 + bob, 2, 2, '#d93226'); // pom-pom
         px(5, 7 + bob, 2, 2, hc); px(13, 7 + bob, 2, 2, hc); // bangs
+      } else if (o.hair === 'ari_hair') {
+        // Tall pointed fox ears (dark tips + cream inner fluff) + fluffy mauve-brown bangs & side tufts + tiny star clip
+        px(4, 0 + bob, 4, 6, K); px(5, 1 + bob, 2, 2, '#24161a'); px(5, 3 + bob, 2, 3, hc); px(6, 3 + bob, 1, 2, '#fff3ea');
+        px(12, 0 + bob, 4, 6, K); px(13, 1 + bob, 2, 2, '#24161a'); px(13, 3 + bob, 2, 3, hc); px(13, 3 + bob, 1, 2, '#fff3ea');
+        px(5, 4 + bob, 10, 3, K); px(6, 5 + bob, 8, 2, hc); px(7, 5 + bob, 4, 1, hcHi);
+        px(4, 6 + bob, 2, 7, hc); px(14, 6 + bob, 2, 7, hcDk); // side tufts
+        px(3, 8 + bob, 1, 2, hc); px(16, 8 + bob, 1, 2, hcDk); // fluffy cheek spikes
+        px(13, 6 + bob, 1, 1, '#ffd4db'); // small star/flower hair clip
       } else if (o.hair === 'fox') {
         // Cute pointed fox ears!
         px(5, 2 + bob, 4, 4, K); px(6, 3 + bob, 2, 3, hc); px(6, 4 + bob, 1, 2, '#fff5e0');

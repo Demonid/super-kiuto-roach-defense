@@ -3506,17 +3506,18 @@
       }
     }
 
-    // Pickups (corazones con imán suave cuando te acercas)
+    // Pickups (corazones con imán rápido cuando te acercas)
     for (let i = state.pickups.length - 1; i >= 0; i--) {
       const pk = state.pickups[i];
       pk.life -= dt; pk.bobPhase += dt * 6;
       if (pk.life <= 0) { state.pickups.splice(i, 1); continue; }
       const pd = dist(p.x, p.y, pk.x, pk.y);
-      if (pd < 44 && p.hp < p.maxHp) {
-        pk.x += ((p.x - pk.x) / (pd || 1)) * 72 * dt;
-        pk.y += ((p.y - pk.y) / (pd || 1)) * 72 * dt;
+      if (pd < 88 && p.hp < p.maxHp) {
+        const pull = 185 + (1 - pd / 88) * 140;
+        pk.x += ((p.x - pk.x) / (pd || 1)) * pull * dt;
+        pk.y += ((p.y - pk.y) / (pd || 1)) * pull * dt;
       }
-      if (pd < p.radius + 10) {
+      if (pd < p.radius + 11) {
         if (p.hp < p.maxHp) { healPlayer(pk.heal); state.pickups.splice(i, 1); }
       }
     }

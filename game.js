@@ -762,27 +762,71 @@
   pauseExitBtn.addEventListener('click', returnToTitleMenu);
   endMenuBtn.addEventListener('click', returnToTitleMenu);
 
+  const SETTINGS_KEY = 'kiuto_settings';
+  let userSettings = {
+    master: parseInt(masterSlider.value, 10) || 85,
+    music: parseInt(musicSlider.value, 10) || 38,
+    sfx: parseInt(sfxSlider.value, 10) || 85,
+    crt: !!crtToggle.checked,
+    muted: false,
+  };
+  try {
+    const rawSettings = localStorage.getItem(SETTINGS_KEY);
+    if (rawSettings) userSettings = { ...userSettings, ...JSON.parse(rawSettings) };
+  } catch (_) {}
+  function persistSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(userSettings)); } catch (_) {}
+  }
+
+  // Apply saved audio, mute & CRT settings immediately on load
+  masterSlider.value = String(userSettings.master);
+  masterVal.textContent = `${userSettings.master}%`;
+  window.sound.setMasterVolume(userSettings.master / 100);
+
+  musicSlider.value = String(userSettings.music);
+  musicVal.textContent = `${userSettings.music}%`;
+  window.sound.setMusicVolume(userSettings.music / 100);
+
+  sfxSlider.value = String(userSettings.sfx);
+  sfxVal.textContent = `${userSettings.sfx}%`;
+  window.sound.setSfxVolume(userSettings.sfx / 100);
+
+  crtToggle.checked = !!userSettings.crt;
+  crtOverlay.classList.toggle('hidden', !crtToggle.checked);
+
+  window.sound.muted = !!userSettings.muted;
+  muteAllBtn.textContent = userSettings.muted ? 'ACTIVAR SONIDO' : 'SILENCIAR TODO';
+  audioBtn.textContent = userSettings.muted ? 'MUDO' : 'PAUSA';
+
   masterSlider.addEventListener('input', () => {
     const v = parseInt(masterSlider.value, 10);
+    userSettings.master = v;
     masterVal.textContent = `${v}%`;
     window.sound.init();
     window.sound.setMasterVolume(v / 100);
+    persistSettings();
   });
   musicSlider.addEventListener('input', () => {
     const v = parseInt(musicSlider.value, 10);
+    userSettings.music = v;
     musicVal.textContent = `${v}%`;
     window.sound.init();
     window.sound.setMusicVolume(v / 100);
+    persistSettings();
   });
   sfxSlider.addEventListener('input', () => {
     const v = parseInt(sfxSlider.value, 10);
+    userSettings.sfx = v;
     sfxVal.textContent = `${v}%`;
     window.sound.init();
     window.sound.setSfxVolume(v / 100);
     window.sound.playHit(false);
+    persistSettings();
   });
   crtToggle.addEventListener('change', () => {
+    userSettings.crt = !!crtToggle.checked;
     crtOverlay.classList.toggle('hidden', !crtToggle.checked);
+    persistSettings();
   });
 
   let cursorScale = parseFloat(localStorage.getItem('kiuto_cursor_scale') || '1') || 1;
@@ -800,8 +844,10 @@
   muteAllBtn.addEventListener('click', () => {
     window.sound.init();
     const muted = window.sound.toggleMute();
+    userSettings.muted = muted;
     muteAllBtn.textContent = muted ? 'ACTIVAR SONIDO' : 'SILENCIAR TODO';
     audioBtn.textContent = muted ? 'MUDO' : 'PAUSA';
+    persistSettings();
   });
 
   function toggleSpeed2x() {

@@ -394,6 +394,7 @@
     { id: 'edu',     name: 'EDU' },
     { id: 'pez',     name: 'PEZ' },
     { id: 'zorra',   name: 'ARI' },
+    { id: 'nuack',   name: 'ÑUACK' },
     { id: 'custom',  name: 'CUSTOM', isCustom: true },
   ];
 

@@ -309,6 +309,19 @@ window.Sprites = (() => {
       g.fillStyle = '#52c4ff';
       g.fillRect(7, 1, 2, 2); // blue gem
     }
+    if (extras.duck) {
+      // Cute white feather tuft on top + protruding orange duck bill
+      g.fillStyle = '#141013';
+      g.fillRect(5, 0, 4, 3);
+      g.fillStyle = '#f8f8fb';
+      g.fillRect(6, 1, 2, 2);
+      g.fillStyle = '#141013';
+      g.fillRect(5, 8, 8, 3);
+      g.fillStyle = '#ff9e2c';
+      g.fillRect(6, 9, 6, 2);
+      g.fillStyle = '#d96f14';
+      g.fillRect(6, 10, 6, 1);
+    }
 
     // Eyes
     g.fillStyle = extras.ari ? '#9e262e' : '#141013';
@@ -409,6 +422,10 @@ window.Sprites = (() => {
     zorra: makeHeroSkin(
       { H: '#a87a74', h: '#c79a92', S: '#ffdfc4', s: '#e0b394', B: '#ffdfc4', T: '#f4a46a', t: '#ffc48e' },
       { longHair: true, ari: true, cheeks: '#f7a8b8' }
+    ),
+    nuack: makeHeroSkin(
+      { H: '#f8f8fb', h: '#ffffff', S: '#f8f8fb', s: '#d4cfe0', B: '#f8f8fb', T: '#2a252d', t: '#453e4a' },
+      { duck: true }
     ),
   };
 
@@ -1116,6 +1133,7 @@ window.Sprites = (() => {
       { id: 'dark',   name: 'Oscura',     base: '#8d5524', shade: '#633814', blush: '#8f4738' },
       { id: 'pale',   name: 'Pálida',     base: '#f6eef8', shade: '#d4c8dc', blush: '#e0a6c8' },
       { id: 'fox',    name: 'Zorra Ari',  base: '#f27d24', shade: '#c4550c', blush: '#fff1d6' },
+      { id: 'duck',   name: 'Pato Ñuack', base: '#f8f8fb', shade: '#d4cfe0', blush: '#f7a8b8' },
     ],
     hairs: [
       { id: 'short',     name: 'Corto Clásico' },
@@ -1127,6 +1145,7 @@ window.Sprites = (() => {
       { id: 'beanie',    name: 'Gorro Cuadros' },
       { id: 'fox',       name: 'Orejas Zorra' },
       { id: 'ari_hair',  name: 'Zorrita Ari' },
+      { id: 'duck_head', name: 'Cabeza Pato' },
       { id: 'chefhat',   name: 'Gorro Chef' },
       { id: 'spiky',     name: 'Spiky Hero' },
       { id: 'bald',      name: 'Rapado' },
@@ -1224,6 +1243,7 @@ window.Sprites = (() => {
     faire:   { skin: 'warm',  hair: 'beard',     hairColor: '#1b1822', shirt: 'tee',      shirtColor: '#3b4252', pants: 'cargo',   pantColor: '#3d5a3a', boots: 'leather',  bootColor: '#7a4424', accessory: 'glasses' },
     oscar:   { skin: 'pale',  hair: 'beanie',    hairColor: '#e8eef5', shirt: 'jacket',   shirtColor: '#d93226', pants: 'sport',   pantColor: '#5c6678', boots: 'sneakers', bootColor: '#e8eef5', accessory: 'none' },
     zorra:   { skin: 'light', hair: 'ari_hair',  hairColor: '#a87a74', shirt: 'ari_crop', shirtColor: '#f4a46a', pants: 'ari_skirt', pantColor: '#263029', boots: 'ari_kicks', bootColor: '#e07a94', accessory: 'ari_tail' },
+    nuack:   { skin: 'duck',  hair: 'duck_head', hairColor: '#f8f8fb', shirt: 'hoodie',   shirtColor: '#2a252d', pants: 'jeans',     pantColor: '#2d2830', boots: 'sneakers',  bootColor: '#252128', accessory: 'none' },
   };
   OUTFIT_PRESETS.ari = OUTFIT_PRESETS.zorra;
 
@@ -1434,7 +1454,11 @@ window.Sprites = (() => {
         px(7, 10 + bob, 6, 2, '#fff5e0');
       }
       // Expressive 3/4 eyes (looking slightly right)
-      if (o.hair === 'ari_hair') {
+      if (o.hair === 'duck_head') {
+        // Simple vertical black duck eyes (matching Ñuack reference!)
+        px(8, 8 + bob, 1, 2, '#120e17');
+        px(12, 8 + bob, 1, 2, '#120e17');
+      } else if (o.hair === 'ari_hair') {
         px(8, 8 + bob, 2, 2, '#9e262e'); px(8, 9 + bob, 2, 1, '#ff7854'); px(8, 8 + bob, 1, 1, '#ffffff');
         px(12, 8 + bob, 2, 2, '#9e262e'); px(12, 9 + bob, 2, 1, '#ff7854'); px(12, 8 + bob, 1, 1, '#ffffff');
       } else {
@@ -1475,6 +1499,16 @@ window.Sprites = (() => {
         px(4, 6 + bob, 2, 7, hc); px(14, 6 + bob, 2, 7, hcDk); // side tufts
         px(3, 8 + bob, 1, 2, hc); px(16, 8 + bob, 1, 2, hcDk); // fluffy cheek spikes
         px(13, 6 + bob, 1, 1, '#ffd4db'); // small star/flower hair clip
+      } else if (o.hair === 'duck_head') {
+        // Fluffy white duck crown + cute top feather tuft + protruding bright orange bill!
+        px(7, 2 + bob, 3, 3, K); px(8, 3 + bob, 2, 2, '#f8f8fb'); // top tuft
+        px(6, 3 + bob, 1, 1, '#f8f8fb');
+        px(5, 4 + bob, 10, 3, K); px(6, 5 + bob, 8, 2, '#f8f8fb'); // round head top
+        // Iconic orange duck bill jutting right
+        px(10, 9 + bob, 7, 3, K);
+        px(10, 10 + bob, 6, 1, '#ff9e2c');
+        px(11, 10 + bob, 5, 1, '#ffae42');
+        px(10, 11 + bob, 5, 1, '#d96f14');
       } else if (o.hair === 'fox') {
         // Cute pointed fox ears!
         px(5, 2 + bob, 4, 4, K); px(6, 3 + bob, 2, 3, hc); px(6, 4 + bob, 1, 2, '#fff5e0');

@@ -333,12 +333,13 @@ html, body {
 /* Wave Banner */
 #wave-banner {
   position: absolute;
-  top: 25%;
+  top: 19%;
   left: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 16;
   animation: snesPop 0.25s steps(4);
+  transition: opacity 0.2s linear;
 }
 
 .banner-box {

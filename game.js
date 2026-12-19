@@ -1940,14 +1940,15 @@
     startStage(state.worldIdx, state.stageInWorld);
   }
 
-  function showBanner(title, sub, duration = 2.2) {
+  function showBanner(title, sub, duration = 4.2) {
     bannerTitle.textContent = title;
     bannerSub.textContent = sub;
     waveBanner.classList.remove('hidden');
+    waveBanner.style.opacity = '1';
     waveBanner.style.animation = 'none';
     void waveBanner.offsetWidth;
     waveBanner.style.animation = '';
-    state.bannerTimer = duration;
+    state.bannerTimer = duration <= 1.0 ? duration : Math.max(3.8, duration + 1.6);
   }
 
   function buildStageQueue(wIdx, stageNum) {
@@ -2182,8 +2183,10 @@
     state.decals.push({ x: Math.round(x), y: Math.round(y), r: Math.round(r), color });
     if (state.decals.length > 65) state.decals.shift();
   }
-  function spawnFloatingText(x, y, text, color = '#fff', big = false) {
-    state.floatingTexts.push({ x: Math.round(x + rand(-4, 4)), y: Math.round(y - 6), vy: -24, text, color, big, life: 0.65, maxLife: 0.65 });
+  function spawnFloatingText(x, y, text, color = '#fff', big = false, life = null) {
+    const isCallout = big && typeof text === 'string' && text.length > 8;
+    const dur = life !== null ? life : (isCallout ? 1.85 : 0.72);
+    state.floatingTexts.push({ x: Math.round(x + rand(-4, 4)), y: Math.round(y - 6), vy: isCallout ? -14 : -24, text, color, big, life: dur, maxLife: dur });
   }
   function spawnShockwave(x, y, maxR, color = '#72efdd') {
     state.shockwaves.push({ x, y, radius: 5, maxRadius: maxR, color, life: 0.28, maxLife: 0.28 });
@@ -3364,7 +3367,11 @@
 
   function update(dt) {
     state.time += dt;
-    if (state.bannerTimer > 0) { state.bannerTimer -= dt; if (state.bannerTimer <= 0) waveBanner.classList.add('hidden'); }
+    if (state.bannerTimer > 0) {
+      state.bannerTimer -= dt;
+      if (state.bannerTimer < 0.55) waveBanner.style.opacity = String(Math.max(0, state.bannerTimer / 0.55));
+      if (state.bannerTimer <= 0) { waveBanner.classList.add('hidden'); waveBanner.style.opacity = '1'; }
+    }
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
     if (state.mode !== 'playing') return;
     state.runTimeSec = (state.runTimeSec || 0) + dt;
@@ -5338,6 +5345,33 @@
       ctx.beginPath(); ctx.arc(state.player.x, state.player.y, 14 + Math.sin(state.time * 14) * 2, 0, Math.PI * 2); ctx.stroke();
       ctx.font = 'bold 6px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
       ctx.fillText(`⚡ ${col.chargeTimer.toFixed(1)}s`, state.player.x, state.player.y - 18);
+    }
+
+    // Persistent live objective hint & directional guide line during Égida Rúnica!
+    if (core.shieldActive && state.player) {
+      let objText = 'MATA A UN PORTADOR EN LOS FLANCOS';
+      let targetPt = state.enemies.find((en) => en.type === 'raid_carrier' && !en.dead) || null;
+      if (col.chargeOrb) {
+        objText = 'RECOGE EL ORBE DORADO';
+        targetPt = col.chargeOrb;
+      } else if (col.hasCharge && col.conduit) {
+        objText = `LLEVA LA CARGA AL CONDUCTO (${col.chargeTimer.toFixed(1)}s)`;
+        targetPt = col.conduit;
+      }
+      if (targetPt) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 209, 71, 0.5)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(state.player.x, state.player.y); ctx.lineTo(targetPt.x, targetPt.y); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(9, 10, 20, 0.84)';
+      ctx.fillRect(W / 2 - 110, WALL + 68, 220, 12);
+      ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 1;
+      ctx.strokeRect(W / 2 - 110, WALL + 68, 220, 12);
+      ctx.font = 'bold 6px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
+      ctx.fillText(`OBJETIVO: ${objText}`, W / 2, WALL + 76);
     }
     ctx.restore();
   }

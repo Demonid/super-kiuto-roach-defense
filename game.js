@@ -3703,9 +3703,9 @@
       const dirX = dx / d, dirY = dy / d;
 
       if (e.isBoss && e.type === 'colossus_core') {
-        if (e.stunned) { e.stunTimer -= dt; if (e.stunTimer <= 0) e.stunned = false; }
+        // Rendered by drawColossus()
       } else if (e.type === 'colossus_arm_l' || e.type === 'colossus_arm_r') {
-        // Stationary part updated by updateColossus()
+        // Rendered by drawColossus()
       } else if (e.isBoss) {
         updateBoss(e, dt, dx, dy, d, dirX, dirY);
       } else if (e.type === 'egg') {
@@ -4776,9 +4776,9 @@
         ctx.restore();
       }
       if (e.isBoss && e.type === 'colossus_core') {
-        if (e.stunned) { e.stunTimer -= dt; if (e.stunTimer <= 0) e.stunned = false; }
+        // Rendered by drawColossus()
       } else if (e.type === 'colossus_arm_l' || e.type === 'colossus_arm_r') {
-        // Stationary part updated by updateColossus()
+        // Rendered by drawColossus()
       } else if (e.isBoss) {
         const set = bossSpriteMap[e.type] || window.Sprites.boss1;
         const mainSpr = set.enraged || set.desp || set.normal;
@@ -5209,7 +5209,11 @@
       }
     }
 
-    if (core.stunned) return;
+    if (core.stunned) {
+      core.stunTimer -= dt;
+      if (core.stunTimer <= 0) core.stunned = false;
+      return;
+    }
 
     // Left Arm: Plasma Cannon (lasers & aimed burst)
     if (!col.armL.dead) {

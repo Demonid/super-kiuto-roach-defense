@@ -4905,10 +4905,18 @@
 
   const startTitleMusicOnce = () => {
     const menuModes = ['menu', 'skin', 'map', 'talents', 'wardrobe'];
-    if (menuModes.includes(state.mode) && window.sound && window.sound.currentTrack !== 'title') {
-      window.sound.playMusic('title');
-    }
+    if (!menuModes.includes(state.mode) || !window.sound) return;
+    try {
+      if (window.sound.ctx && window.sound.ctx.state === 'suspended') {
+        window.sound.ctx.resume().catch(() => {});
+      }
+      if (window.sound.currentTrack !== 'title') {
+        window.sound.playMusic('title');
+      }
+    } catch (_) {}
   };
+  // Intento inmediato de autoplay (funciona si el navegador ya confía en el sitio)
+  startTitleMusicOnce();
   ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
     window.addEventListener(ev, startTitleMusicOnce, { passive: true });
   });

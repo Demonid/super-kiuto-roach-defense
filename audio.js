@@ -17,23 +17,64 @@ class SNESAudioEngine {
     this.currentTrack = null;
     this.step = 0;
     this.seqTimer = null;
+    this.nextNoteTime = 0;
+    this.lookaheadSec = 0.13;
+    this.sfxCooldowns = {};
+    this.compressor = null;
+    this.reverbSend = null;
+    this.padGain = null;
+  }
+
+  _canPlay(key, minMs) {
+    const t = performance.now();
+    const last = this.sfxCooldowns[key] || 0;
+    if (t - last < minMs) return false;
+    this.sfxCooldowns[key] = t;
+    return true;
   }
 
   init() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
+
+      // 32-bit Master Bus: gentle compressor prevents clipping & audio crackle on busy fights
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -14;
+      this.compressor.knee.value = 18;
+      this.compressor.ratio.value = 4;
+      this.compressor.attack.value = 0.004;
+      this.compressor.release.value = 0.16;
+
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : this.masterVol;
+      this.compressor.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
 
       this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = this.musicEnabled ? this.musicVol : 0;
-      this.musicGain.connect(this.masterGain);
+      this.musicGain.gain.value = this.musicEnabled ? this.musicVol * 0.55 : 0;
+      this.musicGain.connect(this.compressor);
+
+      // Warm subtle PS1/32-bit ambient echo bus (replaces duplicate echo oscillators)
+      const delay = this.ctx.createDelay(0.6);
+      delay.delayTime.value = 0.26;
+      const delayLp = this.ctx.createBiquadFilter();
+      delayLp.type = 'lowpass';
+      delayLp.frequency.value = 2100;
+      const delayFb = this.ctx.createGain();
+      delayFb.gain.value = 0.26;
+      const delayWet = this.ctx.createGain();
+      delayWet.gain.value = 0.22;
+      delay.connect(delayLp);
+      delayLp.connect(delayFb);
+      delayFb.connect(delay);
+      delayLp.connect(delayWet);
+      delayWet.connect(this.musicGain);
+      this.reverbSend = delay;
 
       this.sfxGain = this.ctx.createGain();
       this.sfxGain.gain.value = this.sfxVol;
-      this.sfxGain.connect(this.masterGain);
+      this.sfxGain.connect(this.compressor);
 
       this._createNoiseBuffer();
     }
@@ -331,51 +372,79 @@ class SNESAudioEngine {
 
     this.currentTrack = trackName;
     this.step = 0;
-    const stepMs = (60 / tr.bpm / 4) * 1000; // 16th note
+    const stepSec = 60 / tr.bpm / 4; // 16th note
+    this.nextNoteTime = this.ctx.currentTime + 0.05;
 
-    const tick = () => {
-      if (!this.ctx || this.currentTrack !== trackName) return;
-      if (this.musicEnabled && !this.muted) {
-        const now = this.ctx.currentTime;
-        const dur = stepMs / 1000;
-        const idx = this.step % tr.lead.length;
+    const scheduleStep = (stepIdx, t) => {
+      if (!this.musicEnabled || this.muted) return;
+      const len = tr.lead.length;
+      const idx = stepIdx % len;
+      // 4-cycle evolving arrangement (A -> B -> C -> D) so music feels rich & non-repetitive
+      const cycle = Math.floor(stepIdx / len) % 4;
+      const isBreakdown = cycle === 2;
+      const isHarmony = cycle === 1 || cycle === 3;
+      const isCrescendo = cycle === 3;
 
-        // 1. SNES Lead (Square with subtle warmth filter)
-        const leadNote = tr.lead[idx];
-        if (leadNote > 0) {
-          this._playSynthNote(this._midi(leadNote), now, dur * 1.6, 'square', 0.16, 2600);
-          // Slight SNES echo repeat
-          this._playSynthNote(this._midi(leadNote), now + dur * 1.5, dur * 1.1, 'square', 0.045, 1600);
-        }
-
-        // 2. SNES Synth Bass (Sawtooth + lowpass punch)
-        const bassNote = tr.bass[idx];
-        if (bassNote > 0) {
-          this._playSynthNote(this._midi(bassNote), now, dur * 0.9, 'sawtooth', 0.24, 650);
-        }
-
-        // 3. Arpeggio / Harmony (Triangle)
-        const arpNote = tr.arp[idx];
-        if (arpNote > 0) {
-          this._playSynthNote(this._midi(arpNote), now, dur * 0.75, 'triangle', 0.14, 2200);
-        }
-
-        // 4. Percussion (Kick on 0,8; Snare on 4,12; Hi-hat every even)
-        const beatPos = idx % 16;
-        if (beatPos === 0 || beatPos === 8 || (trackName === 'boss' && beatPos === 10)) {
-          this._playKick(now);
-        }
-        if (beatPos === 4 || beatPos === 12) {
-          this._playSnare(now);
-        } else if (beatPos % 2 === 0) {
-          this._playHat(now);
+      // 1. 32-Bit Warm Filtered Lead (triangle + soft sawtooth blend, octave shift on cycle 1/3)
+      const leadNote = tr.lead[idx];
+      if (leadNote > 0) {
+        const pitch = this._midi(cycle === 1 ? leadNote + 12 : leadNote);
+        const leadType = isBreakdown ? 'sine' : (isCrescendo ? 'sawtooth' : 'triangle');
+        const leadCut = isBreakdown ? 1400 : (isCrescendo ? 2400 : 1950);
+        const leadVol = isBreakdown ? 0.13 : (leadType === 'sawtooth' ? 0.085 : 0.16);
+        this._playSynthNote(pitch, t, stepSec * 1.9, leadType, leadVol, leadCut, true);
+        if (isHarmony && !isBreakdown && idx % 4 === 0) {
+          this._playSynthNote(this._midi(leadNote - 5), t, stepSec * 2.2, 'sine', 0.055, 1600, true);
         }
       }
-      this.step++;
+
+      // 2. Warm Sustained Pad Chord every 8 steps (32-bit PS1/RPG atmosphere)
+      if (idx % 8 === 0) {
+        const bassRoot = tr.bass[idx] || tr.bass[idx - 1] || 45;
+        const padVol = isBreakdown ? 0.055 : 0.036;
+        this._playPad(this._midi(bassRoot + 12), t, stepSec * 8.2, padVol, isBreakdown ? 900 : 1150);
+        this._playPad(this._midi(bassRoot + 19), t, stepSec * 8.2, padVol * 0.85, isBreakdown ? 900 : 1150);
+      }
+
+      // 3. Punchy Sub Bass (warm lowpass sawtooth)
+      const bassNote = tr.bass[idx];
+      if (bassNote > 0 && (!isBreakdown || idx % 4 === 0)) {
+        this._playSynthNote(this._midi(bassNote), t, stepSec * (isBreakdown ? 2.4 : 0.95), isBreakdown ? 'triangle' : 'sawtooth', isBreakdown ? 0.2 : 0.18, 520, false);
+      }
+
+      // 4. Shimmering Soft Arpeggio (routed subtly to ambient echo bus)
+      const arpNote = tr.arp[idx];
+      if (arpNote > 0 && (!isBreakdown || idx % 2 === 0)) {
+        this._playSynthNote(this._midi(arpNote + (cycle === 3 ? 12 : 0)), t, stepSec * 0.8, 'triangle', isBreakdown ? 0.06 : 0.085, 1750, true);
+      }
+
+      // 5. Dynamic Percussion
+      const beatPos = idx % 16;
+      if (beatPos === 0 || beatPos === 8 || (!isBreakdown && trackName === 'boss' && beatPos === 10)) {
+        this._playKick(t);
+      }
+      if (!isBreakdown && (beatPos === 4 || beatPos === 12)) {
+        this._playSnare(t);
+      } else if (beatPos % 2 === 0 && (!isBreakdown || beatPos % 4 === 0)) {
+        this._playHat(t, isBreakdown ? 0.03 : 0.048);
+      }
     };
 
-    tick();
-    this.seqTimer = setInterval(tick, stepMs);
+    const scheduler = () => {
+      if (!this.ctx || this.currentTrack !== trackName) return;
+      // Avoid burst catch-up if tab was backgrounded
+      if (this.nextNoteTime < this.ctx.currentTime - 0.15) {
+        this.nextNoteTime = this.ctx.currentTime + 0.04;
+      }
+      while (this.nextNoteTime < this.ctx.currentTime + this.lookaheadSec) {
+        scheduleStep(this.step, this.nextNoteTime);
+        this.nextNoteTime += stepSec;
+        this.step++;
+      }
+    };
+
+    scheduler();
+    this.seqTimer = setInterval(scheduler, 25);
   }
 
   stopMusic() {
@@ -386,7 +455,26 @@ class SNESAudioEngine {
     this.currentTrack = null;
   }
 
-  _playSynthNote(freq, startTime, duration, type, vol, cutoff) {
+  _playPad(freq, startTime, duration, vol, cutoff) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, startTime);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff, startTime);
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(vol, startTime + Math.min(0.18, duration * 0.25));
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    if (this.reverbSend) gain.connect(this.reverbSend);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.04);
+  }
+
+  _playSynthNote(freq, startTime, duration, type, vol, cutoff, sendWet = false) {
     const osc = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
@@ -397,12 +485,13 @@ class SNESAudioEngine {
     filter.frequency.setValueAtTime(cutoff, startTime);
 
     gain.gain.setValueAtTime(0.001, startTime);
-    gain.gain.linearRampToValueAtTime(vol, startTime + 0.01);
+    gain.gain.linearRampToValueAtTime(vol, startTime + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
 
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(this.musicGain);
+    if (sendWet && this.reverbSend) gain.connect(this.reverbSend);
     osc.start(startTime);
     osc.stop(startTime + duration + 0.02);
   }
@@ -437,14 +526,14 @@ class SNESAudioEngine {
     noise.stop(now + 0.1);
   }
 
-  _playHat(now) {
+  _playHat(now, vol = 0.048) {
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'highpass';
     filter.frequency.value = 5500;
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
     noise.connect(filter);
     filter.connect(gain);
@@ -453,59 +542,61 @@ class SNESAudioEngine {
     noise.stop(now + 0.04);
   }
 
-  // ---- RETRO 16-BIT SFX ----
+  // ---- 32-BIT RATE-LIMITED WARM SFX ----
   playShoot() {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || !this.ctx || !this._canPlay('shoot', 48)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(360 + (Math.random() - 0.5) * 45, now);
-    osc.frequency.exponentialRampToValueAtTime(75, now + 0.075);
-    gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    osc.connect(gain);
-    gain.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.085);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(340 + (Math.random() - 0.5) * 45, now);
+    osc.frequency.exponentialRampToValueAtTime(80, now + 0.07);
+    lp.type = 'lowpass';
+    lp.frequency.value = 2100;
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    osc.connect(lp); lp.connect(gain); gain.connect(this.sfxGain);
+    osc.start(now); osc.stop(now + 0.08);
 
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
     const f = this.ctx.createBiquadFilter();
     f.type = 'bandpass';
-    f.frequency.value = 2200;
+    f.frequency.value = 1850;
     const ng = this.ctx.createGain();
-    ng.gain.setValueAtTime(0.14, now);
-    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    ng.gain.setValueAtTime(0.1, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
     noise.connect(f); f.connect(ng); ng.connect(this.sfxGain);
-    noise.start(now); noise.stop(now + 0.05);
+    noise.start(now); noise.stop(now + 0.045);
   }
 
   playHit(isCrit = false) {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || !this.ctx || !this._canPlay(isCrit ? 'crit' : 'hit', isCrit ? 65 : 58)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
-    osc.type = isCrit ? 'sawtooth' : 'square';
-    osc.frequency.setValueAtTime(isCrit ? 760 : 340 + Math.random() * 80, now);
-    osc.frequency.exponentialRampToValueAtTime(110, now + 0.06);
-    gain.gain.setValueAtTime(isCrit ? 0.18 : 0.1, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-    osc.connect(gain);
-    gain.connect(this.sfxGain);
-    osc.start(now);
-    osc.stop(now + 0.07);
+    osc.type = isCrit ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(isCrit ? 680 : 320 + Math.random() * 70, now);
+    osc.frequency.exponentialRampToValueAtTime(115, now + 0.055);
+    lp.type = 'lowpass';
+    lp.frequency.value = isCrit ? 2600 : 1500;
+    gain.gain.setValueAtTime(isCrit ? 0.16 : 0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(lp); lp.connect(gain); gain.connect(this.sfxGain);
+    osc.start(now); osc.stop(now + 0.065);
   }
 
   playSquish(big = false) {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || !this.ctx || !this._canPlay('squish', 60)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(big ? 210 : 390, now);
     osc.frequency.exponentialRampToValueAtTime(big ? 42 : 80, now + (big ? 0.24 : 0.1));
-    gain.gain.setValueAtTime(big ? 0.36 : 0.2, now);
+    gain.gain.setValueAtTime(big ? 0.34 : 0.18, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + (big ? 0.26 : 0.11));
     osc.connect(gain); gain.connect(this.sfxGain);
     osc.start(now); osc.stop(now + (big ? 0.27 : 0.12));
@@ -542,7 +633,7 @@ class SNESAudioEngine {
   }
 
   playExplosion() {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || !this.ctx || !this._canPlay('explosion', 80)) return;
     const now = this.ctx.currentTime;
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
@@ -558,7 +649,7 @@ class SNESAudioEngine {
   }
 
   playLaser() {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || !this.ctx || !this._canPlay('laser', 95)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -626,7 +717,7 @@ class SNESAudioEngine {
   }
 
   playHeal() {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || !this.ctx || !this._canPlay('heal', 75)) return;
     const now = this.ctx.currentTime;
     [587.33, 880, 1174.66].forEach((f, i) => {
       const osc = this.ctx.createOscillator();

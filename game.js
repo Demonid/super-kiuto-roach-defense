@@ -318,7 +318,7 @@
     { id: 'med',       icon: '❤️‍🩹', name: 'RECUPERACIÓN TOTAL',  desc: '+8% cura (salas/corazones) y +0.4% robo de vida real/nv', costs: [5, 10, 16, 24], bonusText: (lv) => `+${lv * 8}% Cura • +${(lv * 0.4).toFixed(1)}% Vamp.` },
     { id: 'magnet',    icon: '🧲',   name: 'ATRACCIÓN',           desc: '+15% radio de imán de corazones/nv',              costs: [4, 7, 11, 16],                        bonusText: (lv) => `+${lv * 15}% Imán` },
     { id: 'greed',     icon: '🪙',   name: 'BOTÍN EXTRA',         desc: '+6% monedas soltadas por jefes/nv',               costs: [5, 9, 14, 21, 30],                    bonusText: (lv) => `+${lv * 6}% Monedas` },
-    { id: 'luck',      icon: '🍀',   name: 'FORTUNA',             desc: '+6% prob. de Reliquia de Jefe en salas normales', costs: [6, 12, 19, 28],                       bonusText: (lv) => `+${lv * 6}% Reliquia` },
+    { id: 'luck',      icon: '🍀',   name: 'FORTUNA',             desc: '+12% prob. de soltar corazones de sanación/nv',  costs: [6, 12, 19, 28],                       bonusText: (lv) => `+${lv * 12}% Drops ❤` },
     { id: 'revive',    icon: '✨',   name: 'SEGUNDA OPORTUNIDAD', desc: 'Revives 1 vez por partida con 35% de vida',       costs: [45],                                  bonusText: (lv) => lv > 0 ? '1 Revive (ACTIVO)' : 'Inactivo' },
   ];
 
@@ -2517,18 +2517,17 @@
       spawnParticles(e.x, e.y, 26, '#ff6b35', 30, 120, 2, 4, 0.45);
       showBanner('¡JEFE ATURDIDO!', getPhaseUnlockText(e), 2.5);
 
-      // Bio Siphon spawns an orb on phase break too
-      if (p.bioSiphon > 0 && p.siphonOrbCd <= 0) {
-        p.siphonOrbCd = 3.0;
-        spawnHealthPickup(e.x + rand(-18, 18), e.y + 18, 8);
-      }
+      // Garantiza 2 corazones de recuperación en cada cambio de fase del jefe
+      spawnHealthPickup(clamp(e.x - 24, WALL + 20, W - WALL - 20), clamp(e.y + 18, WALL + 20, H - WALL - 20), 12);
+      spawnHealthPickup(clamp(e.x + 24, WALL + 20, W - WALL - 20), clamp(e.y + 18, WALL + 20, H - WALL - 20), 12);
 
-      // Intermission adds (exclusive to this world!)
+      // Más adds en intermisión con mayor probabilidad de soltar corazones (ventana real de curación)
       const addType = currentWorld().enemies[0];
-      const addCount = 3 + state.worldIdx;
+      const addCount = 5 + state.worldIdx * 2;
       for (let k = 0; k < addCount; k++) {
         const a = (Math.PI * 2 * k) / addCount;
-        spawnEnemy(addType, clamp(e.x + Math.cos(a) * 32, WALL + 16, W - WALL - 16), clamp(e.y + Math.sin(a) * 32, WALL + 16, H - WALL - 16));
+        const add = spawnEnemy(addType, clamp(e.x + Math.cos(a) * 34, WALL + 16, W - WALL - 16), clamp(e.y + Math.sin(a) * 34, WALL + 16, H - WALL - 16));
+        if (add) add.fromPhaseBreak = true;
       }
       updateBossHUD(e);
       return;
@@ -2612,9 +2611,11 @@
       spawnDecal(e.x, e.y, e.radius + 1, 'rgba(95, 145, 40, 0.35)');
       spawnParticles(e.x, e.y, 8, '#a6e637', 20, 75, 1, 2.5, 0.3);
 
-      // Probabilidad balanceada de corazones al matar enemigos (9% normal, 18% pesados)
+      // Probabilidad de corazones al matar enemigos (aumenta en adds de fase + talento Fortuna)
       const isHeavy = e.type === 'w1_beetle' || e.type === 'w2_golem' || e.type === 'w3_abom';
-      if (Math.random() < (isHeavy ? 0.18 : 0.09)) {
+      const baseDrop = e.fromPhaseBreak ? 0.34 : (isHeavy ? 0.18 : 0.09);
+      const luckMult = 1 + (save.talents.luck || 0) * 0.12;
+      if (Math.random() < Math.min(0.85, baseDrop * luckMult)) {
         spawnHealthPickup(e.x, e.y, 12);
       }
     }
@@ -2832,16 +2833,10 @@
   function buildUpgradeChoicesFor(levelsObj, isBoss = false) {
     const source = isBoss ? BOSS_RELICS : UPGRADES;
     let pool = source.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
-    let relicPool = isBoss ? [] : BOSS_RELICS.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
-    const luckChance = !isBoss ? (save.talents.luck || 0) * 0.06 : 0;
     if (pool.length === 0) pool = UPGRADES.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
     const choices = [];
-    for (let i = 0; i < 3; i++) {
-      if (luckChance > 0 && relicPool.length > 0 && Math.random() < luckChance) {
-        choices.push(relicPool.splice(Math.floor(Math.random() * relicPool.length), 1)[0]);
-      } else if (pool.length > 0) {
-        choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-      }
+    for (let i = 0; i < 3 && pool.length > 0; i++) {
+      choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     }
     if (choices.length === 0) {
       choices.push({

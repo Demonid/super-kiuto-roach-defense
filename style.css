@@ -1916,6 +1916,37 @@ input[type="range"] {
   font-weight: 900;
   color: #72efdd;
 }
+.death-log-box {
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  background: rgba(10, 12, 24, 0.88);
+  border: 2px solid #ff595e;
+  border-radius: 4px;
+  text-align: left;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #f8f6f0;
+  max-height: 132px;
+  overflow-y: auto;
+}
+.death-log-box .dl-title {
+  color: #ff8c94;
+  font-weight: 900;
+  margin-bottom: 3px;
+}
+.death-log-box .dl-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+  padding: 1px 0;
+}
+.death-log-box .dl-meta {
+  color: #9bb1e8;
+  margin-top: 4px;
+  font-size: 9px;
+}
+
 .card-btn {
   margin-top: auto;
   padding: 6px 8px;

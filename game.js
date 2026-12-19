@@ -159,6 +159,8 @@
   const finalKillsEl = document.getElementById('final-kills');
   const finalCoinsEl = document.getElementById('final-coins');
   const finalScoreEl = document.getElementById('final-score');
+  const deathLogBox = document.getElementById('death-log-box');
+  const copyDeathLogBtn = document.getElementById('copy-death-log-btn');
   const restartBtn = document.getElementById('restart-btn');
   const endTalentsBtn = document.getElementById('end-talents-btn');
   const endMapBtn = document.getElementById('end-map-btn');
@@ -259,6 +261,14 @@
       agi: 0, dash: 0, dashlen: 0, arm: 0, shield: 0, med: 0, magnet: 0,
       greed: 0, luck: 0, revive: 0,
     },
+    stats: {
+      playerId: 'KIU-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+      totalPlaySec: 0,
+      maxCoins: 0,
+      runs: 0,
+      deaths: 0,
+      bestScore: 0,
+    },
   });
 
   let save = defaultSave();
@@ -275,6 +285,7 @@
         bestStage: { ...base.bestStage, ...(parsed.bestStage || {}) },
         clearedBosses: { ...(parsed.clearedBosses || {}) },
         talents: { ...base.talents, ...(parsed.talents || {}) },
+        stats: { ...base.stats, ...(parsed.stats || {}) },
         outfit: { ...presetFallback, ...(parsed.outfit || {}) },
         unlockedWeapons: Array.isArray(parsed.unlockedWeapons) && parsed.unlockedWeapons.length ? parsed.unlockedWeapons : ['rifle'],
       };
@@ -283,6 +294,8 @@
     }
   }
   function persistSave() {
+    if (!save.stats) save.stats = defaultSave().stats;
+    if (save.coins > (save.stats.maxCoins || 0)) save.stats.maxCoins = save.coins;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
     updatePersistentUI();
   }
@@ -1854,7 +1867,13 @@
     state.score = 0;
     state.kills = 0;
     state.runCoins = 0;
+    state.runTimeSec = 0;
+    state.playSaveTimer = 0;
+    state.damageLog = [];
+    state.damageBySource = {};
+    state.lastHitSource = null;
     state.combo = 0;
+    if (save.stats) { save.stats.runs = (save.stats.runs || 0) + 1; persistSave(); }
     state.comboTimer = 0;
     state.shake = 0;
     state.hitStop = 0;
@@ -2543,7 +2562,80 @@
     }
   }
 
-  function damagePlayer(amt) {
+  function formatDurationHMS(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+    return `${m}m ${String(r).padStart(2, '0')}s`;
+  }
+
+  function buildDeathLogReport() {
+    const w = currentWorld();
+    const displayWorld = state.endlessLoop * PLAYABLE_WORLDS.length + state.worldIdx + 1;
+    const st = save.stats || {};
+    const entries = Object.entries(state.damageBySource || {}).sort((a, b) => b[1] - a[1]);
+    const lines = [
+      '=== SUPER KIUTO — LOG DE MUERTE ===',
+      `Versión: ${document.getElementById('version-badge')?.textContent || 'v5.9'}`,
+      `Jugador ID: ${st.playerId || 'LOCAL'}`,
+      `Nivel: ${displayWorld}-${state.stageInWorld} (${w.name}) | Arma: ${save.selectedWeapon}`,
+      `Duración partida: ${formatDurationHMS(state.runTimeSec)} | Tiempo total: ${formatDurationHMS(st.totalPlaySec)}`,
+      `Monedas: ${save.coins} (Máx: ${st.maxCoins || save.coins}) | Puntos: ${state.score} (Récord: ${st.bestScore || state.score})`,
+      `Golpe letal: ${state.lastHitSource || 'Desconocido'}`,
+      '--- Daño total por fuente ---',
+      ...(entries.length ? entries.map(([src, amt]) => `  ${src}: ${amt} HP`) : ['  (sin daño registrado)']),
+      '--- Últimos golpes recibidos ---',
+      ...((state.damageLog || []).slice(-40).map((h) =>
+        `  [${h.t}s | ${h.stage}] ${h.source}: -${h.taken} HP${h.shield ? ` (${h.shield} esc.)` : ''} (queda ${h.hpLeft} HP)`
+      )),
+    ];
+    return lines.join('\n');
+  }
+
+  function renderDeathLogUI(isVictory) {
+    if (!deathLogBox) return;
+    if (copyDeathLogBtn) copyDeathLogBtn.classList.toggle('hidden', isVictory);
+    if (isVictory) { deathLogBox.classList.add('hidden'); return; }
+    const st = save.stats || {};
+    const entries = Object.entries(state.damageBySource || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const recent = (state.damageLog || []).slice(-5).reverse();
+    deathLogBox.innerHTML = `
+      <div class="dl-title">💀 CAUSA DE MUERTE: ${state.lastHitSource || 'Desconocida'}</div>
+      ${entries.map(([src, amt]) => `<div class="dl-row"><span>${src}</span><span>-${amt} HP total</span></div>`).join('')}
+      ${recent.length ? `<div class="dl-meta">Últimos golpes: ${recent.map((h) => `${h.source} (-${h.taken})`).join(' • ')}</div>` : ''}
+      <div class="dl-meta">ID: ${st.playerId || 'LOCAL'} • Tiempo total: ${formatDurationHMS(st.totalPlaySec)} • Monedas máx: ${st.maxCoins || save.coins} • Partidas: ${st.runs || 1}</div>
+    `;
+    deathLogBox.classList.remove('hidden');
+  }
+
+  if (copyDeathLogBtn) {
+    copyDeathLogBtn.addEventListener('click', () => {
+      const text = buildDeathLogReport();
+      const done = () => {
+        copyDeathLogBtn.textContent = '¡COPIADO!';
+        setTimeout(() => { copyDeathLogBtn.textContent = 'COPIAR LOG DE MUERTE'; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          ta.remove(); done();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove(); done();
+      }
+    });
+  }
+
+  function damagePlayer(amt, source = 'Ataque enemigo') {
     const p = state.player;
     if (cheat.godMode) return;
     if (!p || p.invulnTimer > 0 || state.mode !== 'playing') return;
@@ -2561,10 +2653,11 @@
 
     const armMult = 1 - (save.talents.arm || 0) * 0.04;
     let finalAmt = Math.max(1, Math.round(amt * armMult));
+    let absorbed = 0;
 
     // Barrera Táctica permanent shield absorbs damage first each room
     if (p.roomShield > 0) {
-      const absorbed = Math.min(p.roomShield, finalAmt);
+      absorbed = Math.min(p.roomShield, finalAmt);
       p.roomShield -= absorbed;
       finalAmt -= absorbed;
       spawnFloatingText(p.x, p.y - 16, `-${absorbed} 🛡️`, '#38bdf8', true);
@@ -2577,6 +2670,21 @@
     }
 
     p.hp = Math.max(0, p.hp - finalAmt);
+    const displayWorld = state.endlessLoop * PLAYABLE_WORLDS.length + state.worldIdx + 1;
+    state.damageLog = state.damageLog || [];
+    state.damageBySource = state.damageBySource || {};
+    state.damageLog.push({
+      t: (state.runTimeSec || 0).toFixed(1),
+      stage: `${displayWorld}-${state.stageInWorld}`,
+      source,
+      raw: Math.round(amt),
+      taken: finalAmt,
+      shield: absorbed,
+      hpLeft: p.hp,
+    });
+    if (state.damageLog.length > 50) state.damageLog.shift();
+    state.damageBySource[source] = (state.damageBySource[source] || 0) + finalAmt;
+    state.lastHitSource = source;
     p.invulnTimer = 0.75;
     if (p.hasAegis) p.aegisTimer = 25.0;
     state.combo = 0;
@@ -2614,7 +2722,12 @@
     if (isVictory && state.worldIdx + 1 >= save.unlockedWorlds && state.worldIdx + 1 < PLAYABLE_WORLDS.length) {
       save.unlockedWorlds = state.worldIdx + 2;
     }
+    if (save.stats) {
+      if (!isVictory) save.stats.deaths = (save.stats.deaths || 0) + 1;
+      if (state.score > (save.stats.bestScore || 0)) save.stats.bestScore = state.score;
+    }
     persistSave();
+    renderDeathLogUI(isVictory);
 
     const displayWorld = state.endlessLoop * PLAYABLE_WORLDS.length + state.worldIdx + 1;
     finalWaveEl.textContent = `${displayWorld}-${state.stageInWorld}`;
@@ -3135,6 +3248,12 @@
     if (state.bannerTimer > 0) { state.bannerTimer -= dt; if (state.bannerTimer <= 0) waveBanner.classList.add('hidden'); }
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
     if (state.mode !== 'playing') return;
+    state.runTimeSec = (state.runTimeSec || 0) + dt;
+    if (save.stats) {
+      save.stats.totalPlaySec = (save.stats.totalPlaySec || 0) + dt;
+      state.playSaveTimer = (state.playSaveTimer || 0) + dt;
+      if (state.playSaveTimer >= 15) { state.playSaveTimer = 0; persistSave(); }
+    }
     if (state.hitStop > 0) { state.hitStop -= dt; return; }
 
     const p = state.player;
@@ -3401,7 +3520,7 @@
         continue;
       }
       if (dist(eb.x, eb.y, p.x, p.y) < p.radius + eb.radius - 1) {
-        damagePlayer(eb.damage);
+        damagePlayer(eb.damage, eb.source || (eb.frozenOrb ? 'Orbe de Escarcha' : 'Proyectil enemigo'));
         state.enemyBullets.splice(i, 1);
       }
     }
@@ -3413,7 +3532,7 @@
       h.life -= dt;
       if (h.life <= 0) { state.hazards.splice(i, 1); continue; }
       if (h.armDelay <= 0 && dist(p.x, p.y, h.x, h.y) < h.radius + p.radius - 2) {
-        damagePlayer(Math.round(11 * currentWorld().dmgMult));
+        damagePlayer(Math.round(11 * currentWorld().dmgMult), 'Charco / Zona tóxica');
       }
     }
 
@@ -3427,7 +3546,7 @@
         spawnShockwave(m.x, m.y, m.radius + 10, m.color);
         spawnParticles(m.x, m.y, 16, m.color, 25, 90, 1.5, 3.5, 0.38);
         if (dist(p.x, p.y, m.x, m.y) < m.radius + p.radius) {
-          damagePlayer(Math.round(16 * currentWorld().dmgMult));
+          damagePlayer(Math.round(16 * currentWorld().dmgMult), 'Explosión / Mortero');
         }
         for (let k = 0; k < m.burstShots; k++) {
           const a = (Math.PI * 2 * k) / m.burstShots;
@@ -3609,7 +3728,7 @@
       }
 
       if (e.type !== 'egg' && e.type !== 'ember_corpse' && !(e.isBoss && (e.stunned || e.aiState === 'blinkOut' || e.aiState === 'phaseIn')) && dist(p.x, p.y, e.x, e.y) < p.radius + e.radius - 1) {
-        damagePlayer(e.damage);
+        damagePlayer(e.damage, e.isBoss ? `Contacto: ${e.name}` : `Contacto: ${e.type}`);
       }
     }
 
@@ -3640,7 +3759,7 @@
         } else if (rz.timer <= 0) {
           state.raidZone = null;
           if (boss) boss.shieldActive = false;
-          if (p.markedTimer > 0) { p.markedTimer = 0; damagePlayer(Math.round(20 * currentWorld().dmgMult)); }
+          if (p.markedTimer > 0) { p.markedTimer = 0; damagePlayer(Math.round(20 * currentWorld().dmgMult), 'Marca de Jefe (expirada)'); }
         }
       } else if (rz.mode === 'soak') {
         if (dist(p.x, p.y, rz.x, rz.y) <= rz.radius + 4) rz.soakTime = (rz.soakTime || 0) + dt;
@@ -3678,7 +3797,7 @@
         const proj = rx * cosA + ry * sinA;
         const perp = Math.abs(rx * -sinA + ry * cosA);
         if (proj > 0 && perp < p.radius + 4) {
-          damagePlayer(Math.round(17 * currentWorld().dmgMult));
+          damagePlayer(Math.round(17 * currentWorld().dmgMult), 'Láser de Jefe');
         }
         if (ls.fireTimer <= 0) state.lasers.splice(i, 1);
       }

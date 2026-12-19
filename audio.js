@@ -359,6 +359,29 @@ class SNESAudioEngine {
           60,64,67,72, 59,63,66,71, 59,63,66,71, 52,55,59,64,
         ],
       },
+      // Title / Cover Theme: Atmospheric 32-bit RPG nocturnal theme (A minor, soft & heroic)
+      title: {
+        bpm: 96,
+        ambient: true,
+        lead: [
+          69,0,0,72, 76,0,0,74, 72,0,69,0, 71,0,0,0,
+          72,0,0,76, 79,0,0,76, 74,0,72,0, 71,0,0,0,
+          69,0,0,72, 76,0,79,81, 79,0,76,0, 74,0,72,0,
+          71,0,72,74, 76,0,74,71, 69,0,0,0, 0,0,0,0,
+        ],
+        bass: [
+          45,0,0,0, 45,0,0,0, 41,0,0,0, 43,0,0,0,
+          45,0,0,0, 48,0,0,0, 43,0,0,0, 40,0,0,0,
+          45,0,0,0, 48,0,0,0, 41,0,0,0, 38,0,0,0,
+          40,0,0,0, 40,0,44,0, 45,0,0,0, 45,0,0,0,
+        ],
+        arp: [
+          57,0,60,0, 64,0,60,0, 53,0,57,0, 55,0,59,0,
+          57,0,60,0, 60,0,64,0, 55,0,59,0, 52,0,56,0,
+          57,0,60,0, 60,0,64,0, 53,0,57,0, 50,0,53,0,
+          52,0,56,0, 52,0,59,0, 57,0,60,64, 57,0,0,0,
+        ],
+      },
     };
   }
 
@@ -418,15 +441,19 @@ class SNESAudioEngine {
         this._playSynthNote(this._midi(arpNote + (cycle === 3 ? 12 : 0)), t, stepSec * 0.8, 'triangle', isBreakdown ? 0.06 : 0.085, 1750, true);
       }
 
-      // 5. Dynamic Percussion
-      const beatPos = idx % 16;
-      if (beatPos === 0 || beatPos === 8 || (!isBreakdown && trackName === 'boss' && beatPos === 10)) {
-        this._playKick(t);
-      }
-      if (!isBreakdown && (beatPos === 4 || beatPos === 12)) {
-        this._playSnare(t);
-      } else if (beatPos % 2 === 0 && (!isBreakdown || beatPos % 4 === 0)) {
-        this._playHat(t, isBreakdown ? 0.03 : 0.048);
+      // 5. Dynamic Percussion (soft atmospheric mode for Title theme)
+      if (!tr.ambient) {
+        const beatPos = idx % 16;
+        if (beatPos === 0 || beatPos === 8 || (!isBreakdown && trackName === 'boss' && beatPos === 10)) {
+          this._playKick(t);
+        }
+        if (!isBreakdown && (beatPos === 4 || beatPos === 12)) {
+          this._playSnare(t);
+        } else if (beatPos % 2 === 0 && (!isBreakdown || beatPos % 4 === 0)) {
+          this._playHat(t, isBreakdown ? 0.03 : 0.048);
+        }
+      } else if (idx % 16 === 0) {
+        this._playHat(t, 0.018);
       }
     };
 

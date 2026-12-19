@@ -747,7 +747,7 @@
     hudEl.classList.add('hidden');
     bossBarContainer.classList.add('hidden');
     waveBanner.classList.add('hidden');
-    window.sound.stopMusic();
+    window.sound.playMusic('title');
     state.mode = 'menu';
     updatePersistentUI();
     startScreen.classList.remove('hidden');
@@ -4902,6 +4902,16 @@
     }
   }
   requestAnimationFrame(loop);
+
+  const startTitleMusicOnce = () => {
+    const menuModes = ['menu', 'skin', 'map', 'talents', 'wardrobe'];
+    if (menuModes.includes(state.mode) && window.sound && window.sound.currentTrack !== 'title') {
+      window.sound.playMusic('title');
+    }
+  };
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
+    window.addEventListener(ev, startTitleMusicOnce, { passive: true });
+  });
 
   // End screen buttons
   restartBtn.addEventListener('click', () => {

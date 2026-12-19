@@ -2898,8 +2898,20 @@
             showBanner('¡CORAZA BIOLÓGICA!', '¡Lleva la MARCA a la Runa Azul para romperla!', 2.5);
             b.aiTimer = 1.4;
           } else if (p2 && r < 0.55) {
-            b.aiState = 'blinkOut'; b.aiTimer = 0.48;
-            b.teleportTarget = { x: rand(WALL + 45, W - WALL - 45), y: rand(WALL + 40, H - WALL - 40) };
+            // Faseo justo: busca un punto seguro lejos del jugador (>= 88px) y telegráfica su llegada
+            let tx = rand(WALL + 45, W - WALL - 45);
+            let ty = rand(WALL + 40, H - WALL - 40);
+            let bestDist = dist(tx, ty, target.x, target.y);
+            for (let attempt = 0; attempt < 24; attempt++) {
+              const cx = rand(WALL + 45, W - WALL - 45);
+              const cy = rand(WALL + 40, H - WALL - 40);
+              const cd = dist(cx, cy, target.x, target.y);
+              if (cd >= 88) { tx = cx; ty = cy; bestDist = cd; break; }
+              if (cd > bestDist) { tx = cx; ty = cy; bestDist = cd; }
+            }
+            b.aiState = 'blinkOut'; b.aiTimer = 0.78; b.blinkDuration = 0.78;
+            b.teleportTarget = { x: tx, y: ty };
+            spawnShockwave(b.x, b.y, 32, '#d946ef');
           } else if (r < 0.78) {
             const gap = Math.floor(rand(2, 9));
             for (let k = 0; k <= 10; k++) {
@@ -2920,15 +2932,21 @@
           }
         }
       } else if (b.aiState === 'blinkOut' && b.aiTimer <= 0) {
-        const oldX = b.x, oldY = b.y;
+        b.blinkOldPos = { x: b.x, y: b.y };
         b.x = b.teleportTarget.x; b.y = b.teleportTarget.y;
         resolveObstacles(b);
+        b.teleportTarget = null;
+        b.aiState = 'phaseIn'; b.aiTimer = 0.45;
         spawnShockwave(b.x, b.y, 44, '#52ffea');
+        spawnParticles(b.x, b.y, 14, '#52ffea', 20, 85, 1.5, 3, 0.35);
+      } else if (b.aiState === 'phaseIn' && b.aiTimer <= 0) {
+        const old = b.blinkOldPos || { x: b.x, y: b.y };
         if (p3) {
-          state.bossClones.push({ x: oldX, y: oldY, angle: Math.atan2(target.y - oldY, target.x - oldX), life: 1.4, maxLife: 1.4, type: 'boss3' });
-          state.lasers.push({ x: oldX, y: oldY, angle: Math.atan2(target.y - oldY, target.x - oldX), rotSpeed: 0, warnTimer: 0.72, fireTimer: 0.65, fired: false });
+          state.bossClones.push({ x: old.x, y: old.y, angle: Math.atan2(target.y - old.y, target.x - old.x), life: 1.4, maxLife: 1.4, type: 'boss3' });
+          state.lasers.push({ x: old.x, y: old.y, angle: Math.atan2(target.y - old.y, target.x - old.x), rotSpeed: 0, warnTimer: 0.75, fireTimer: 0.65, fired: false });
         }
-        state.lasers.push({ x: b.x, y: b.y, angle: Math.atan2(target.y - b.y, target.x - b.x), rotSpeed: 0, warnTimer: 0.7, fireTimer: 0.65, fired: false });
+        state.lasers.push({ x: b.x, y: b.y, angle: Math.atan2(target.y - b.y, target.x - b.x), rotSpeed: 0, warnTimer: 0.75, fireTimer: 0.65, fired: false });
+        b.blinkOldPos = null;
         b.aiState = 'chase'; b.aiTimer = 1.5;
       }
       return;
@@ -3590,7 +3608,7 @@
         resolveObstacles(e);
       }
 
-      if (e.type !== 'egg' && e.type !== 'ember_corpse' && !(e.isBoss && e.stunned) && dist(p.x, p.y, e.x, e.y) < p.radius + e.radius - 1) {
+      if (e.type !== 'egg' && e.type !== 'ember_corpse' && !(e.isBoss && (e.stunned || e.aiState === 'blinkOut' || e.aiState === 'phaseIn')) && dist(p.x, p.y, e.x, e.y) < p.radius + e.radius - 1) {
         damagePlayer(e.damage);
       }
     }
@@ -4473,13 +4491,31 @@
       ctx.fillStyle = 'rgba(0,0,0,0.38)';
       ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius * 0.72, e.radius * 1.05, e.radius * 0.42, 0, 0, Math.PI * 2); ctx.fill();
 
+      if (e.aiState === 'blinkOut' && e.teleportTarget) {
+        const tx = e.teleportTarget.x, ty = e.teleportTarget.y;
+        const pct = clamp(e.aiTimer / (e.blinkDuration || 0.78), 0, 1);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(82, 255, 234, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.arc(tx, ty, 20, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(217, 70, 239, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(tx, ty, 6 + pct * 22, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = `rgba(82, 255, 234, ${0.14 + (1 - pct) * 0.2})`;
+        ctx.beginPath(); ctx.arc(tx, ty, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
       if (e.isBoss) {
         const set = bossSpriteMap[e.type] || window.Sprites.boss1;
         const mainSpr = set.enraged || set.desp || set.normal;
         const spr = e.hitFlash > 0 ? set.flash : (e.aiState === 'spinRoll' && set.curled ? set.curled : (e.barsLeft === 1 ? mainSpr : set.normal));
         const rot = e.aiState === 'spinRoll' ? e.spinAngle : e.angle;
-        const blink = (e.phaseShiftTimer > 0 || e.stunned) && Math.floor(state.time * 18) % 2 === 0 ? 0.55 : 1;
-        drawRotatedSprite(spr, e.x, e.y, rot, 1.15, blink);
+        let alpha = (e.phaseShiftTimer > 0 || e.stunned) && Math.floor(state.time * 18) % 2 === 0 ? 0.55 : 1;
+        if (e.aiState === 'blinkOut') alpha = 0.22 + 0.55 * clamp(e.aiTimer / (e.blinkDuration || 0.78), 0, 1);
+        else if (e.aiState === 'phaseIn') alpha = 0.35 + 0.65 * (1 - clamp(e.aiTimer / 0.45, 0, 1));
+        drawRotatedSprite(spr, e.x, e.y, rot, 1.15, alpha);
         if (e.shieldActive) {
           ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(Math.round(e.x), Math.round(e.y), e.radius + 9, 0, Math.PI * 2); ctx.stroke();

@@ -1246,9 +1246,104 @@ window.Sprites = (() => {
     return `rgb(${r},${g},${b})`;
   }
 
+  // ---- DEDICATED HIGH-DETAIL 32x42 PIXEL-ART SPRITE FOR ARI (matches reference!) ----
+  let ariSpriteCache = null;
+  function buildAriSpriteHD() {
+    if (ariSpriteCache) return ariSpriteCache;
+    // Exact palette sampled from user's pixel-art reference
+    const pal = {
+      'K': '#1c1118', // dark plum-black outline
+      'H': '#e8824c', // main ginger-orange hair
+      'h': '#f7a872', // bright hair highlight
+      'd': '#b3542d', // hair shadow
+      'W': '#fff7f2', // white ear fluff / tail tip / sneakers
+      'w': '#e3d8de', // soft white shadow
+      'S': '#ffe8d8', // fair skin
+      's': '#e6bfa8', // skin shadow
+      'E': '#3b181b', // deep warm dark eye
+      'e': '#7d2f2b', // crimson-brown lower eye
+      'C': '#2d2430', // charcoal off-shoulder sweater
+      'c': '#453848', // sweater highlight
+      'x': '#1e1621', // sweater/skirt shadow
+      'M': '#e8e0ea', // cute chest emblem
+      'T': '#2a222c', // thigh-high stockings
+      'B': '#1f1821', // sneaker dark body
+    };
+    const rows = [
+      '................................',
+      '.............KK..KK.............',
+      '............KHHK..KK............',
+      '...........KHHHK..KKK...........',
+      '...........KHWHK..KHK...........',
+      '...........KHWWhKKKHK...........',
+      '..........KHHWWHHHhHKK..........',
+      '..........KHHWHhhhhhHHK.........',
+      '.........KHHHhHhhhhhHHK.........',
+      '........KHHhhhHhhhHhHHKK........',
+      '.......KHHhHHhHHHHHhHHHK........',
+      '........KHHHdHHSSHHdHHHK........',
+      '.......KdHHdHKSssSKdHHdK........',
+      '......KddHddKKEWSEKEdHdK........',
+      '.......KddHdKKeSSEKeSHdK........',
+      '........KddHKKSSSSSSKddK........',
+      '.........KddHKKSsssKdddK........',
+      '........KddHKSSCCKKdHHdK........',
+      '.......KddHKSCCxCCCKdHdK........',
+      '......KddHKCCCCCCCCCKddK........',
+      '.....KddHKCCCcMxxMcCKddK........',
+      '....KdddKCCCccMMMMcCKKdK........',
+      '...KddddKCCcCCCCCCCCCKdK........',
+      '..KWWwwK.KCcCCxCCxCCCKK.........',
+      '.KWWWWwK.KCCxxCxxCxxCKK.........',
+      '.KWWWwHK.KxxCxCCxCxCxKK.........',
+      '.KWWwHHHK.KKSSxKKxSSKK..........',
+      '..KwHHHHK..KWWwKKwWWK...........',
+      '..KHHHHHK..KTTTKKTTTK...........',
+      '...KddHHK..KTTxKKxTTK...........',
+      '....KddHK..KTTxKKxTTK...........',
+      '.....KKK...KTTxKKxTTK...........',
+      '...........KBBxKKxBBK...........',
+      '...........KBWxKKxWBK...........',
+      '...........KBWxKKxWBK...........',
+      '..........KKWWKKKKWWKK..........',
+      '..........KWWwKKKKwWWK..........',
+      '..........KKKKKKKKKKKK..........',
+      '................................',
+    ];
+    const base = fromAscii(rows, pal);
+    const makeFrame = (frameIdx) => {
+      const { c, g } = makeCanvas(32, 39);
+      const bob = frameIdx === 1 ? -1 : 0;
+      g.drawImage(base, 0, bob);
+      if (frameIdx === 1) {
+        // Subtle tail wag + left step lift
+        g.clearRect(0, 23, 9, 10);
+        g.drawImage(base, 0, 23, 9, 10, 0, 22, 9, 10);
+      } else if (frameIdx === 2) {
+        // Subtle right step bounce
+        g.clearRect(16, 32, 8, 7);
+        g.drawImage(base, 16, 32, 8, 7, 16, 31, 8, 7);
+      }
+      return c;
+    };
+    const frames = [makeFrame(0), makeFrame(1), makeFrame(2)];
+    ariSpriteCache = { frames, flash: makeFlash(frames[0]) };
+    return ariSpriteCache;
+  }
+
   const customHeroCache = {};
   function buildCustomHero(rawOutfit) {
     const o = Object.assign({}, OUTFIT_PRESETS.kiuto, rawOutfit || {});
+    if (
+      o.skin === 'light' &&
+      o.hair === 'ari_hair' &&
+      o.shirt === 'ari_crop' &&
+      o.pants === 'ari_skirt' &&
+      o.boots === 'ari_kicks' &&
+      o.accessory === 'ari_tail'
+    ) {
+      return buildAriSpriteHD();
+    }
     const cacheKey = JSON.stringify(o);
     if (customHeroCache[cacheKey]) return customHeroCache[cacheKey];
 

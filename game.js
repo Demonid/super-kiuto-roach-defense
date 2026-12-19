@@ -254,7 +254,11 @@
     selectedWeapon: 'rifle',
     selectedSkin: 'kiuto',
     outfit: { ...(window.Sprites.outfitPresets ? window.Sprites.outfitPresets.kiuto : {}) },
-    talents: { vit: 0, str: 0, agi: 0, dash: 0, arm: 0, crit: 0, med: 0 },
+    talents: {
+      vit: 0, str: 0, rof: 0, crit: 0, critdmg: 0, bossdmg: 0, multishot: 0,
+      agi: 0, dash: 0, dashlen: 0, arm: 0, shield: 0, med: 0, magnet: 0,
+      greed: 0, luck: 0, revive: 0,
+    },
   });
 
   let save = defaultSave();
@@ -286,13 +290,23 @@
 
   // ---- PERMANENT TALENTS & 4 WEAPONS ----
   const TALENTS = [
-    { id: 'vit',  icon: '❤️', name: 'VITALIDAD',          desc: '+8 Vida Máxima por nivel',         costs: [3, 5, 7, 10, 14, 18, 23, 29, 36, 45], bonusText: (lv) => `+${lv * 8} HP Máx` },
-    { id: 'str',  icon: '⚔️', name: 'FUERZA BASE',        desc: '+6% daño base aditivo por nivel',  costs: [3, 5, 8, 11, 15, 20, 26, 33, 41, 50], bonusText: (lv) => `+${lv * 6}% Daño` },
-    { id: 'agi',  icon: '🥾', name: 'BOTAS TÁCTICAS',     desc: '+3% velocidad de movimiento/nv',   costs: [4, 7, 11, 16, 22, 30],                bonusText: (lv) => `+${lv * 3}% Vel.` },
-    { id: 'dash', icon: '💨', name: 'REFLEJOS DE DASH',   desc: '-4% enfriamiento de Dash/nv',      costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% CD Dash` },
-    { id: 'arm',  icon: '🛡️', name: 'CORAZA ANTITOXINAS', desc: '-4% daño recibido por nivel',      costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% Daño Rec.` },
-    { id: 'crit', icon: '🎯', name: 'MIRA LETAL',         desc: '+3% prob. crítico base por nivel', costs: [4, 8, 13, 19, 26],                    bonusText: (lv) => `+${lv * 3}% Crítico` },
-    { id: 'med',  icon: '💊', name: 'BOTIQUÍN CAMPAÑA',   desc: '+8% curación entre salas y jefes', costs: [4, 8, 14, 22],                        bonusText: (lv) => `+${lv * 8}% Cura` },
+    { id: 'vit',       icon: '❤️',   name: 'VITALIDAD',           desc: '+8 Vida Máxima por nivel',                        costs: [3, 5, 7, 10, 14, 18, 23, 29, 36, 45], bonusText: (lv) => `+${lv * 8} HP Máx` },
+    { id: 'str',       icon: '⚔️',   name: 'FUERZA BASE',         desc: '+6% daño base aditivo por nivel',                 costs: [3, 5, 8, 11, 15, 20, 26, 33, 41, 50], bonusText: (lv) => `+${lv * 6}% Daño` },
+    { id: 'rof',       icon: '⚡',   name: 'GATILLO LIGERO',      desc: '+3% cadencia de disparo por nivel',               costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `+${lv * 3}% Cadencia` },
+    { id: 'crit',      icon: '🎯',   name: 'MIRA LETAL',          desc: '+3% prob. crítico base por nivel',                costs: [4, 8, 13, 19, 26],                    bonusText: (lv) => `+${lv * 3}% Crítico` },
+    { id: 'critdmg',   icon: '💥',   name: 'IMPACTO CRÍTICO',     desc: '+8% multiplicador de daño crítico/nv',            costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `+${lv * 8}% Daño Crít.` },
+    { id: 'bossdmg',   icon: '👑',   name: 'CAZADOR DE JEFES',    desc: '+4% daño contra jefes y subjefes/nv',             costs: [5, 10, 16, 23, 32],                   bonusText: (lv) => `+${lv * 4}% vs Jefes` },
+    { id: 'multishot', icon: '🔫',   name: 'CAÑÓN DOBLE',         desc: '+1 bala permanente (2 disparos simultáneos)',     costs: [55],                                  bonusText: (lv) => lv > 0 ? '+1 Bala (ACTIVO)' : 'Inactivo' },
+    { id: 'agi',       icon: '🥾',   name: 'BOTAS TÁCTICAS',      desc: '+3% velocidad de movimiento/nv',                  costs: [4, 7, 11, 16, 22, 30],                bonusText: (lv) => `+${lv * 3}% Vel.` },
+    { id: 'dash',      icon: '💨',   name: 'REFLEJOS DE DASH',    desc: '-4% enfriamiento de Dash/nv',                     costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% CD Dash` },
+    { id: 'dashlen',   icon: '🌀',   name: 'PASO SOMBRÍO',        desc: '+5% duración e invulnerabilidad de Dash/nv',      costs: [5, 9, 14, 20],                        bonusText: (lv) => `+${lv * 5}% Invuln.` },
+    { id: 'arm',       icon: '🛡️',   name: 'CORAZA ANTITOXINAS',  desc: '-4% daño recibido por nivel',                     costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% Daño Rec.` },
+    { id: 'shield',    icon: '🔷',   name: 'BARRERA TÁCTICA',     desc: '+6 escudo que se recarga al iniciar cada sala',   costs: [6, 11, 17, 25],                       bonusText: (lv) => `+${lv * 6} Escudo` },
+    { id: 'med',       icon: '❤️‍🩹', name: 'RECUPERACIÓN TOTAL',  desc: '+8% curación total y +1 HP robo de vida c/2 nv',  costs: [5, 10, 16, 24],                       bonusText: (lv) => `+${lv * 8}% Cura • +${Math.floor(lv / 2)} Vamp.` },
+    { id: 'magnet',    icon: '🧲',   name: 'ATRACCIÓN',           desc: '+15% radio de imán de corazones/nv',              costs: [4, 7, 11, 16],                        bonusText: (lv) => `+${lv * 15}% Imán` },
+    { id: 'greed',     icon: '🪙',   name: 'BOTÍN EXTRA',         desc: '+6% monedas soltadas por jefes/nv',               costs: [5, 9, 14, 21, 30],                    bonusText: (lv) => `+${lv * 6}% Monedas` },
+    { id: 'luck',      icon: '🍀',   name: 'FORTUNA',             desc: '+6% prob. de Reliquia de Jefe en salas normales', costs: [6, 12, 19, 28],                       bonusText: (lv) => `+${lv * 6}% Reliquia` },
+    { id: 'revive',    icon: '✨',   name: 'SEGUNDA OPORTUNIDAD', desc: 'Revives 1 vez por partida con 35% de vida',       costs: [45],                                  bonusText: (lv) => lv > 0 ? '1 Revive (ACTIVO)' : 'Inactivo' },
   ];
 
   const WEAPONS = [
@@ -1746,7 +1760,7 @@
       speed: baseSpeed,
       dashCooldown: baseDashCd,
       dashTimer: 0,
-      dashDuration: 0.15,
+      dashDuration: 0.15 * (1 + (t.dashlen || 0) * 0.05),
       dashActiveTimer: 0,
       dashSpeedBoost: 0,
       dashDirX: 0,
@@ -1754,12 +1768,15 @@
       fireTimer: 0,
       shotCounter: 0,
       bonusDmgPct: 0,
-      bonusFireRatePct: 0,
+      bonusFireRatePct: (t.rof || 0) * 0.03,
       bulletSpeedMult: 1.0,
       bulletSizeBonus: 0,
       knockbackMult: 1.0,
       critChance: baseCrit,
-      critMult: 1.5,
+      critMult: 1.5 + (t.critdmg || 0) * 0.08,
+      roomShieldMax: (t.shield || 0) * 6,
+      roomShield: (t.shield || 0) * 6,
+      reviveReady: (t.revive || 0) > 0,
       sideShots: 0,
       pierce: 0,
       explosiveLv: 0,
@@ -1883,6 +1900,9 @@
       if (state.player.hasAegis) {
         state.player.aegisReady = true;
         state.player.aegisTimer = 0;
+      }
+      if (state.player.roomShieldMax > 0) {
+        state.player.roomShield = state.player.roomShieldMax;
       }
     }
 
@@ -2112,10 +2132,13 @@
       if (p.shotCounter % everyN === 0) triggerExplosiveFoam = true;
     }
 
-    // Primary weapon pellets
-    const startA = p.angle - ((wp.pellets - 1) * wp.spread) / 2;
-    for (let i = 0; i < wp.pellets; i++) {
-      const a = startA + i * wp.spread + rand(-0.015, 0.015);
+    // Primary weapon pellets (+1 permanent bullet from Cañón Doble talent!)
+    const extraPellets = (save.talents.multishot || 0) > 0 ? 1 : 0;
+    const totalPellets = wp.pellets + extraPellets;
+    const effSpread = (wp.pellets === 1 && extraPellets > 0) ? Math.max(wp.spread, 0.068) : wp.spread;
+    const startA = p.angle - ((totalPellets - 1) * effSpread) / 2;
+    for (let i = 0; i < totalPellets; i++) {
+      const a = startA + i * effSpread + rand(-0.015, 0.015);
       state.bullets.push({
         x: mx, y: my,
         vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
@@ -2126,7 +2149,7 @@
         bounceLeft: p.ricochet,
         procCoeff: wp.procCoeff,
         splashR: wp.splashR,
-        foamExplode: triggerExplosiveFoam && i === Math.floor(wp.pellets / 2),
+        foamExplode: triggerExplosiveFoam && i === Math.floor(totalPellets / 2),
         color: p.plasmaConv ? '#52ffea' : wp.color,
         hitIds: new Set(),
         life: wp.life + (p.ricochet > 0 ? 0.35 : 0),
@@ -2255,7 +2278,9 @@
     if (baseCoins <= 0) return;
     const key = `${w.id}_${stg}`;
     const firstTime = !save.clearedBosses[key];
-    const gained = firstTime ? baseCoins : Math.ceil(baseCoins * 0.6);
+    const baseGained = firstTime ? baseCoins : Math.ceil(baseCoins * 0.6);
+    const greedMult = 1 + (save.talents.greed || 0) * 0.06;
+    const gained = Math.round(baseGained * greedMult);
     save.clearedBosses[key] = true;
     save.coins += gained;
     state.runCoins += gained;
@@ -2298,6 +2323,11 @@
       dmg = Math.round(dmg * (1 + p.frostLv * 0.05));
     }
 
+    // Cazador de Jefes permanent talent (+4% dmg vs bosses/sub-bosses per level)
+    if (e.isBoss && (save.talents.bossdmg || 0) > 0) {
+      dmg = Math.round(dmg * (1 + save.talents.bossdmg * 0.04));
+    }
+
     // World 2 Knight frontal shield (-35% damage from front arc)
     if (e.type === 'w2_knight' && bulletAngle !== null) {
       const diffA = Math.abs(Math.atan2(Math.sin(bulletAngle - (e.angle + Math.PI)), Math.cos(bulletAngle - (e.angle + Math.PI))));
@@ -2335,10 +2365,11 @@
     spawnFloatingText(e.x, e.y - e.radius, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#ffd147' : '#ffffff', isCrit);
     spawnParticles(e.x, e.y, isCrit ? 5 : 2, '#a6e637', 20, 65, 1, 2, 0.22);
 
-    // Robo de vida real al impactar (balanceado con CD interno de 0.85s)
-    if (p.bioSiphon > 0 && p.siphonOrbCd <= 0 && p.hp < p.maxHp) {
+    // Robo de vida real al impactar (balanceado con CD interno de 0.85s + bono de Recuperación Total)
+    const vampBonus = Math.floor((save.talents.med || 0) / 2);
+    if ((p.bioSiphon > 0 || vampBonus > 0) && p.siphonOrbCd <= 0 && p.hp < p.maxHp) {
       p.siphonOrbCd = 0.85;
-      healPlayer(p.bioSiphon, true);
+      healPlayer(p.bioSiphon + vampBonus, true);
     }
 
     if (e.hp > 0) return;
@@ -2487,7 +2518,22 @@
     }
 
     const armMult = 1 - (save.talents.arm || 0) * 0.04;
-    const finalAmt = Math.max(1, Math.round(amt * armMult));
+    let finalAmt = Math.max(1, Math.round(amt * armMult));
+
+    // Barrera Táctica permanent shield absorbs damage first each room
+    if (p.roomShield > 0) {
+      const absorbed = Math.min(p.roomShield, finalAmt);
+      p.roomShield -= absorbed;
+      finalAmt -= absorbed;
+      spawnFloatingText(p.x, p.y - 16, `-${absorbed} 🛡️`, '#38bdf8', true);
+      if (p.roomShield <= 0) spawnShockwave(p.x, p.y, 26, '#38bdf8');
+      if (finalAmt <= 0) {
+        p.invulnTimer = 0.55;
+        window.sound.playPhaseBreak();
+        return;
+      }
+    }
+
     p.hp = Math.max(0, p.hp - finalAmt);
     p.invulnTimer = 0.75;
     if (p.hasAegis) p.aegisTimer = 25.0;
@@ -2498,7 +2544,20 @@
     spawnParticles(p.x, p.y, 12, '#ff3859', 30, 90, 1, 3, 0.32);
     spawnFloatingText(p.x, p.y - 10, `-${finalAmt}`, '#ff595e', true);
 
-    if (p.hp <= 0) triggerEndScreen(false);
+    if (p.hp <= 0) {
+      if (p.reviveReady) {
+        p.reviveReady = false;
+        p.hp = Math.max(1, Math.round(p.maxHp * 0.35));
+        p.invulnTimer = 2.0;
+        window.sound.playPhaseBreak();
+        addShake(8);
+        spawnShockwave(p.x, p.y, 58, '#ffd147');
+        spawnParticles(p.x, p.y, 20, '#ffd147', 25, 110, 2, 4, 0.45);
+        spawnFloatingText(p.x, p.y - 18, '¡RESURRECCIÓN!', '#ffd147', true);
+        return;
+      }
+      triggerEndScreen(false);
+    }
   }
 
   function triggerEndScreen(isVictory) {
@@ -2560,10 +2619,16 @@
   function buildUpgradeChoicesFor(levelsObj, isBoss = false) {
     const source = isBoss ? BOSS_RELICS : UPGRADES;
     let pool = source.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
+    let relicPool = isBoss ? [] : BOSS_RELICS.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
+    const luckChance = !isBoss ? (save.talents.luck || 0) * 0.06 : 0;
     if (pool.length === 0) pool = UPGRADES.filter((u) => (levelsObj[u.id] || 0) < u.maxLevel);
     const choices = [];
-    for (let i = 0; i < 3 && pool.length > 0; i++) {
-      choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    for (let i = 0; i < 3; i++) {
+      if (luckChance > 0 && relicPool.length > 0 && Math.random() < luckChance) {
+        choices.push(relicPool.splice(Math.floor(Math.random() * relicPool.length), 1)[0]);
+      } else if (pool.length > 0) {
+        choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
     }
     if (choices.length === 0) {
       choices.push({
@@ -3559,14 +3624,15 @@
       }
     }
 
-    // Pickups (corazones con imán rápido cuando te acercas)
+    // Pickups (corazones con imán rápido cuando te acercas + talento Atracción)
+    const magnetRadius = 88 * (1 + (save.talents.magnet || 0) * 0.15);
     for (let i = state.pickups.length - 1; i >= 0; i--) {
       const pk = state.pickups[i];
       pk.life -= dt; pk.bobPhase += dt * 6;
       if (pk.life <= 0) { state.pickups.splice(i, 1); continue; }
       const pd = dist(p.x, p.y, pk.x, pk.y);
-      if (pd < 88 && p.hp < p.maxHp) {
-        const pull = 185 + (1 - pd / 88) * 140;
+      if (pd < magnetRadius && p.hp < p.maxHp) {
+        const pull = 185 + (1 - pd / magnetRadius) * 140;
         pk.x += ((p.x - pk.x) / (pd || 1)) * pull * dt;
         pk.y += ((p.y - pk.y) / (pd || 1)) * pull * dt;
       }
@@ -4432,6 +4498,10 @@
         ctx.beginPath(); ctx.arc(Math.round(p.x), Math.round(p.y), 16 + Math.sin(state.time * 12) * 2, 0, Math.PI * 2); ctx.stroke();
         ctx.font = 'bold 6px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
         ctx.fillText(`¡MARCA ${p.markedTimer.toFixed(1)}s!`, Math.round(p.x), Math.round(p.y - 19));
+      }
+      if (p.roomShield > 0) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(p.x, p.y + 1, 11.5 + Math.sin(state.time * 7) * 0.7, 0, Math.PI * 2); ctx.stroke();
       }
 
       ctx.fillStyle = 'rgba(0,0,0,0.42)';

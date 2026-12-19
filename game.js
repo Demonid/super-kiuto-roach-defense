@@ -4491,19 +4491,25 @@
     drawRotatedSprite(window.Sprites.boss5.enraged, 424, 176 - bossBob, Math.PI - 0.22, 2.0, 0.95);
 
     // Player's active 3/4 Hero standing on the lower-left foreground terrace!
-    if (window.Sprites.buildCustomHero) {
-      const heroBuilt = window.Sprites.buildCustomHero(getActiveOutfit(save.selectedSkin));
-      const hFrame = heroBuilt.frames[[0, 1, 0, 2][Math.floor(state.time * 4) % 4]];
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath(); ctx.ellipse(98, 242, 12, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.drawImage(hFrame, 98 - 17, 242 - 42, 34, 44);
-      const wSpr = window.Sprites.weapons && window.Sprites.weapons[save.selectedWeapon || 'rifle'];
-      if (wSpr) {
-        ctx.save();
-        ctx.translate(106, 224);
-        ctx.rotate(Math.sin(state.time * 2.2) * 0.08 - 0.12);
-        ctx.drawImage(wSpr, -3, -6, 24, 12);
-        ctx.restore();
+    if (window.Sprites && window.Sprites.buildCustomHero) {
+      try {
+        const heroBuilt = window.Sprites.buildCustomHero(getActiveOutfit(save.selectedSkin));
+        const hFrame = heroBuilt && heroBuilt.frames ? heroBuilt.frames[[0, 1, 0, 2][Math.floor(state.time * 4) % 4]] : null;
+        if (hFrame) {
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.beginPath(); ctx.ellipse(98, 242, 12, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(hFrame, 98 - 17, 242 - 42, 34, 44);
+          const wSpr = window.Sprites.weapons && window.Sprites.weapons[save.selectedWeapon || 'rifle'];
+          if (wSpr) {
+            ctx.save();
+            ctx.translate(106, 224);
+            ctx.rotate(Math.sin(state.time * 2.2) * 0.08 - 0.12);
+            ctx.drawImage(wSpr, -3, -6, 24, 12);
+            ctx.restore();
+          }
+        }
+      } catch (err) {
+        diag.log('ERR', `Cover hero draw: ${err && err.message ? err.message : err}`, 'coverHero', 4000);
       }
     }
 
@@ -4874,27 +4880,31 @@
   let lastTime = performance.now();
   let lastCursorStyle = '';
   function loop(now) {
-    const rawMs = Math.round(now - lastTime);
-    if (rawMs > diag.stats.maxFrameMs) diag.stats.maxFrameMs = rawMs;
-    if (rawMs > 50 && state.mode === 'playing') {
-      diag.stats.fpsDrops++;
-      if (rawMs > 90) diag.log('FPS', `Frame spike ${rawMs}ms (en=${state.enemies.length})`, 'fps', 1500);
-    }
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-    if (mobileControlsEl) mobileControlsEl.classList.toggle('hidden', !isTouchMobile || state.mode !== 'playing');
-    const wantCursor = (!isTouchMobile && state.mode === 'playing') ? 'none' : 'crosshair';
-    if (lastCursorStyle !== wantCursor) { lastCursorStyle = wantCursor; canvas.style.cursor = wantCursor; }
-    pollGamepad(dt);
-    if (state.speedMult > 1 && state.mode === 'playing') {
-      const steps = state.speedMult >= 3 ? 3 : 2;
-      const subDt = (dt * state.speedMult) / steps;
-      for (let i = 0; i < steps; i++) update(subDt);
-    } else {
-      update(dt);
-    }
-    render();
     requestAnimationFrame(loop);
+    try {
+      const rawMs = Math.round(now - lastTime);
+      if (rawMs > diag.stats.maxFrameMs) diag.stats.maxFrameMs = rawMs;
+      if (rawMs > 50 && state.mode === 'playing') {
+        diag.stats.fpsDrops++;
+        if (rawMs > 90) diag.log('FPS', `Frame spike ${rawMs}ms (en=${state.enemies.length})`, 'fps', 1500);
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+      if (mobileControlsEl) mobileControlsEl.classList.toggle('hidden', !isTouchMobile || state.mode !== 'playing');
+      const wantCursor = (!isTouchMobile && state.mode === 'playing') ? 'none' : 'crosshair';
+      if (lastCursorStyle !== wantCursor) { lastCursorStyle = wantCursor; canvas.style.cursor = wantCursor; }
+      pollGamepad(dt);
+      if (state.speedMult > 1 && state.mode === 'playing') {
+        const steps = state.speedMult >= 3 ? 3 : 2;
+        const subDt = (dt * state.speedMult) / steps;
+        for (let i = 0; i < steps; i++) update(subDt);
+      } else {
+        update(dt);
+      }
+      render();
+    } catch (err) {
+      diag.log('ERR', `Loop error: ${err && err.message ? err.message : err}`, 'loopErr', 2000);
+    }
   }
   requestAnimationFrame(loop);
 

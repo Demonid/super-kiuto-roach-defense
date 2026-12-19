@@ -302,7 +302,7 @@
     { id: 'dashlen',   icon: '🌀',   name: 'PASO SOMBRÍO',        desc: '+5% duración e invulnerabilidad de Dash/nv',      costs: [5, 9, 14, 20],                        bonusText: (lv) => `+${lv * 5}% Invuln.` },
     { id: 'arm',       icon: '🛡️',   name: 'CORAZA ANTITOXINAS',  desc: '-4% daño recibido por nivel',                     costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% Daño Rec.` },
     { id: 'shield',    icon: '🔷',   name: 'BARRERA TÁCTICA',     desc: '+6 escudo que se recarga al iniciar cada sala',   costs: [6, 11, 17, 25],                       bonusText: (lv) => `+${lv * 6} Escudo` },
-    { id: 'med',       icon: '❤️‍🩹', name: 'RECUPERACIÓN TOTAL',  desc: '+8% curación total y +1 HP robo de vida c/2 nv',  costs: [5, 10, 16, 24],                       bonusText: (lv) => `+${lv * 8}% Cura • +${Math.floor(lv / 2)} Vamp.` },
+    { id: 'med',       icon: '❤️‍🩹', name: 'RECUPERACIÓN TOTAL',  desc: '+8% cura (salas/corazones) y +0.6% robo de vida real/nv', costs: [5, 10, 16, 24], bonusText: (lv) => `+${lv * 8}% Cura • +${(lv * 0.6).toFixed(1)}% Vamp.` },
     { id: 'magnet',    icon: '🧲',   name: 'ATRACCIÓN',           desc: '+15% radio de imán de corazones/nv',              costs: [4, 7, 11, 16],                        bonusText: (lv) => `+${lv * 15}% Imán` },
     { id: 'greed',     icon: '🪙',   name: 'BOTÍN EXTRA',         desc: '+6% monedas soltadas por jefes/nv',               costs: [5, 9, 14, 21, 30],                    bonusText: (lv) => `+${lv * 6}% Monedas` },
     { id: 'luck',      icon: '🍀',   name: 'FORTUNA',             desc: '+6% prob. de Reliquia de Jefe en salas normales', costs: [6, 12, 19, 28],                       bonusText: (lv) => `+${lv * 6}% Reliquia` },
@@ -500,12 +500,17 @@
     }
   }
 
-  // ---- REBALANCED IN-GAME UPGRADES (12 NORMAL + 6 BOSS RELICS) ----
+  // ---- REBALANCED IN-GAME UPGRADES (18 NORMAL + 6 BOSS RELICS) ----
   const UPGRADES = [
     {
       id: 'heavy_ammo', icon: '☠️', title: 'MUNICIÓN PESADA', tag: 'ARMA', maxLevel: 3,
       desc: '+12% daño aditivo y +20% empuje por nivel (-4% cadencia).',
       apply: (p) => { p.bonusDmgPct += 0.12; p.knockbackMult += 0.2; p.bonusFireRatePct = Math.max(-0.25, p.bonusFireRatePct - 0.04); p.bulletSizeBonus += 0.25; },
+    },
+    {
+      id: 'multishot_run', icon: '➕', title: 'CAÑÓN ADICIONAL', tag: 'ARMA', maxLevel: 2,
+      desc: '+1 bala frontal extra en abanico por nivel (acumula con Cañón Doble).',
+      apply: (p) => { p.extraFrontShots = (p.extraFrontShots || 0) + 1; },
     },
     {
       id: 'turbo_trigger', icon: '⚡', title: 'GATILLO TURBO', tag: 'ARMA', maxLevel: 3,
@@ -516,6 +521,21 @@
       id: 'precision_sight', icon: '🔥', title: 'MIRA DE PRECISIÓN', tag: 'ARMA', maxLevel: 3,
       desc: '+8% probabilidad de golpe crítico (1.5x daño) por nivel.',
       apply: (p) => { p.critChance = Math.min(0.60, p.critChance + 0.08); },
+    },
+    {
+      id: 'crit_power', icon: '💀', title: 'GOLPE BRUTAL', tag: 'ARMA', maxLevel: 3,
+      desc: '+20% multiplicador de daño crítico por nivel.',
+      apply: (p) => { p.critMult += 0.20; },
+    },
+    {
+      id: 'executioner', icon: '🪓', title: 'VERDUGO', tag: 'ARMA', maxLevel: 2,
+      desc: '+18% daño contra enemigos con menos del 40% de vida por nivel.',
+      apply: (p) => { p.execLv = (p.execLv || 0) + 1; },
+    },
+    {
+      id: 'giant_rounds', icon: '🔵', title: 'PROYECTIL PESADO', tag: 'ARMA', maxLevel: 2,
+      desc: '+30% tamaño de bala, +8% daño y +25% empuje por nivel.',
+      apply: (p) => { p.bulletSizeBonus += 0.85; p.bonusDmgPct += 0.08; p.knockbackMult += 0.25; },
     },
     {
       id: 'parallel_diffuser', icon: '🔫', title: 'DIFUSOR PARALELO', tag: 'ARMA', maxLevel: 2,
@@ -554,8 +574,18 @@
     },
     {
       id: 'bio_siphon', icon: '🩸', title: 'ROBO DE VIDA', tag: 'CURACIÓN', maxLevel: 3,
-      desc: 'Robas +1/+2/+3 HP al impactar enemigos o jefes (CD 0.85s).',
+      desc: 'Robas +1.5% del daño real infligido como vida (+4.5% máx.).',
       apply: (p) => { p.bioSiphon += 1; },
+    },
+    {
+      id: 'vital_surge', icon: '💖', title: 'CORAZÓN DE ACERO', tag: 'SUPERVIVENCIA', maxLevel: 3,
+      desc: '+18 Vida Máxima y cura +18 HP al elegirla.',
+      apply: (p) => { p.maxHp += 18; healPlayer(18, true); },
+    },
+    {
+      id: 'fleet_feet', icon: '👟', title: 'PASO LIGERO', tag: 'MOVIMIENTO', maxLevel: 3,
+      desc: '+8% velocidad de movimiento y -6% enfriamiento de Dash/nv.',
+      apply: (p) => { p.speed *= 1.08; p.dashCooldown *= 0.94; },
     },
     {
       id: 'tactical_dash', icon: '💥', title: 'DASH TÁCTICO', tag: 'HABILIDAD', maxLevel: 3,
@@ -1778,6 +1808,9 @@
       roomShield: (t.shield || 0) * 6,
       reviveReady: (t.revive || 0) > 0,
       sideShots: 0,
+      extraFrontShots: 0,
+      execLv: 0,
+      lifestealPool: 0,
       pierce: 0,
       explosiveLv: 0,
       chainLv: 0,
@@ -1865,7 +1898,7 @@
     // Progressive introduction of each world's 5 exclusive enemies across stages 1..19
     const unlockCount = stageNum <= 2 ? 2 : stageNum <= 6 ? 3 : stageNum <= 11 ? 4 : 5;
     const pool = w.enemies.slice(0, unlockCount);
-    const total = Math.round(12 + stageNum * 1.15 + state.endlessLoop * 8);
+    const total = Math.round(22 + stageNum * 2.1 + state.endlessLoop * 14);
     for (let i = 0; i < total; i++) {
       q.push(pool[Math.floor(Math.random() * pool.length)]);
     }
@@ -2132,8 +2165,8 @@
       if (p.shotCounter % everyN === 0) triggerExplosiveFoam = true;
     }
 
-    // Primary weapon pellets (+1 permanent bullet from Cañón Doble talent!)
-    const extraPellets = (save.talents.multishot || 0) > 0 ? 1 : 0;
+    // Primary weapon pellets (+1 permanent bullet from Cañón Doble + in-run Cañón Adicional!)
+    const extraPellets = ((save.talents.multishot || 0) > 0 ? 1 : 0) + (p.extraFrontShots || 0);
     const totalPellets = wp.pellets + extraPellets;
     const effSpread = (wp.pellets === 1 && extraPellets > 0) ? Math.max(wp.spread, 0.068) : wp.spread;
     const startA = p.angle - ((totalPellets - 1) * effSpread) / 2;
@@ -2260,10 +2293,10 @@
     });
   }
 
-  function healPlayer(amount, silent = false) {
+  function healPlayer(amount, silent = false, skipMedMult = false) {
     const p = state.player;
     if (!p || p.hp >= p.maxHp) return;
-    const medMult = 1 + (save.talents.med || 0) * 0.08;
+    const medMult = skipMedMult ? 1 : (1 + (save.talents.med || 0) * 0.08);
     const actual = Math.min(Math.round(amount * medMult), p.maxHp - p.hp);
     if (actual <= 0) return;
     p.hp += actual;
@@ -2328,6 +2361,11 @@
       dmg = Math.round(dmg * (1 + save.talents.bossdmg * 0.04));
     }
 
+    // Verdugo in-run upgrade (+18% dmg/nv vs enemies below 40% HP)
+    if (p.execLv > 0 && e.maxHp > 0 && (e.hp / e.maxHp) < 0.40) {
+      dmg = Math.round(dmg * (1 + p.execLv * 0.18));
+    }
+
     // World 2 Knight frontal shield (-35% damage from front arc)
     if (e.type === 'w2_knight' && bulletAngle !== null) {
       const diffA = Math.abs(Math.atan2(Math.sin(bulletAngle - (e.angle + Math.PI)), Math.cos(bulletAngle - (e.angle + Math.PI))));
@@ -2365,11 +2403,15 @@
     spawnFloatingText(e.x, e.y - e.radius, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#ffd147' : '#ffffff', isCrit);
     spawnParticles(e.x, e.y, isCrit ? 5 : 2, '#a6e637', 20, 65, 1, 2, 0.22);
 
-    // Robo de vida real al impactar (balanceado con CD interno de 0.85s + bono de Recuperación Total)
-    const vampBonus = Math.floor((save.talents.med || 0) / 2);
-    if ((p.bioSiphon > 0 || vampBonus > 0) && p.siphonOrbCd <= 0 && p.hp < p.maxHp) {
-      p.siphonOrbCd = 0.85;
-      healPlayer(p.bioSiphon + vampBonus, true);
+    // Robo de vida real proporcional al daño infligido (% del daño con acumulador decimal)
+    const lsPct = (save.talents.med || 0) * 0.006 + (p.bioSiphon || 0) * 0.015;
+    if (lsPct > 0 && p.hp < p.maxHp && dmg > 0) {
+      p.lifestealPool = (p.lifestealPool || 0) + dmg * lsPct;
+      if (p.lifestealPool >= 1) {
+        const gain = Math.floor(p.lifestealPool);
+        p.lifestealPool -= gain;
+        healPlayer(gain, true, true);
+      }
     }
 
     if (e.hp > 0) return;

@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.4</title>
-  <link rel="stylesheet" href="style.css?v=5.4" />
+  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.5</title>
+  <link rel="stylesheet" href="style.css?v=5.5" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -129,7 +129,7 @@
     <div id="start-screen" class="overlay title-overlay">
       <div class="title-wrapper">
         <div class="title-hero">
-          <div class="snes-tag title-edition-tag">EDICIÓN 32-BIT HD • ROGUELITE v5.4</div>
+          <div class="snes-tag title-edition-tag">EDICIÓN 32-BIT HD • ROGUELITE v5.5</div>
           <h1 class="title-logo">SUPER KIUTO<span class="accent">ROACH DEFENSE</span></h1>
           <div class="credits-line">HECHO POR <span class="credit-author">DEMONID</span> • SPECTRUM 2026</div>
         </div>
@@ -151,7 +151,7 @@
 
         <div class="title-footer">TECLADO, MOUSE O XBOX • PRESIONA A / ENTER</div>
       </div>
-      <div id="version-badge" class="version-badge">v5.4 • Ari 32-Bit &amp; Imán Corazones</div>
+      <div id="version-badge" class="version-badge">v5.5 • Presets Fijos &amp; Reembolso Armas</div>
     </div>
 
     <!-- Mapa del Mundo (8 Regiones: 3 Jugables + 5 Placeholders) -->
@@ -191,7 +191,7 @@
           <div class="talents-top-stats">
             <span class="snes-box map-stat-pill">🪙 <span id="talents-coins-text">0</span></span>
             <span class="snes-box map-stat-pill">PODER: NV. <span id="talents-power-text">0</span></span>
-            <button id="talents-reset-btn" class="snes-btn danger-btn">REEMBOLSAR</button>
+            <button id="talents-reset-btn" class="snes-btn danger-btn">REEMBOLSAR TALENTOS</button>
           </div>
         </div>
 
@@ -214,12 +214,13 @@
       <div class="snes-box panel skin-panel">
         <div class="snes-tag" id="skin-mode-tag">EXPEDICIÓN</div>
         <h2>ELIGE TU PERSONAJE</h2>
-        <p class="subtitle">Selecciona tu skin y arma equipada antes de entrar a la acción.</p>
+        <p class="subtitle">Los 10 presets son fijos. Usa el slot CUSTOM y el Vestidor para tu skin personalizada.</p>
         <div id="skin-grid" class="skin-grid"></div>
         <div id="skin-weapon-strip" class="skin-weapon-strip"></div>
         <div class="modal-actions">
           <button id="skin-back-btn" class="snes-btn secondary-btn">VOLVER</button>
-          <button id="skin-wardrobe-btn" class="snes-btn wardrobe-cta">🎨 PERSONALIZAR</button>
+          <button id="skin-reset-btn" class="snes-btn danger-btn">↺ RESTAURAR</button>
+          <button id="skin-wardrobe-btn" class="snes-btn wardrobe-cta">🎨 EDITAR CUSTOM</button>
           <button id="skin-play-btn" class="snes-btn primary-btn">¡JUGAR!</button>
         </div>
       </div>
@@ -234,6 +235,7 @@
             <h2>PERSONALIZA TU HÉROE</h2>
           </div>
           <div class="wardrobe-top-actions">
+            <button id="wardrobe-reset-btn" class="snes-btn danger-btn">↺ RESTABLECER</button>
             <button id="wardrobe-random-btn" class="snes-btn secondary-btn">🎲 ALEATORIO</button>
             <button id="wardrobe-back-btn" class="snes-btn primary-btn">GUARDAR Y VOLVER</button>
           </div>
@@ -243,9 +245,9 @@
           <div class="wardrobe-stage-col">
             <div class="snes-box wardrobe-stage">
               <canvas id="wardrobe-preview-canvas" width="160" height="184"></canvas>
-              <div class="wardrobe-stage-label" id="wardrobe-stage-label">PERSPECTIVA 3/4 HD</div>
+              <div class="wardrobe-stage-label" id="wardrobe-stage-label">SLOT CUSTOM • 3/4 HD</div>
             </div>
-            <div class="wardrobe-presets-label">PRESETS CLÁSICOS (1 CLIC)</div>
+            <div class="wardrobe-presets-label">COPIAR BASE A CUSTOM</div>
             <div id="wardrobe-presets" class="wardrobe-presets"></div>
           </div>
 
@@ -422,8 +424,8 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=5.4"></script>
-  <script src="audio.js?v=5.4"></script>
-  <script src="game.js?v=5.4"></script>
+  <script src="sprites.js?v=5.5"></script>
+  <script src="audio.js?v=5.5"></script>
+  <script src="game.js?v=5.5"></script>
 </body>
 </html>

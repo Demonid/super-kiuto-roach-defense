@@ -827,9 +827,19 @@ input[type="range"] {
 
 .skin-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.skin-card.skin-card-custom {
+  background: linear-gradient(180deg, #4b2a7a 0%, #241242 100%);
+  border-color: #c084fc;
+}
+
+.skin-card.skin-card-custom.selected {
+  border-color: #ffd147;
+  box-shadow: 0 0 0 2px #ffd147, 0 0 12px rgba(192, 132, 252, 0.55);
 }
 
 .skin-card {
@@ -1910,6 +1920,11 @@ input[type="range"] {
   margin-top: auto;
   padding: 6px 8px;
   font-size: 11px;
+}
+.card-btn-refund {
+  margin-top: 4px;
+  padding: 4px 6px;
+  font-size: 10px;
 }
 
 .skin-weapon-strip {

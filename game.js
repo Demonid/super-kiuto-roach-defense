@@ -96,6 +96,7 @@
   const skinGridEl = document.getElementById('skin-grid');
   const skinWeaponStrip = document.getElementById('skin-weapon-strip');
   const skinBackBtn = document.getElementById('skin-back-btn');
+  const skinResetBtn = document.getElementById('skin-reset-btn');
   const skinWardrobeBtn = document.getElementById('skin-wardrobe-btn');
   const skinPlayBtn = document.getElementById('skin-play-btn');
 
@@ -104,6 +105,7 @@
   const wardrobeStageLabel = document.getElementById('wardrobe-stage-label');
   const wardrobePresetsEl = document.getElementById('wardrobe-presets');
   const wardrobeControlsEl = document.getElementById('wardrobe-controls');
+  const wardrobeResetBtn = document.getElementById('wardrobe-reset-btn');
   const wardrobeRandomBtn = document.getElementById('wardrobe-random-btn');
   const wardrobeBackBtn = document.getElementById('wardrobe-back-btn');
 
@@ -342,7 +344,17 @@
     if (hudWeaponBadge) hudWeaponBadge.textContent = getWeapon().shortName;
   }
 
-  // ---- SKINS ----
+  function getActiveOutfit(skinId = save.selectedSkin) {
+    if (skinId === 'custom') {
+      return { ...(window.Sprites.outfitPresets ? window.Sprites.outfitPresets.kiuto : {}), ...(save.outfit || {}) };
+    }
+    if (window.Sprites.outfitPresets && window.Sprites.outfitPresets[skinId]) {
+      return window.Sprites.outfitPresets[skinId];
+    }
+    return window.Sprites.outfitPresets ? window.Sprites.outfitPresets.kiuto : (save.outfit || {});
+  }
+
+  // ---- SKINS (10 presets fijos + 1 slot CUSTOM editable) ----
   const SKIN_LIST = [
     { id: 'kiuto',   name: 'KIUTO' },
     { id: 'jimenez', name: 'JIMENEZ' },
@@ -354,6 +366,7 @@
     { id: 'edu',     name: 'EDU' },
     { id: 'pez',     name: 'PEZ' },
     { id: 'zorra',   name: 'ARI' },
+    { id: 'custom',  name: 'CUSTOM', isCustom: true },
   ];
 
   // ---- 8 REGIONS (3 PLAYABLE x 20 LEVELS + 5 PLACEHOLDERS) ----
@@ -970,6 +983,21 @@
         renderTalentsScreen();
       });
       card.appendChild(btn);
+      if (unlocked && wp.cost > 0) {
+        const refBtn = document.createElement('button');
+        refBtn.className = 'snes-btn danger-btn card-btn-refund';
+        refBtn.textContent = `REEMBOLSAR (+🪙 ${wp.cost})`;
+        refBtn.addEventListener('click', () => {
+          window.sound.init();
+          save.coins += wp.cost;
+          save.unlockedWeapons = save.unlockedWeapons.filter((id) => id !== wp.id);
+          if (save.selectedWeapon === wp.id) save.selectedWeapon = 'rifle';
+          window.sound.playWaveClear();
+          persistSave();
+          renderTalentsScreen();
+        });
+        card.appendChild(refBtn);
+      }
       weaponGridEl.appendChild(card);
     });
 
@@ -1105,26 +1133,25 @@
     skinGridEl.innerHTML = '';
     SKIN_LIST.forEach((sk, idx) => {
       const card = document.createElement('button');
-      card.className = 'skin-card' + (save.selectedSkin === sk.id ? ' selected' : '');
+      card.className = 'skin-card' + (sk.isCustom ? ' skin-card-custom' : '') + (save.selectedSkin === sk.id ? ' selected' : '');
       const preview = document.createElement('canvas');
       preview.width = 48;
       preview.height = 56;
       const pctx = preview.getContext('2d');
       pctx.imageSmoothingEnabled = false;
-      const spriteFrame = window.Sprites.skins[sk.id].frames[0];
+      const spriteFrame = sk.isCustom && window.Sprites.buildCustomHero
+        ? window.Sprites.buildCustomHero(getActiveOutfit('custom')).frames[0]
+        : (window.Sprites.skins[sk.id] ? window.Sprites.skins[sk.id].frames[0] : window.Sprites.skins.kiuto.frames[0]);
       pctx.drawImage(spriteFrame, 4, 2, 40, 52);
       const nameEl = document.createElement('span');
       nameEl.className = 'skin-name';
-      nameEl.textContent = sk.name;
+      nameEl.textContent = sk.isCustom ? '✎ CUSTOM' : sk.name;
       card.appendChild(preview);
       card.appendChild(nameEl);
       card.addEventListener('click', () => {
         window.sound.init();
         window.sound.playHit(false);
         save.selectedSkin = sk.id;
-        if (window.Sprites.outfitPresets && window.Sprites.outfitPresets[sk.id]) {
-          save.outfit = { ...window.Sprites.outfitPresets[sk.id] };
-        }
         persistSave();
         gpMenu.skinIdx = idx;
         renderSkinGrid();
@@ -1162,19 +1189,19 @@
     const cat = window.Sprites.customCatalog;
     if (!cat) return;
 
-    // Presets clásicos (1 clic)
+    // Copiar base de un preset al slot CUSTOM (los presets nunca se modifican)
     wardrobePresetsEl.innerHTML = '';
-    SKIN_LIST.forEach((sk) => {
+    SKIN_LIST.filter((s) => !s.isCustom).forEach((sk) => {
       const btn = document.createElement('button');
       btn.className = 'snes-btn secondary-btn preset-pill';
       btn.textContent = sk.name;
       btn.addEventListener('click', () => {
         window.sound.init();
         window.sound.playHit(false);
-        save.selectedSkin = sk.id;
-        if (window.Sprites.outfitPresets[sk.id]) {
+        if (window.Sprites.outfitPresets && window.Sprites.outfitPresets[sk.id]) {
           save.outfit = { ...window.Sprites.outfitPresets[sk.id] };
         }
+        save.selectedSkin = 'custom';
         persistSave();
         renderWardrobeUI();
       });
@@ -1210,6 +1237,7 @@
           window.sound.init();
           window.sound.playHit(false);
           save.outfit[sec.key] = it.id;
+          save.selectedSkin = 'custom';
           persistSave();
           renderWardrobeUI();
         });
@@ -1229,6 +1257,7 @@
             window.sound.init();
             window.sound.playHit(false);
             save.outfit[sec.colorKey] = col.id;
+            save.selectedSkin = 'custom';
             persistSave();
             renderWardrobeUI();
           });
@@ -1241,7 +1270,7 @@
     });
 
     const wp = getWeapon();
-    if (wardrobeStageLabel) wardrobeStageLabel.textContent = `PERSPECTIVA 3/4 • ${wp.shortName}`;
+    if (wardrobeStageLabel) wardrobeStageLabel.textContent = `SLOT CUSTOM • ${wp.shortName}`;
   }
 
   function renderWardrobePreview() {
@@ -1282,6 +1311,32 @@
 
   if (menuWardrobeBtn) menuWardrobeBtn.addEventListener('click', () => { window.sound.init(); openWardrobe('menu'); });
   if (skinWardrobeBtn) skinWardrobeBtn.addEventListener('click', () => { window.sound.init(); openWardrobe('skin'); });
+  if (skinResetBtn) {
+    skinResetBtn.addEventListener('click', () => {
+      window.sound.init();
+      window.sound.playWaveClear();
+      save.selectedSkin = 'kiuto';
+      if (window.Sprites.outfitPresets && window.Sprites.outfitPresets.kiuto) {
+        save.outfit = { ...window.Sprites.outfitPresets.kiuto };
+      }
+      gpMenu.skinIdx = 0;
+      persistSave();
+      renderSkinGrid();
+      refreshGamepadFocus();
+    });
+  }
+  if (wardrobeResetBtn) {
+    wardrobeResetBtn.addEventListener('click', () => {
+      window.sound.init();
+      window.sound.playWaveClear();
+      if (window.Sprites.outfitPresets && window.Sprites.outfitPresets.kiuto) {
+        save.outfit = { ...window.Sprites.outfitPresets.kiuto };
+      }
+      save.selectedSkin = 'custom';
+      persistSave();
+      renderWardrobeUI();
+    });
+  }
   if (wardrobeBackBtn) wardrobeBackBtn.addEventListener('click', closeWardrobe);
   if (wardrobeRandomBtn) {
     wardrobeRandomBtn.addEventListener('click', () => {
@@ -1301,6 +1356,7 @@
         bootColor: pick(cat.bootColors),
         accessory: pick(cat.accessories),
       };
+      save.selectedSkin = 'custom';
       persistSave();
       renderWardrobeUI();
     });
@@ -1647,9 +1703,6 @@
       else if (e.code === 'Enter') { launchGameWithSelectedSkin(); return; }
       else return;
       save.selectedSkin = SKIN_LIST[gpMenu.skinIdx].id;
-      if (window.Sprites.outfitPresets && window.Sprites.outfitPresets[save.selectedSkin]) {
-        save.outfit = { ...window.Sprites.outfitPresets[save.selectedSkin] };
-      }
       persistSave();
       renderSkinGrid();
       refreshGamepadFocus();
@@ -1681,7 +1734,7 @@
 
     return {
       skin: save.selectedSkin,
-      outfit: { ...(save.outfit || {}) },
+      outfit: { ...getActiveOutfit(save.selectedSkin) },
       weaponId: wp.id,
       isMoving: false,
       x: W / 2,
@@ -4132,9 +4185,9 @@
     drawRotatedSprite(window.Sprites.boss4.enraged, 56, 176 + bossBob, 0.22, 2.0, 0.95);
     drawRotatedSprite(window.Sprites.boss5.enraged, 424, 176 - bossBob, Math.PI - 0.22, 2.0, 0.95);
 
-    // Player's custom 3/4 Hero standing on the lower-left foreground terrace!
+    // Player's active 3/4 Hero standing on the lower-left foreground terrace!
     if (window.Sprites.buildCustomHero) {
-      const heroBuilt = window.Sprites.buildCustomHero(save.outfit);
+      const heroBuilt = window.Sprites.buildCustomHero(getActiveOutfit(save.selectedSkin));
       const hFrame = heroBuilt.frames[[0, 1, 0, 2][Math.floor(state.time * 4) % 4]];
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.beginPath(); ctx.ellipse(98, 242, 12, 4.5, 0, 0, Math.PI * 2); ctx.fill();
@@ -4384,7 +4437,7 @@
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.beginPath(); ctx.ellipse(p.x, p.y + 7.5, 7.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
       const alpha = p.invulnTimer > 0 && p.dashActiveTimer <= 0 && Math.floor(state.time * 24) % 2 === 0 ? 0.45 : 1;
-      const customHero = window.Sprites.buildCustomHero ? window.Sprites.buildCustomHero(p.outfit) : { frames: pFrames };
+      const customHero = window.Sprites.buildCustomHero ? window.Sprites.buildCustomHero(getActiveOutfit(p.skin)) : { frames: pFrames };
       const facingLeft = Math.cos(p.angle) < 0;
       const walkCycle = [1, 0, 2, 0];
       const heroFrame = p.isMoving ? customHero.frames[walkCycle[Math.floor(p.walkPhase) % 4]] : customHero.frames[0];

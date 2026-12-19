@@ -5093,20 +5093,23 @@
     renderBuildBar();
     updatePersistentUI();
 
-    const core = makeColossusPart('colossus_core', 'EL COLOSO DE LA FORJA', W / 2, WALL + 34, 24, 1450, true, 3);
-    const armL = makeColossusPart('colossus_arm_l', 'CAÑÓN DE PLASMA', W / 2 - 80, WALL + 38, 17, 920, false, 1);
-    const armR = makeColossusPart('colossus_arm_r', 'MARTILLO SÍSMICO', W / 2 + 80, WALL + 38, 17, 920, false, 1);
+    const core = makeColossusPart('colossus_core', 'EL COLOSO DE LA FORJA', W / 2, WALL + 34, 24, 2600, true, 3);
+    const armL = makeColossusPart('colossus_arm_l', 'CAÑÓN DE PLASMA', W / 2 - 80, WALL + 38, 17, 1500, false, 1);
+    const armR = makeColossusPart('colossus_arm_r', 'MARTILLO SÍSMICO', W / 2 + 80, WALL + 38, 17, 1500, false, 1);
     state.enemies.push(core, armL, armR);
     state.colossus = {
       core, armL, armR,
-      armLTimer: 1.8, armRTimer: 2.3,
-      wallTimer: 6.0, baitTimer: 8.5, soakTimer: 7.5,
+      armLTimer: 1.5, armRTimer: 1.9,
+      wallTimer: 4.8, wallQueue: 0, wallQueueTimer: 0,
+      baitTimer: 6.5, soakTimer: 6.2,
+      laneTimer: 5.5, laneWarn: null,
       baitCd: 0,
       chargeOrb: null,
       hasCharge: false,
       chargeTimer: 0,
       conduit: null,
       vulnTimer: 0,
+      shieldEnrageTimer: 0,
     };
 
     state.mode = 'playing';
@@ -5215,47 +5218,100 @@
       return;
     }
 
-    // Left Arm: Plasma Cannon (lasers & aimed burst)
+    const bothArmsAlive = !col.armL.dead && !col.armR.dead;
+    const enrageMult = (core.phase >= 3 && bothArmsAlive) ? 0.80 : 1.0;
+
+    // Furnace Lane Strike (vertical telegraphed floor lane that ignites into magma)
+    if (col.laneWarn) {
+      col.laneWarn.timer -= dt;
+      if (col.laneWarn.timer <= 0) {
+        const lw = col.laneWarn;
+        col.laneWarn = null;
+        window.sound.playExplosion();
+        addShake(5);
+        for (let y = WALL + 44; y < H - WALL - 12; y += 28) {
+          spawnMortar(lw.x, y, '#ff595e', 0.22, 0, 0);
+        }
+        if (Math.abs(p.x - lw.x) < lw.halfW + p.radius) {
+          damagePlayer(20, 'Horno de la Forja');
+        }
+      }
+    } else if (core.phase >= 2) {
+      col.laneTimer -= dt;
+      if (col.laneTimer <= 0) {
+        col.laneTimer = (core.phase >= 3 ? 4.4 : 6.0) * enrageMult;
+        col.laneWarn = { x: clamp(p.x, WALL + 32, W - WALL - 32), halfW: 20, timer: 1.05, maxTimer: 1.05 };
+        spawnFloatingText(col.laneWarn.x, WALL + 62, '¡SAL DEL CARRIL!', '#ff595e', true);
+      }
+    }
+
+    // Left Arm: Plasma Cannon (Twin Crossing Lasers & 5-shot plasma fan)
     if (!col.armL.dead) {
       col.armLTimer -= dt;
       if (col.armLTimer <= 0) {
-        col.armLTimer = core.phase >= 3 ? 2.5 : 3.2;
-        if (Math.random() < 0.55) {
+        col.armLTimer = (core.phase >= 3 ? 2.1 : core.phase >= 2 ? 2.5 : 2.9) * enrageMult;
+        if (Math.random() < 0.58) {
           const ang = Math.atan2(p.y - col.armL.y, p.x - col.armL.x);
-          state.lasers.push({ x: col.armL.x, y: col.armL.y, angle: ang, rotSpeed: core.phase >= 2 ? 0.14 : 0, warnTimer: 0.92, fireTimer: 0.65, fired: false });
+          if (core.phase >= 2) {
+            // Twin sweeping scissor lasers
+            state.lasers.push({ x: col.armL.x, y: col.armL.y, angle: ang - 0.32, rotSpeed: 0.26, warnTimer: 0.85, fireTimer: 0.72, fired: false });
+            state.lasers.push({ x: col.armL.x, y: col.armL.y, angle: ang + 0.32, rotSpeed: -0.26, warnTimer: 0.85, fireTimer: 0.72, fired: false });
+          } else {
+            state.lasers.push({ x: col.armL.x, y: col.armL.y, angle: ang, rotSpeed: 0.2, warnTimer: 0.88, fireTimer: 0.68, fired: false });
+          }
         } else {
           const baseA = Math.atan2(p.y - col.armL.y, p.x - col.armL.x);
-          for (let k = -1; k <= 1; k++) {
-            const a = baseA + k * 0.22;
-            state.enemyBullets.push({ x: col.armL.x, y: col.armL.y + 10, vx: Math.cos(a) * 112, vy: Math.sin(a) * 112, radius: 3.4, damage: 14, life: 3.0, color: '#52ffea', source: 'Cañón de Plasma' });
+          const half = core.phase >= 2 ? 2 : 1;
+          for (let k = -half; k <= half; k++) {
+            const a = baseA + k * 0.19;
+            state.enemyBullets.push({ x: col.armL.x, y: col.armL.y + 10, vx: Math.cos(a) * 124, vy: Math.sin(a) * 124, radius: 3.4, damage: 15, life: 3.1, color: '#52ffea', source: 'Cañón de Plasma' });
           }
         }
       }
     }
 
-    // Right Arm: Seismic Hammer (swirlies/mortars & ring)
+    // Right Arm: Seismic Hammer (3-5 staggered swirlies + molten puddle + radial ring)
     if (!col.armR.dead) {
       col.armRTimer -= dt;
       if (col.armRTimer <= 0) {
-        col.armRTimer = core.phase >= 3 ? 2.7 : 3.4;
-        const count = core.phase >= 2 ? 3 : 2;
-        for (let k = 0; k < count; k++) {
-          const mx = clamp(p.x + rand(-48, 48), WALL + 24, W - WALL - 24);
-          const my = clamp(p.y + rand(-36, 36), WALL + 72, H - WALL - 20);
-          state.mortars.push({ x: mx, y: my, radius: 22, timer: 1.05 + k * 0.22, maxTimer: 1.05 + k * 0.22, burstShots: 6, color: '#ff9f1c', dropHazardRadius: 0 });
+        col.armRTimer = (core.phase >= 3 ? 2.2 : core.phase >= 2 ? 2.7 : 3.1) * enrageMult;
+        if (Math.random() < 0.62) {
+          const count = core.phase >= 3 ? 5 : core.phase >= 2 ? 4 : 3;
+          for (let k = 0; k < count; k++) {
+            const mx = clamp(p.x + rand(-64, 64), WALL + 24, W - WALL - 24);
+            const my = clamp(p.y + rand(-48, 48), WALL + 72, H - WALL - 20);
+            state.mortars.push({ x: mx, y: my, radius: 22, timer: 0.98 + k * 0.2, maxTimer: 0.98 + k * 0.2, burstShots: core.phase >= 2 ? 8 : 6, color: '#ff9f1c', dropHazardRadius: (core.phase >= 2 && k === 0) ? 18 : 0 });
+          }
+        } else {
+          // Seismic ring burst
+          const n = core.phase >= 2 ? 12 : 10;
+          const off = state.time * 1.4;
+          for (let k = 0; k < n; k++) {
+            const a = off + (Math.PI * 2 * k) / n;
+            state.enemyBullets.push({ x: col.armR.x, y: col.armR.y + 8, vx: Math.cos(a) * 108, vy: Math.sin(a) * 108, radius: 3.5, damage: 15, life: 3.2, color: '#ff9f1c', source: 'Martillo Sísmico' });
+          }
         }
       }
     }
 
-    // Core: Energy wall with clear safe gap
+    // Core: Double staggered Energy Wall with shifting safe gaps!
     col.wallTimer -= dt;
     if (col.wallTimer <= 0) {
-      col.wallTimer = core.phase >= 3 ? 5.2 : 6.8;
-      const gap = Math.floor(rand(1, 9));
-      for (let k = 0; k <= 10; k++) {
-        if (k === gap || k === gap + 1) continue;
-        const bx = WALL + 24 + k * ((W - WALL * 2 - 48) / 10);
-        state.enemyBullets.push({ x: bx, y: WALL + 44, vx: 0, vy: 82 + core.phase * 8, radius: 3.6, damage: 14, life: 3.6, color: '#ff595e', source: 'Muro del Coloso' });
+      col.wallTimer = (core.phase >= 3 ? 4.8 : 6.0) * enrageMult;
+      col.wallQueue = core.phase >= 2 ? 2 : 1;
+      col.wallQueueTimer = 0;
+    }
+    if (col.wallQueue > 0) {
+      col.wallQueueTimer -= dt;
+      if (col.wallQueueTimer <= 0) {
+        col.wallQueue -= 1;
+        col.wallQueueTimer = 1.15;
+        const gap = Math.floor(rand(1, 9));
+        for (let k = 0; k <= 10; k++) {
+          if (k === gap || k === gap + 1) continue;
+          const bx = WALL + 24 + k * ((W - WALL * 2 - 48) / 10);
+          state.enemyBullets.push({ x: bx, y: WALL + 44, vx: 0, vy: 90 + core.phase * 10, radius: 3.6, damage: 15, life: 3.6, color: '#ff595e', source: 'Muro del Coloso' });
+        }
       }
     }
 
@@ -5263,19 +5319,19 @@
     if (core.phase >= 2) {
       col.baitTimer -= dt;
       if (col.baitTimer <= 0) {
-        col.baitTimer = 9.0;
-        col.baitCd = 3.0;
-        p.markedTimer = 3.0;
+        col.baitTimer = 7.5 * enrageMult;
+        col.baitCd = 2.8;
+        p.markedTimer = 2.8;
         spawnFloatingText(p.x, p.y - 16, '¡DEJA EL CHARCO EN ORILLA!', '#d946ef', true);
       }
       // Core: Soak Zone
       col.soakTimer -= dt;
       if (col.soakTimer <= 0 && !state.raidZone) {
-        col.soakTimer = 11.5;
+        col.soakTimer = (core.phase >= 3 ? 8.0 : 10.0) * enrageMult;
         state.raidZone = {
           x: rand(WALL + 70, W - WALL - 70),
           y: rand(WALL + 100, H - WALL - 46),
-          radius: 22, color: '#52ffea', timer: 5.5, maxTimer: 5.5,
+          radius: 22, color: '#52ffea', timer: 5.0, maxTimer: 5.0,
           mode: 'soak', label: '¡ABSORBE (SOAK)!', soakTime: 0,
         };
       }
@@ -5286,6 +5342,16 @@
     const col = state.colossus;
     if (!col || !col.core) return;
     const { core, armL, armR } = col;
+
+    // Furnace Lane telegraph overlay
+    if (col.laneWarn) {
+      const lw = col.laneWarn;
+      const prog = 1 - clamp(lw.timer / lw.maxTimer, 0, 1);
+      ctx.fillStyle = `rgba(255, 89, 94, ${0.14 + prog * 0.24})`;
+      ctx.fillRect(lw.x - lw.halfW, WALL + 38, lw.halfW * 2, H - WALL * 2 - 38);
+      ctx.strokeStyle = '#ff595e'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(lw.x - lw.halfW, WALL + 38, lw.halfW * 2, H - WALL * 2 - 38);
+    }
 
     // Armored chassis bolted to top wall
     ctx.save();

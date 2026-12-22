@@ -2173,3 +2173,338 @@ input[type="range"] {
     max-height: none;
   }
 }
+
+/* =========================================================
+   ESCALADO RESPONSIVE GLOBAL (v5.26)
+   Adapta tipografía y HUD con vmin + clamp() para todas las
+   resoluciones (720p, 1080p, 1440p, 4K y ultrawide 21:9)
+   sin afectar el diseño compacto en móviles táctiles.
+   ========================================================= */
+:root {
+  --fs-xs: clamp(11.5px, 1.35vmin, 19px);
+  --fs-sm: clamp(12.5px, 1.5vmin, 22px);
+  --fs-md: clamp(14px, 1.7vmin, 25px);
+  --fs-lg: clamp(18px, 2.2vmin, 32px);
+  --fs-banner: clamp(26px, 3.2vmin, 52px);
+  --fs-banner-sub: clamp(13px, 1.6vmin, 26px);
+  --ui-pad: clamp(10px, 1.4vmin, 24px);
+}
+
+/* HUD principal */
+#hud {
+  padding: var(--ui-pad) clamp(12px, 1.8vmin, 28px);
+  gap: clamp(8px, 1vmin, 16px);
+}
+
+.hud-top-left {
+  width: auto;
+  max-width: 34vw;
+  gap: clamp(5px, 0.7vmin, 10px);
+}
+
+.hud-toggles {
+  gap: clamp(5px, 0.7vmin, 10px);
+  flex-wrap: wrap;
+}
+
+.toggle-pill,
+.hud-weapon-pill,
+.hud-aegis-pill {
+  font-size: var(--fs-xs);
+  padding: clamp(5px, 0.65vmin, 10px) clamp(8px, 1vmin, 15px);
+  white-space: nowrap;
+}
+
+.hud-top-center {
+  gap: clamp(6px, 0.9vmin, 14px);
+  min-width: 0;
+}
+
+.stage-badge {
+  font-size: var(--fs-sm);
+  padding: clamp(6px, 0.75vmin, 12px) clamp(12px, 1.5vmin, 24px);
+  gap: clamp(7px, 0.9vmin, 14px);
+  white-space: nowrap;
+}
+
+.boss-box {
+  width: min(clamp(320px, 44vw, 720px), 52vw);
+  padding: clamp(6px, 0.85vmin, 13px) clamp(10px, 1.2vmin, 18px);
+}
+
+.boss-name {
+  font-size: var(--fs-sm);
+}
+
+.boss-meta {
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.boss-pip {
+  width: clamp(11px, 1.3vmin, 20px);
+  height: clamp(11px, 1.3vmin, 20px);
+}
+
+.boss-track {
+  height: clamp(12px, 1.55vmin, 24px);
+}
+
+.hud-top-right {
+  gap: clamp(6px, 0.8vmin, 12px);
+  flex-wrap: nowrap;
+}
+
+.coin-box,
+.score-box {
+  padding: clamp(5px, 0.65vmin, 10px) clamp(9px, 1.1vmin, 18px);
+}
+
+.score-label {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+}
+
+#hud-coins-text {
+  font-size: var(--fs-md);
+  white-space: nowrap;
+}
+
+#score-text {
+  font-size: var(--fs-lg);
+}
+
+.combo-box {
+  font-size: var(--fs-md);
+  padding: clamp(6px, 0.75vmin, 12px) clamp(9px, 1.1vmin, 16px);
+}
+
+.icon-btn {
+  font-size: var(--fs-xs);
+  padding: clamp(7px, 0.9vmin, 14px) clamp(10px, 1.3vmin, 20px);
+  white-space: nowrap;
+}
+
+/* Panel inferior de vida, dash y build */
+.hud-bottom-center {
+  bottom: clamp(10px, 1.4vmin, 24px);
+  width: min(clamp(460px, 50vw, 840px), 92vw);
+  gap: clamp(5px, 0.75vmin, 12px);
+}
+
+.player-vitals {
+  padding: clamp(6px, 0.9vmin, 14px) clamp(10px, 1.4vmin, 22px);
+  gap: clamp(10px, 1.5vmin, 24px);
+}
+
+.bar-label {
+  font-size: var(--fs-xs);
+  margin-bottom: clamp(3px, 0.45vmin, 7px);
+}
+
+.bar-track {
+  height: clamp(11px, 1.35vmin, 22px);
+}
+
+.build-chip {
+  font-size: var(--fs-xs);
+  padding: clamp(3px, 0.4vmin, 7px) clamp(6px, 0.75vmin, 12px);
+}
+
+.build-chip .lv {
+  font-size: calc(var(--fs-xs) * 0.9);
+}
+
+/* Banner de nivel / jefe */
+.banner-box {
+  padding: clamp(12px, 1.6vmin, 24px) clamp(24px, 3.6vmin, 56px);
+}
+
+#wave-banner h2 {
+  font-size: var(--fs-banner);
+}
+
+#wave-banner p {
+  font-size: var(--fs-banner-sub);
+}
+
+/* Portada, botones y paneles */
+.title-edition-tag,
+.credits-line,
+.title-footer,
+.version-badge {
+  font-size: var(--fs-xs);
+}
+
+.title-menu {
+  width: min(clamp(380px, 38vw, 560px), 92vw);
+  padding: clamp(12px, 1.5vmin, 22px) clamp(14px, 1.7vmin, 24px);
+}
+
+.menu-item {
+  font-size: var(--fs-xs);
+  padding: clamp(8px, 1vmin, 14px) clamp(10px, 1.2vmin, 18px);
+}
+
+.menu-featured {
+  font-size: var(--fs-sm);
+  padding: clamp(10px, 1.25vmin, 18px) clamp(14px, 1.6vmin, 24px);
+}
+
+.snes-tag {
+  font-size: var(--fs-xs);
+}
+
+.panel h2 {
+  font-size: clamp(22px, 2.6vmin, 38px);
+}
+
+.subtitle {
+  font-size: var(--fs-sm);
+}
+
+.primary-btn {
+  font-size: var(--fs-sm);
+}
+
+.secondary-btn,
+.danger-btn {
+  font-size: var(--fs-xs);
+}
+
+.upgrade-panel {
+  max-width: min(clamp(740px, 74vw, 1120px), 94vw);
+}
+
+.upgrade-title {
+  font-size: var(--fs-sm);
+}
+
+.upgrade-desc {
+  font-size: var(--fs-xs);
+}
+
+.upgrade-tag,
+.upgrade-lvl {
+  font-size: calc(var(--fs-xs) * 0.92);
+}
+
+.map-panel,
+.talents-panel {
+  width: min(clamp(860px, 80vw, 1280px), 94vw);
+}
+
+.map-node-name {
+  font-size: var(--fs-sm);
+}
+
+.map-node-num,
+.map-node-theme,
+.map-node-prog,
+.map-badge,
+.map-stat-pill,
+.section-heading {
+  font-size: var(--fs-xs);
+}
+
+.card-head {
+  font-size: var(--fs-sm);
+}
+
+.card-sub,
+.card-stat,
+.card-btn,
+.summary-item .label,
+.death-log-box {
+  font-size: var(--fs-xs);
+}
+
+.summary-item .val {
+  font-size: var(--fs-lg);
+}
+
+/* Pantallas medianas/estrechas (laptops angostas o ventanas divididas) */
+@media (max-width: 900px) {
+  .stage-badge {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+  .hud-top-right {
+    gap: 5px;
+  }
+  .combo-box {
+    display: none;
+  }
+}
+
+/* Re-afirmar diseño compacto en teléfonos en horizontal */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  #hud {
+    padding: 6px 10px;
+  }
+  .stage-badge {
+    padding: 4px 10px;
+    font-size: 10px;
+    gap: 6px;
+  }
+  .boss-box {
+    width: min(320px, 46vw);
+    padding: 4px 8px;
+  }
+  .boss-name {
+    font-size: 11px;
+  }
+  .boss-meta {
+    font-size: 9px;
+  }
+  .boss-track {
+    height: 10px;
+  }
+  .boss-pip {
+    width: 9px;
+    height: 9px;
+  }
+  .coin-box,
+  .score-box {
+    padding: 3px 8px;
+  }
+  .score-label {
+    font-size: 8px;
+  }
+  #hud-coins-text {
+    font-size: 11px;
+  }
+  #score-text {
+    font-size: 13px;
+  }
+  .toggle-pill,
+  .hud-weapon-pill,
+  .hud-aegis-pill,
+  .icon-btn {
+    font-size: 10px;
+    padding: 4px 7px;
+  }
+  .hud-bottom-center {
+    bottom: 6px;
+    width: min(330px, 50vw);
+    gap: 3px;
+  }
+  .player-vitals {
+    padding: 4px 8px;
+    gap: 8px;
+  }
+  .bar-label {
+    font-size: 9px;
+    margin-bottom: 2px;
+  }
+  .bar-track {
+    height: 8px;
+  }
+  .build-chip {
+    padding: 2px 4px;
+    font-size: 9px;
+  }
+}

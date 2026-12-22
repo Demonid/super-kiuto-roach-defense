@@ -10,8 +10,11 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: #0b0a10;
-  font-family: 'Courier New', Consolas, 'Lucida Console', monospace;
+  font-family: 'Rubik', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   color: #f8f6f0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
 }
 
 #game-wrapper {
@@ -2507,6 +2510,62 @@ input[type="range"] {
 
 .summary-item .val {
   font-size: var(--fs-lg);
+}
+
+/* Mejora global de legibilidad tipográfica (v5.28) */
+body,
+button,
+input,
+select {
+  font-family: 'Rubik', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.snes-btn {
+  letter-spacing: 0.04em;
+}
+
+.card-sub,
+.upgrade-desc,
+.map-node-theme,
+.map-detail-desc,
+.subtitle {
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: #e6edff;
+}
+
+.card-head,
+.map-node-name,
+.upgrade-title,
+.bar-label,
+.stage-badge,
+.boss-name,
+.boss-meta,
+.score-label {
+  letter-spacing: 0.03em;
+}
+
+#score-text,
+#hud-coins-text,
+#hp-text,
+#dash-text,
+#enemies-left,
+.summary-item .val {
+  font-variant-numeric: tabular-nums;
+}
+
+.death-log-box {
+  font-family: 'Consolas', 'Cascadia Mono', ui-monospace, monospace;
+  line-height: 1.5;
+  color: #eef2ff;
+}
+
+.hud-top-left,
+.hud-top-center,
+.hud-top-right,
+.player-vitals {
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85);
 }
 
 @media (max-width: 960px) {

@@ -1,8 +1,11 @@
-const CACHE_NAME = 'kiuto-roach-v51';
+const CACHE_NAME = 'kiuto-roach-v52';
 const ASSETS = [
   './',
   './index.html',
-  './style.css',
+  './css/base.css',
+  './css/hud.css',
+  './css/menus.css',
+  './css/responsive.css',
   './sprites.js',
   './audio.js',
   './game.js',

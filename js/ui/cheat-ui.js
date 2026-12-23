@@ -28,6 +28,22 @@ function tryUnlockCheat() {
 }
 if (menuCheatBtn) menuCheatBtn.addEventListener('click', () => { window.sound.init(); openCheatModal(); });
 if (pauseCheatBtn) pauseCheatBtn.addEventListener('click', () => { window.sound.init(); openCheatModal(); });
+// Hidden dev/sandbox access: tap version badge 5 times to open Cheat Mode
+const _verBadge = document.getElementById('version-badge');
+if (_verBadge) {
+  let _vbClicks = 0, _vbTimer = null;
+  _verBadge.style.cursor = 'pointer';
+  _verBadge.addEventListener('click', () => {
+    _vbClicks += 1;
+    clearTimeout(_vbTimer);
+    _vbTimer = setTimeout(() => { _vbClicks = 0; }, 1600);
+    if (_vbClicks >= 5) {
+      _vbClicks = 0;
+      if (window.sound) window.sound.init();
+      openCheatModal();
+    }
+  });
+}
 if (cheatUnlockBtn) cheatUnlockBtn.addEventListener('click', tryUnlockCheat);
 if (cheatPassInput) cheatPassInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') tryUnlockCheat(); });
 if (cheatLockCloseBtn) cheatLockCloseBtn.addEventListener('click', () => cheatScreen.classList.add('hidden'));

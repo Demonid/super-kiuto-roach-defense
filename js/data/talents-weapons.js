@@ -48,6 +48,20 @@ const WEAPONS = [
     dmg: 46, fireRate: 1.9, pellets: 1, spread: 0.02, bulletSpeed: 235, bulletSize: 4.0,
     life: 1.4, knockback: 80, procCoeff: 1.0, splashR: 22, color: '#b54cff',
   },
+  {
+    id: 'prism', name: 'LÁSER PRISMÁTICO', shortName: 'PRISMA', cost: 80, icon: '💎',
+    desc: 'Haces veloces de precisión quirúrgica con máxima activación de efectos.',
+    statsLabel: '28 Daño • 6.2/s • Alcance Largo',
+    dmg: 28, fireRate: 6.2, pellets: 1, spread: 0.015, bulletSpeed: 390, bulletSize: 2.6,
+    life: 1.05, knockback: 40, procCoeff: 1.0, splashR: 0, color: '#52ffea',
+  },
+  {
+    id: 'astral', name: 'LANZADOR ASTRAL', shortName: 'ASTRAL', cost: 140, icon: '🌌',
+    desc: 'Dispara 2 orbes cósmicos explosivos con gran área de impacto.',
+    statsLabel: '2x74 Daño • 1.75/s • Área 28px',
+    dmg: 74, fireRate: 1.75, pellets: 2, spread: 0.09, bulletSpeed: 245, bulletSize: 4.2,
+    life: 1.35, knockback: 88, procCoeff: 0.85, splashR: 28, color: '#d946ef',
+  },
 ];
 
 function getWeapon(id = save.selectedWeapon) {

@@ -4,12 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0a10" />
+  <meta name="description" content="Super Kiuto Roach Defense: shooter roguelite arcade 1080p HD con 8 regiones, 160 niveles, 32 jefes, 6 armas, logros y Bestiario." />
+  <meta property="og:title" content="Super Kiuto Roach Defense" />
+  <meta property="og:description" content="Defiende tu arena a través de 8 regiones, 160 niveles y 32 jefes con 6 armas y temas estacionales." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.46</title>
+  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.47</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet" />
@@ -139,7 +146,7 @@
       <div class="title-wrapper">
         <div class="title-hero">
           <div class="title-hero-badges">
-            <div class="snes-tag title-edition-tag">1080p HD • v5.46</div>
+            <div class="snes-tag title-edition-tag">1080p HD • v5.47</div>
             <div id="title-theme-badge" class="snes-tag title-theme-badge">🎄 NAVIDAD</div>
           </div>
           <h1 class="title-logo">SUPER KIUTO<span class="accent">ROACH DEFENSE</span></h1>
@@ -155,8 +162,8 @@
             <button id="menu-achievements-btn" class="snes-btn menu-item secondary-btn">🏆 LOGROS</button>
             <button id="menu-bestiary-btn" class="snes-btn menu-item secondary-btn">📖 BESTIARIO</button>
             <button id="menu-controls-btn" class="snes-btn menu-item secondary-btn">🎮 CONTROLES</button>
-            <button id="start-audio-btn" class="snes-btn menu-item secondary-btn">⚙ OPCIONES</button>
-            <button id="menu-cheat-btn" class="snes-btn menu-item secondary-btn">🧪 CHEAT MODE</button>
+            <button id="start-audio-btn" class="snes-btn menu-item menu-span-2 secondary-btn">⚙ OPCIONES</button>
+            <button id="menu-cheat-btn" class="snes-btn menu-item secondary-btn hidden">🧪 CHEAT MODE</button>
             <button id="title-fullscreen-btn" class="snes-btn menu-item menu-span-2 secondary-btn mobile-only">▶ PANTALLA COMPLETA</button>
             <button id="title-install-btn" class="snes-btn menu-item menu-span-2 secondary-btn mobile-only hidden">▶ INSTALAR APP</button>
           </div>
@@ -164,7 +171,7 @@
 
         <div class="title-footer">TECLADO, MOUSE O XBOX • PRESIONA A / ENTER</div>
       </div>
-      <div id="version-badge" class="version-badge">v5.46 • 8 Mundos Pulidos al 100%</div>
+      <div id="version-badge" class="version-badge">v5.47 • Edición Lanzamiento</div>
     </div>
 
     <!-- Mapa del Mundo (8 Regiones: 3 Jugables + 5 Placeholders) -->
@@ -341,7 +348,7 @@
           <button id="pause-options-btn" class="snes-btn secondary-btn pause-action-btn">⚙ OPCIONES</button>
           <button id="pause-controls-btn" class="snes-btn secondary-btn pause-action-btn">🎮 CONTROLES</button>
           <div class="pause-sub-grid">
-            <button id="pause-cheat-btn" class="snes-btn secondary-btn">CHEAT MODE</button>
+            <button id="pause-cheat-btn" class="snes-btn secondary-btn hidden">CHEAT MODE</button>
             <button class="snes-btn secondary-btn logs-btn">COPIAR LOGS</button>
           </div>
           <button id="pause-exit-btn" class="snes-btn danger-btn pause-action-btn hidden">SALIR AL MENÚ</button>
@@ -563,7 +570,6 @@
           <button id="copy-death-log-btn" class="snes-btn secondary-btn">COPIAR LOG DE MUERTE</button>
           <button id="end-talents-btn" class="snes-btn secondary-btn">TALENTOS Y ARMAS</button>
           <button id="end-map-btn" class="snes-btn secondary-btn">MAPA DEL MUNDO</button>
-          <button id="endless-btn" class="snes-btn secondary-btn hidden">MODO INFINITO</button>
           <button class="snes-btn secondary-btn logs-btn">COPIAR LOGS</button>
           <button id="end-menu-btn" class="snes-btn secondary-btn">MENÚ PRINCIPAL</button>
         </div>
@@ -576,25 +582,25 @@
   <script src="js/ui/dom.js?v=5.41"></script>
   <script src="js/core/diagnostics.js?v=5.30"></script>
   <script src="js/core/save.js?v=5.30"></script>
-  <script src="js/data/talents-weapons.js?v=5.45"></script>
+  <script src="js/data/talents-weapons.js?v=5.47"></script>
   <script src="js/data/skins.js?v=5.30"></script>
   <script src="js/data/worlds.js?v=5.46"></script>
   <script src="js/data/upgrades.js?v=5.30"></script>
   <script src="js/state.js?v=5.30"></script>
   <script src="js/ui/audio-ui.js?v=5.39"></script>
-  <script src="js/ui/achievements-ui.js?v=5.38"></script>
+  <script src="js/ui/achievements-ui.js?v=5.47"></script>
   <script src="js/ui/bestiary-ui.js?v=5.46"></script>
-  <script src="js/ui/cheat-ui.js?v=5.30"></script>
+  <script src="js/ui/cheat-ui.js?v=5.47"></script>
   <script src="js/ui/map-talents-ui.js?v=5.30"></script>
   <script src="js/ui/skins-ui.js?v=5.30"></script>
   <script src="js/ui/wardrobe-ui.js?v=5.30"></script>
   <script src="js/core/input.js?v=5.30"></script>
   <script src="js/core/helpers.js?v=5.46"></script>
-  <script src="js/gameplay/combat.js?v=5.42"></script>
+  <script src="js/gameplay/combat.js?v=5.47"></script>
   <script src="js/gameplay/upgrades-ui.js?v=5.30"></script>
   <script src="js/gameplay/bosses.js?v=5.46"></script>
-  <script src="js/gameplay/update.js?v=5.46"></script>
-  <script src="js/render/renderer.js?v=5.46"></script>
+  <script src="js/gameplay/update.js?v=5.47"></script>
+  <script src="js/render/renderer.js?v=5.47"></script>
   <script src="js/gameplay/colossus.js?v=5.41"></script>
 </body>
 </html>

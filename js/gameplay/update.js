@@ -35,6 +35,7 @@ function update(dt) {
     if (state.bannerTimer <= 0) { waveBanner.classList.add('hidden'); waveBanner.style.opacity = '1'; }
   }
   if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
+  if (state.screenFlash > 0) state.screenFlash = Math.max(0, state.screenFlash - dt * 1.4);
   if (state.mode !== 'playing') return;
   state.runTimeSec = (state.runTimeSec || 0) + dt;
   if (save.stats) {
@@ -585,7 +586,7 @@ function update(dt) {
     if (rz.mode === 'break_shield') {
       if (p.markedTimer > 0 && dist(p.x, p.y, rz.x, rz.y) <= rz.radius + 6) {
         p.markedTimer = 0; state.raidZone = null;
-        window.sound.playPhaseBreak(); addShake(9); spawnShockwave(rz.x, rz.y, 90, rz.color);
+        window.sound.playPhaseBreak(); addShake(9); state.screenFlash = 0.18; spawnShockwave(rz.x, rz.y, 90, rz.color);
         if (boss) {
           boss.shieldActive = false; boss.stunned = true; boss.stunTimer = 2.0;
           boss.hp = Math.max(1, boss.hp - Math.round(boss.maxHp * 0.15));

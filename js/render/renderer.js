@@ -1624,6 +1624,14 @@ function render() {
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, activeTheme() === 'halloween' ? 'rgba(28,8,40,0.44)' : activeTheme() === 'neon' ? 'rgba(16,6,34,0.4)' : 'rgba(4,4,12,0.34)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+  // Brief bright flash on boss kill / shield break
+  if (state.screenFlash > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.45, state.screenFlash * 1.5);
+    ctx.fillStyle = '#fff3c4';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
   // Upgraded fading combat particles
   for (const pt of state.particles) {
     const a = clamp(pt.life / (pt.maxLife || 0.35), 0, 1);

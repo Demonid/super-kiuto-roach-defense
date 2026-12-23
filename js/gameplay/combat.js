@@ -440,6 +440,7 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
 
     addShake(12);
     state.hitStop = 0.14;
+    state.screenFlash = e.isFinalBoss ? 0.28 : 0.18;
     bossBarContainer.classList.add('hidden');
     state.enemyBullets = [];
     state.lasers = [];

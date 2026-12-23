@@ -27,6 +27,12 @@ const BESTIARY_ENTRIES = [
   { type: 'w4_final',    name: 'Leviatán de la Ciénaga',region: 'IV',  icon: '☣️', boss: true },
   { type: 'w5_sub1',     name: 'Autómata de Bronce',    region: 'V',   icon: '🤖', boss: true },
   { type: 'w5_final',    name: 'Emperador de Obsidiana',region: 'V',   icon: '⚙️', boss: true },
+  { type: 'w6_sub1',     name: 'Centinela del Eclipse', region: 'VI',  icon: '🌘', boss: true },
+  { type: 'w6_final',    name: 'Arconte del Eclipse',   region: 'VI',  icon: '☀️', boss: true },
+  { type: 'w7_sub1',     name: 'Tejedor de Órbitas',    region: 'VII', icon: '🌀', boss: true },
+  { type: 'w7_final',    name: 'Núcleo Singular',       region: 'VII', icon: '🌌', boss: true },
+  { type: 'w8_sub1',     name: 'Paladín del Alba',      region: 'VIII',icon: '🛡️', boss: true },
+  { type: 'w8_final',    name: 'Soberano del Destino',  region: 'VIII',icon: '🏆', boss: true },
   { type: 'colossus_core', name: 'Coloso de la Forja',  region: 'RAID',icon: '⚙️', boss: true },
 ];
 

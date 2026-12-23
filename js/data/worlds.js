@@ -1,4 +1,4 @@
-// ---- 8 REGIONS (5 PLAYABLE x 20 LEVELS + 3 PLACEHOLDERS) ----
+// ---- 8 PLAYABLE REGIONS (8 x 20 = 160 LEVELS) ----
 const ROOMS_PER_WORLD = 20;
 const REGIONS = [
   {
@@ -137,9 +137,88 @@ const REGIONS = [
       'ALTO HORNO', 'CÚPULA DE MAGMA', 'ESCLUSA DE ESCORIA', 'ANTESALA IMPERIAL', 'TRONO DE OBSIDIANA',
     ],
   },
-  { idx: 5, id: 6, playable: false, num: 'VI',   name: 'CIUDADELA DEL ECLIPSE', theme: 'Próximamente', desc: 'Región en desarrollo para futuras expansiones.' },
-  { idx: 6, id: 7, playable: false, num: 'VII',  name: 'ABISMO ESTELAR',        theme: 'Próximamente', desc: 'Región en desarrollo para futuras expansiones.' },
-  { idx: 7, id: 8, playable: false, num: 'VIII', name: 'CUMBRE DEL DESTINO',    theme: 'Próximamente', desc: 'Región en desarrollo para futuras expansiones.' },
+  {
+    idx: 5, id: 6, playable: true, num: 'VI',
+    name: 'CIUDADELA DEL ECLIPSE',
+    theme: 'Penumbra Solar y Mármol',
+    desc: 'Cámara de sombras doradas, haces oscuros y guardianes del eclipse.',
+    hpMult: 7.4, dmgMult: 2.08, recPower: 'Nv. 36–46',
+    musicPool: ['world5', 'world7', 'world9'],
+    coinRewards: { 5: 44, 10: 62, 15: 84, 20: 155 },
+    enemies: ['w3_stalker', 'w3_priest', 'w2_knight', 'w3_sentinel', 'w2_pyro'],
+    obstacles: [
+      { x: 196, y: 68, w: 88, h: 20, type: 'eclipseAltar' },
+      { x: 96, y: 126, w: 26, h: 26, type: 'eclipsePillar' },
+      { x: W - 122, y: 126, w: 26, h: 26, type: 'eclipsePillar' },
+    ],
+    bosses: {
+      5:  { type: 'w6_sub1',  name: 'CENTINELA DEL ECLIPSE', bars: 4, barHp: 6200,  secPerBar: 19, radius: 16, speed: 47 },
+      10: { type: 'w6_sub2',  name: 'ORÁCULO DE PENUMBRA',   bars: 4, barHp: 7200,  secPerBar: 20, radius: 17, speed: 48 },
+      15: { type: 'w6_sub3',  name: 'HERALDO DEL OCASO',     bars: 4, barHp: 8400,  secPerBar: 20, radius: 17, speed: 48 },
+      20: { type: 'w6_final', name: 'ARCONTE DEL ECLIPSE',   bars: 5, barHp: 9600,  secPerBar: 21, radius: 18, speed: 49 },
+    },
+    rooms: [
+      'UMBRAL DE PENUMBRA', 'PÓRTICO DEL OCASO', 'PATIO DE MÁRMOL', 'GALERÍA DORADA', 'CÁMARA DEL CENTINELA',
+      'SALA DEL SOL NEGRO', 'CLOSTRO DE SOMBRAS', 'PUENTE DEL ECLIPSE', 'TORRE CREPUSCULAR', 'SANTUARIO DEL ORÁCULO',
+      'ATRIO DE LOS ECOS', 'NAVE DE BRONCE', 'ALTAR OSCURECIDO', 'PASILLO DEL ALBA', 'MIRADOR DEL HERALDO',
+      'ESCALA SOLAR', 'BÓVEDA DE CORONAS', 'SALÓN DE LOS ASTROS', 'ANTESALA DEL ARCONTE', 'TRONO DEL ECLIPSE',
+    ],
+  },
+  {
+    idx: 6, id: 7, playable: true, num: 'VII',
+    name: 'ABISMO ESTELAR',
+    theme: 'Nebulosa Astral y Gravedad',
+    desc: 'Plataformas suspendidas, fisuras cósmicas y energía estelar inestable.',
+    hpMult: 9.8, dmgMult: 2.34, recPower: 'Nv. 46–56',
+    musicPool: ['world6', 'world9', 'world5'],
+    coinRewards: { 5: 60, 10: 85, 15: 115, 20: 210 },
+    enemies: ['w3_acolyte', 'w3_stalker', 'w3_sentinel', 'w3_abom', 'w3_priest'],
+    obstacles: [
+      { x: 116, y: 78, w: 26, h: 26, type: 'starMonolith' },
+      { x: W - 142, y: 78, w: 26, h: 26, type: 'starMonolith' },
+      { x: 116, y: H - 104, w: 26, h: 26, type: 'starMonolith' },
+      { x: W - 142, y: H - 104, w: 26, h: 26, type: 'starMonolith' },
+    ],
+    bosses: {
+      5:  { type: 'w7_sub1',  name: 'TEJEDOR DE ÓRBITAS',    bars: 4, barHp: 8200,  secPerBar: 20, radius: 16, speed: 48 },
+      10: { type: 'w7_sub2',  name: 'ESPECTRO DE NEBULOSA',  bars: 4, barHp: 9600,  secPerBar: 20, radius: 17, speed: 49 },
+      15: { type: 'w7_sub3',  name: 'DEVORADOR DE ASTROS',   bars: 5, barHp: 10800, secPerBar: 21, radius: 17, speed: 48 },
+      20: { type: 'w7_final', name: 'NÚCLEO SINGULAR',       bars: 5, barHp: 12400, secPerBar: 22, radius: 18, speed: 49 },
+    },
+    rooms: [
+      'BORDE DEL VACÍO', 'SENDERO ESTELAR', 'ANILLO DE POLVO', 'CRUCE ORBITAL', 'TELAR DE ÓRBITAS',
+      'GRIETA MAGENTA', 'ESPEJO DE COMETAS', 'CORRIENTE ASTRAL', 'NUBE DE IONES', 'SANTUARIO ESPECTRAL',
+      'FOSA GRAVITACIONAL', 'ARCO DE QUÁSAR', 'OBSERVATORIO ROTO', 'LABERINTO SIDERAL', 'BOCA DEL DEVORADOR',
+      'HORIZONTE DE SUCESOS', 'CÚPULA DE ESTRELLAS', 'PASARELA DEL CÉNIT', 'ANTESALA SINGULAR', 'TRONO DEL ABISMO',
+    ],
+  },
+  {
+    idx: 7, id: 8, playable: true, num: 'VIII',
+    name: 'CUMBRE DEL DESTINO',
+    theme: 'Cima Celestial y Oro',
+    desc: 'El santuario supremo donde aguarda la prueba final de los 160 niveles.',
+    hpMult: 12.8, dmgMult: 2.65, recPower: 'Nv. 56+',
+    musicPool: ['world9', 'world7', 'world4'],
+    coinRewards: { 5: 85, 10: 120, 15: 165, 20: 300 },
+    enemies: ['w2_knight', 'w2_golem', 'w3_priest', 'w3_sentinel', 'w3_abom'],
+    obstacles: [
+      { x: 196, y: 66, w: 88, h: 20, type: 'dawnAltar' },
+      { x: 88, y: 124, w: 28, h: 28, type: 'dawnPillar' },
+      { x: W - 116, y: 124, w: 28, h: 28, type: 'dawnPillar' },
+    ],
+    bosses: {
+      5:  { type: 'w8_sub1',  name: 'PALADÍN DEL ALBA',      bars: 4, barHp: 10800, secPerBar: 20, radius: 17, speed: 48 },
+      10: { type: 'w8_sub2',  name: 'SERAFÍN DE CENIZA',     bars: 5, barHp: 12400, secPerBar: 21, radius: 17, speed: 49 },
+      15: { type: 'w8_sub3',  name: 'JUEZ DE LA CUMBRE',     bars: 5, barHp: 14200, secPerBar: 21, radius: 18, speed: 49 },
+      20: { type: 'w8_final', name: 'SOBERANO DEL DESTINO',  bars: 5, barHp: 16500, secPerBar: 22, radius: 19, speed: 50 },
+    },
+    rooms: [
+      'ESCALINATA DORADA', 'PUERTA DE LAS NUBES', 'TERRAZAS DEL ALBA', 'MIRADOR REAL', 'ALTAR DEL PALADÍN',
+      'GALERÍA DE MÁRMOL', 'PUENTE DEL HORIZONTE', 'CAMPANARIO CELESTIAL', 'JARDÍN DE CORONAS', 'CORO DEL SERAFÍN',
+      'ATRIO DEL JURAMENTO', 'NAVE RADIANTE', 'SALA DE LOS SELLOS', 'PASARELA DEL SOL', 'TRIBUNAL DE LA CUMBRE',
+      'MURALLA FINAL', 'BALCÓN DEL DESTINO', 'SANTUARIO SUPREMO', 'UMBRAL DEL SOBERANO', 'CUMBRE DEL DESTINO',
+    ],
+  },
 ];
 
 const PLAYABLE_WORLDS = REGIONS.filter((r) => r.playable);

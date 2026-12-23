@@ -1,4 +1,4 @@
-// ---- BOSS AI (12 UNIQUE BOSSES ACROSS 3 WORLDS) ----
+// ---- BOSS AI (32 UNIQUE ENCOUNTERS ACROSS 8 WORLDS) ----
 function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
   const target = state.player;
   state.bossElapsed += dt;
@@ -26,7 +26,10 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
   const spdMult = 1 + (b.phase - 1) * 0.1;
 
   // Guaranteed shield mechanic trigger at key boss phases (cannot be skipped by RNG or high DPS!)
-  const shieldTriggerPhases = (b.type === 'w1_final' || b.type === 'w4_final') ? [2, 4] : (b.type === 'w2_final' || b.type === 'w3_final') ? [3, 4] : b.type === 'w5_final' ? [3, 5] : [];
+  const shieldTriggerPhases = (b.type === 'w1_final' || b.type === 'w4_final') ? [2, 4]
+    : (b.type === 'w2_final' || b.type === 'w3_final') ? [3, 4]
+    : (b.type === 'w5_final' || b.type === 'w6_final' || b.type === 'w7_final' || b.type === 'w8_final') ? [3, 5]
+    : [];
   if (shieldTriggerPhases.includes(b.phase) && !b.shieldActive && !state.raidZone) {
     if (!b.shieldPhases) b.shieldPhases = {};
     if (!b.shieldPhases[b.phase]) {

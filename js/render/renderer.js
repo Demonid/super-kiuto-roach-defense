@@ -634,6 +634,90 @@ function buildWorldBgCanvas(w) {
       g.fillStyle = '#3d241c'; g.fillRect(bx - 5, by - 5, 10, 10);
       g.fillStyle = '#ff9f1c'; g.fillRect(bx - 2.5, by - 2.5, 5, 5);
     }
+  } else if (w.id === 6) {
+    // WORLD 6: Eclipse Citadel (deep twilight marble & golden solar rings)
+    g.fillStyle = '#090814'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#1b1630';
+    for (let x = 0; x < W; x += 24) { g.fillRect(x + 1, 1, 22, WALL - 3); g.fillRect(x + 1, H - WALL + 2, 22, WALL - 3); }
+    for (let y = WALL; y < H - WALL; y += 22) { g.fillRect(1, y + 1, WALL - 3, 20); g.fillRect(W - WALL + 2, y + 1, WALL - 3, 20); }
+    const tile = 20;
+    for (let y = WALL; y < H - WALL; y += tile) {
+      for (let x = WALL; x < W - WALL; x += tile) {
+        const hash = ((x * 23 + y * 17) % 9) - 4;
+        g.fillStyle = `rgb(${26 + hash},${22 + hash},${42 + hash * 1.4})`;
+        g.fillRect(x, y, tile, tile);
+        g.fillStyle = 'rgba(255, 210, 110, 0.08)'; g.fillRect(x + 1, y + 1, tile - 2, 1); g.fillRect(x + 1, y + 1, 1, tile - 2);
+        g.fillStyle = 'rgba(6, 4, 16, 0.42)'; g.fillRect(x, y + tile - 1, tile, 1); g.fillRect(x + tile - 1, y, 1, tile);
+      }
+    }
+    // Solar eclipse floor ring
+    g.strokeStyle = 'rgba(255, 204, 92, 0.34)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(W / 2, H / 2, 48, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(10, 8, 22, 0.55)';
+    g.beginPath(); g.arc(W / 2, H / 2, 34, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255, 178, 64, 0.25)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(W / 2, H / 2, 36, 0, Math.PI * 2); g.stroke();
+    for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+      g.fillStyle = '#2d2045'; g.fillRect(bx - 5, by - 5, 10, 10);
+      g.fillStyle = '#ffd166'; g.fillRect(bx - 2.5, by - 2.5, 5, 5);
+    }
+  } else if (w.id === 7) {
+    // WORLD 7: Stellar Abyss (cosmic slate, star flecks & magenta-cyan nebula veins)
+    g.fillStyle = '#050614'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#141236';
+    for (let x = 0; x < W; x += 24) { g.fillRect(x + 1, 1, 22, WALL - 3); g.fillRect(x + 1, H - WALL + 2, 22, WALL - 3); }
+    for (let y = WALL; y < H - WALL; y += 22) { g.fillRect(1, y + 1, WALL - 3, 20); g.fillRect(W - WALL + 2, y + 1, WALL - 3, 20); }
+    const tile = 20;
+    for (let y = WALL; y < H - WALL; y += tile) {
+      for (let x = WALL; x < W - WALL; x += tile) {
+        const hash = ((x * 31 + y * 13) % 9) - 4;
+        g.fillStyle = `rgb(${15 + hash},${17 + hash},${40 + hash * 1.6})`;
+        g.fillRect(x, y, tile, tile);
+        g.fillStyle = 'rgba(180, 110, 255, 0.08)'; g.fillRect(x + 1, y + 1, tile - 2, 1);
+        g.fillStyle = 'rgba(2, 4, 14, 0.45)'; g.fillRect(x, y + tile - 1, tile, 1);
+        if ((x * 7 + y * 11) % 13 === 0) {
+          g.fillStyle = (x + y) % 2 === 0 ? 'rgba(255, 110, 220, 0.55)' : 'rgba(90, 240, 255, 0.55)';
+          g.fillRect(x + 8, y + 8, 1.5, 1.5);
+        }
+      }
+    }
+    // Nebula swirl ribbons
+    g.strokeStyle = 'rgba(217, 70, 239, 0.24)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(W / 2, H / 2, 62, 0.2, 2.2); g.stroke();
+    g.strokeStyle = 'rgba(82, 255, 234, 0.22)'; g.lineWidth = 3;
+    g.beginPath(); g.arc(W / 2, H / 2, 48, 3.2, 5.4); g.stroke();
+    for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+      g.fillStyle = '#20184a'; g.fillRect(bx - 5, by - 5, 10, 10);
+      g.fillStyle = '#d946ef'; g.fillRect(bx - 2.5, by - 2.5, 5, 5);
+    }
+  } else if (w.id === 8) {
+    // WORLD 8: Destiny Summit (ivory-crimson-gold sanctum flagstones & radiant mandala)
+    g.fillStyle = '#140c16'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#33202a';
+    for (let x = 0; x < W; x += 24) { g.fillRect(x + 1, 1, 22, WALL - 3); g.fillRect(x + 1, H - WALL + 2, 22, WALL - 3); }
+    for (let y = WALL; y < H - WALL; y += 22) { g.fillRect(1, y + 1, WALL - 3, 20); g.fillRect(W - WALL + 2, y + 1, WALL - 3, 20); }
+    const tile = 20;
+    for (let y = WALL; y < H - WALL; y += tile) {
+      for (let x = WALL; x < W - WALL; x += tile) {
+        const hash = ((x * 19 + y * 29) % 9) - 4;
+        g.fillStyle = `rgb(${54 + hash},${42 + hash},${50 + hash})`;
+        g.fillRect(x, y, tile, tile);
+        g.fillStyle = 'rgba(255, 228, 165, 0.12)'; g.fillRect(x + 1, y + 1, tile - 2, 1); g.fillRect(x + 1, y + 1, 1, tile - 2);
+        g.fillStyle = 'rgba(18, 8, 18, 0.36)'; g.fillRect(x, y + tile - 1, tile, 1); g.fillRect(x + tile - 1, y, 1, tile);
+      }
+    }
+    // Radiant gold mandala
+    g.strokeStyle = 'rgba(255, 214, 102, 0.36)'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(W / 2, H / 2, 52, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(W / 2, H / 2, 32, 0, Math.PI * 2); g.stroke();
+    for (let k = 0; k < 12; k++) {
+      const a = (Math.PI * 2 * k) / 12;
+      g.beginPath(); g.moveTo(W / 2 + Math.cos(a) * 32, H / 2 + Math.sin(a) * 32); g.lineTo(W / 2 + Math.cos(a) * 52, H / 2 + Math.sin(a) * 52); g.stroke();
+    }
+    for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+      g.fillStyle = '#4a2b1c'; g.fillRect(bx - 5, by - 5, 10, 10);
+      g.fillStyle = '#ffe17d'; g.fillRect(bx - 2.5, by - 2.5, 5, 5);
+    }
   } else {
     // WORLD 3: Frost Runestone, Magic Conduits & Crystal Trim
     g.fillStyle = '#07111e'; g.fillRect(0, 0, W, H);
@@ -703,7 +787,14 @@ function buildWorldBgCanvas(w) {
   }
 
   // 32-bit Beveled 3D Walls & Inner Wall Shadow
-  g.strokeStyle = w.id === 1 ? '#8a5d40' : w.id === 2 ? '#b84220' : '#58c4e6';
+  g.strokeStyle = w.id === 1 ? '#8a5d40'
+    : w.id === 2 ? '#b84220'
+    : w.id === 4 ? '#5fb84d'
+    : w.id === 5 ? '#d9822b'
+    : w.id === 6 ? '#f0c05a'
+    : w.id === 7 ? '#b84dff'
+    : w.id === 8 ? '#ffd97d'
+    : '#58c4e6';
   g.lineWidth = 2;
   g.strokeRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
   g.fillStyle = 'rgba(0,0,0,0.38)';
@@ -786,6 +877,24 @@ function buildWorldBgCanvas(w) {
       g.strokeStyle = '#ff9f1c'; g.lineWidth = 1.2; g.stroke();
       g.fillStyle = '#ff9f1c'; g.fillRect(ob.x + 7, ob.y + 7, ob.w - 14, ob.h - 14);
       g.fillStyle = '#ffe599'; g.fillRect(ob.x + 10, ob.y + 10, ob.w - 20, ob.h - 20);
+    } else if (ob.type === 'eclipseAltar' || ob.type === 'eclipsePillar') {
+      const eg = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
+      eg.addColorStop(0, '#3b2d59'); eg.addColorStop(0.6, '#1e1633'); eg.addColorStop(1, '#0e0a1a');
+      g.fillStyle = eg; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 4); g.fill();
+      g.strokeStyle = '#ffd166'; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = 'rgba(255, 209, 102, 0.38)'; g.fillRect(ob.x + 5, ob.y + ob.h / 2 - 2, ob.w - 10, 4);
+    } else if (ob.type === 'starMonolith') {
+      const mg = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
+      mg.addColorStop(0, '#4d2b80'); mg.addColorStop(0.55, '#22154a'); mg.addColorStop(1, '#0c0824');
+      g.fillStyle = mg; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 4); g.fill();
+      g.strokeStyle = '#d946ef'; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = '#52ffea'; g.beginPath(); g.arc(ob.x + ob.w / 2, ob.y + ob.h / 2, 4.5, 0, Math.PI * 2); g.fill();
+    } else if (ob.type === 'dawnAltar' || ob.type === 'dawnPillar') {
+      const wg = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
+      wg.addColorStop(0, '#785a4a'); wg.addColorStop(0.55, '#47302e'); wg.addColorStop(1, '#26181a');
+      g.fillStyle = wg; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 4); g.fill();
+      g.strokeStyle = '#ffe17d'; g.lineWidth = 1.3; g.stroke();
+      g.fillStyle = 'rgba(255, 235, 160, 0.45)'; g.fillRect(ob.x + 4, ob.y + 3, ob.w - 8, 2.5);
     } else {
       const ig = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
       ig.addColorStop(0, '#72cef5'); ig.addColorStop(0.5, '#2b6b9e'); ig.addColorStop(1, '#102845');
@@ -848,6 +957,15 @@ function drawWorldBackground() {
       for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
         drawGlow(bx, by, 24, `rgba(110, 230, 255, ${pulse * 0.9})`);
       }
+    } else if (w.id === 6) {
+      const pulse = 0.18 + Math.sin(state.time * 3.0) * 0.06;
+      drawGlow(W / 2, H / 2, 66, `rgba(255, 204, 92, ${pulse})`);
+    } else if (w.id === 7) {
+      const pulse = 0.18 + Math.sin(state.time * 4.0) * 0.06;
+      drawGlow(W / 2, H / 2, 68, `rgba(217, 70, 239, ${pulse})`);
+    } else if (w.id === 8) {
+      const pulse = 0.2 + Math.sin(state.time * 2.8) * 0.06;
+      drawGlow(W / 2, H / 2, 72, `rgba(255, 224, 128, ${pulse})`);
     }
     ctx.restore();
   }
@@ -1252,6 +1370,9 @@ function render() {
     w3_sub1: window.Sprites.boss5, w3_sub2: window.Sprites.boss6, w3_sub3: window.Sprites.boss8, w3_final: window.Sprites.boss5,
     w4_sub1: window.Sprites.boss2, w4_sub2: window.Sprites.boss1, w4_sub3: window.Sprites.boss7, w4_final: window.Sprites.boss3,
     w5_sub1: window.Sprites.boss4, w5_sub2: window.Sprites.boss6, w5_sub3: window.Sprites.boss8, w5_final: window.Sprites.boss4,
+    w6_sub1: window.Sprites.boss7, w6_sub2: window.Sprites.boss8, w6_sub3: window.Sprites.boss5, w6_final: window.Sprites.boss8,
+    w7_sub1: window.Sprites.boss6, w7_sub2: window.Sprites.boss3, w7_sub3: window.Sprites.boss8, w7_final: window.Sprites.boss5,
+    w8_sub1: window.Sprites.boss4, w8_sub2: window.Sprites.boss6, w8_sub3: window.Sprites.boss7, w8_final: window.Sprites.boss5,
   };
   for (const e of state.enemies) {
     if (e.aiState === 'telegraphCharge' || e.aiState === 'telegraph') {

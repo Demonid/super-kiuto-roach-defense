@@ -223,8 +223,9 @@ function spawnEnemy(type, xOverride, yOverride) {
   const dmgScale = w.dmgMult * (1 + (stg - 1) * 0.012) * (1 + state.endlessLoop * 0.25);
   const spdBonus = Math.min(16, stg * 0.65) + state.worldIdx * 3;
 
-  // ---- BOSSES (3 Sub-Bosses + 1 Final Boss per World, Worlds 1-5) ----
-  if ((type.startsWith('w1_') || type.startsWith('w2_') || type.startsWith('w3_') || type.startsWith('w4_') || type.startsWith('w5_')) &&
+  // ---- BOSSES (3 Sub-Bosses + 1 Final Boss per World, Worlds 1-8) ----
+  if ((type.startsWith('w1_') || type.startsWith('w2_') || type.startsWith('w3_') || type.startsWith('w4_') ||
+       type.startsWith('w5_') || type.startsWith('w6_') || type.startsWith('w7_') || type.startsWith('w8_')) &&
       (type.includes('sub') || type.includes('final'))) {
     const baseKey = (type === 'w1_sub3a' || type === 'w1_sub3b') ? 15 : stg;
     const cfg = w.bosses[baseKey] || { name: 'JEFE', bars: 3, barHp: 1200, secPerBar: 18, radius: 16, speed: 46 };

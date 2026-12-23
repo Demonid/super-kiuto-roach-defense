@@ -316,11 +316,43 @@ function spawnEnemy(type, xOverride, yOverride) {
     w3_sentinel: { radius: 7.5, hp: 36, speed: 38, damage: 17, score: 200, sprite: 'runesentinel' },
     w3_abom:     { radius: 9.5, hp: 64, speed: 36, damage: 18, score: 220, sprite: 'frostabom' },
     w3_mite:     { radius: 4.8, hp: 11, speed: 92, damage: 10, score: 40, sprite: 'runner' },
+    // World 4: Pantano de la Peste (esporas tóxicas)
+    w4_leech:    { radius: 6.0, hp: 23, speed: 78, damage: 12, score: 110, sprite: 'runner',      aiType: 'w1_worker',  tint: '#7dff6b' },
+    w4_spitter:  { radius: 7.0, hp: 31, speed: 46, damage: 14, score: 135, sprite: 'spitter',     aiType: 'w1_spitter', tint: '#9eff7a' },
+    w4_bomber:   { radius: 7.2, hp: 29, speed: 62, damage: 17, score: 145, sprite: 'bomber',      aiType: 'w1_bomber',  tint: '#c8ff3b' },
+    w4_brood:    { radius: 9.0, hp: 58, speed: 35, damage: 15, score: 175, sprite: 'broodmother', aiType: 'w1_brood',   tint: '#6ce048' },
+    w4_brute:    { radius: 9.5, hp: 68, speed: 37, damage: 18, score: 195, sprite: 'infernal',    aiType: 'w2_golem',   tint: '#7dff6b' },
+    // World 5: Forja de Obsidiana (fundición y vapor)
+    w5_welder:   { radius: 6.2, hp: 24, speed: 76, damage: 13, score: 125, sprite: 'cinderhound', aiType: 'w2_hound',    tint: '#ff9f1c' },
+    w5_knight:   { radius: 8.6, hp: 52, speed: 43, damage: 16, score: 170, sprite: 'charger',     aiType: 'w2_knight',   tint: '#ff6b35' },
+    w5_pyro:     { radius: 7.0, hp: 32, speed: 44, damage: 15, score: 165, sprite: 'pyromancer',  aiType: 'w2_pyro',     tint: '#ff9f1c' },
+    w5_turret:   { radius: 7.6, hp: 38, speed: 38, damage: 17, score: 205, sprite: 'runesentinel',aiType: 'w3_sentinel', tint: '#ffb347' },
+    w5_furnace:  { radius: 9.6, hp: 70, speed: 36, damage: 19, score: 225, sprite: 'infernal',    aiType: 'w2_golem',    tint: '#ff5938' },
+    // World 6: Ciudadela del Eclipse (penumbra solar)
+    w6_shade:    { radius: 6.8, hp: 27, speed: 62, damage: 15, score: 175, sprite: 'voidstalker', aiType: 'w3_stalker',  tint: '#ffd166' },
+    w6_acolyte:  { radius: 7.0, hp: 29, speed: 46, damage: 14, score: 170, sprite: 'frostmage',   aiType: 'w3_acolyte',  tint: '#a855f7' },
+    w6_lancer:   { radius: 8.4, hp: 50, speed: 45, damage: 17, score: 190, sprite: 'charger',     aiType: 'w2_knight',   tint: '#ffd166' },
+    w6_oracle:   { radius: 7.0, hp: 31, speed: 43, damage: 14, score: 205, sprite: 'shadowpriest',aiType: 'w3_priest',   tint: '#ffd97d' },
+    w6_warden:   { radius: 7.6, hp: 39, speed: 39, damage: 18, score: 225, sprite: 'runesentinel',aiType: 'w3_sentinel', tint: '#ffd166' },
+    // World 7: Abismo Estelar (nebulosa astral)
+    w7_spark:    { radius: 6.0, hp: 24, speed: 78, damage: 14, score: 155, sprite: 'cinderhound', aiType: 'w2_hound',    tint: '#52ffea' },
+    w7_drifter:  { radius: 6.8, hp: 28, speed: 62, damage: 15, score: 195, sprite: 'voidstalker', aiType: 'w3_stalker',  tint: '#d946ef' },
+    w7_prism:    { radius: 7.6, hp: 38, speed: 40, damage: 17, score: 215, sprite: 'runesentinel',aiType: 'w3_sentinel', tint: '#e879f9' },
+    w7_pulsar:   { radius: 7.2, hp: 33, speed: 45, damage: 15, score: 205, sprite: 'frostmage',   aiType: 'w3_acolyte',  tint: '#d946ef' },
+    w7_nebula:   { radius: 9.4, hp: 66, speed: 37, damage: 19, score: 240, sprite: 'frostabom',   aiType: 'w3_abom',     tint: '#d946ef' },
+    // World 8: Cumbre del Destino (cima celestial)
+    w8_squire:   { radius: 6.6, hp: 28, speed: 76, damage: 15, score: 185, sprite: 'bonescarab',  aiType: 'w2_hound',    tint: '#ffe17d' },
+    w8_zealot:   { radius: 8.6, hp: 54, speed: 45, damage: 18, score: 220, sprite: 'charger',     aiType: 'w2_knight',   tint: '#ffe17d' },
+    w8_herald:   { radius: 7.2, hp: 34, speed: 44, damage: 16, score: 230, sprite: 'shadowpriest',aiType: 'w3_priest',   tint: '#ffe17d' },
+    w8_seraph:   { radius: 7.6, hp: 40, speed: 41, damage: 18, score: 250, sprite: 'runesentinel',aiType: 'w3_sentinel', tint: '#ff4d5a' },
+    w8_titan:    { radius: 9.8, hp: 72, speed: 38, damage: 20, score: 280, sprite: 'frostabom',   aiType: 'w3_abom',     tint: '#ffe17d' },
   };
   const cfg = cfgs[type] || cfgs.w1_worker;
   const enemy = {
     id: nextEnemyId++,
     type,
+    aiType: cfg.aiType || type,
+    tint: cfg.tint || null,
     spriteKey: cfg.sprite,
     x, y, vx: 0, vy: 0,
     radius: cfg.radius,

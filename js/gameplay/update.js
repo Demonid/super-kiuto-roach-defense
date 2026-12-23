@@ -397,11 +397,12 @@ function update(dt) {
       }
     } else {
       let mx = dirX, my = dirY;
-      if (e.type === 'w1_worker' || e.type === 'w3_mite') {
+      const ai = e.aiType || e.type;
+      if (ai === 'w1_worker' || ai === 'w3_mite') {
         e.zigPhase += dt * 7;
         const zig = Math.sin(e.zigPhase) * 0.55;
         mx += -dirY * zig; my += dirX * zig;
-      } else if (e.type === 'w1_spitter') {
+      } else if (ai === 'w1_spitter') {
         e.shootTimer -= dt;
         if (d < 110) { mx = -dirX * 0.35; my = -dirY * 0.35; }
         if (e.shootTimer <= 0 && d < 220) {
@@ -410,31 +411,31 @@ function update(dt) {
           const shots = (!e.fromEgg && state.stageInWorld >= 8) ? 3 : 1;
           for (let k = 0; k < shots; k++) {
             const off = shots === 3 ? (k - 1) * 0.24 : 0;
-            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + off) * 120, vy: Math.sin(baseA + off) * 120, radius: 2.9, damage: e.damage, life: 2.2, color: '#b6ff3b' });
+            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + off) * 120, vy: Math.sin(baseA + off) * 120, radius: 2.9, damage: e.damage, life: 2.2, color: e.tint || '#b6ff3b' });
           }
         }
-      } else if (e.type === 'w1_bomber') {
+      } else if (ai === 'w1_bomber') {
         if (e.aiState === 'fuse') {
           e.aiTimer -= dt; mx = 0; my = 0;
           e.hitFlash = Math.floor(e.aiTimer * 20) % 2 === 0 ? 0.05 : 0;
           if (e.aiTimer <= 0) {
             e.dead = true;
             window.sound.playExplosion();
-            spawnShockwave(e.x, e.y, 40, '#ff9f1c');
+            spawnShockwave(e.x, e.y, 40, e.tint || '#ff9f1c');
             for (let k = 0; k < 6; k++) {
               const a = (Math.PI * 2 * k) / 6;
-              state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, radius: 3.0, damage: e.damage, life: 1.5, color: '#ff9f1c' });
+              state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, radius: 3.0, damage: e.damage, life: 1.5, color: e.tint || '#ff9f1c' });
             }
             continue;
           }
         } else if (d < 36) { e.aiState = 'fuse'; e.aiTimer = 0.55; }
-      } else if (e.type === 'w1_brood') {
+      } else if (ai === 'w1_brood') {
         e.aiTimer -= dt;
         if (e.aiTimer <= 0 && state.enemies.length < 14) {
           e.aiTimer = 4.6;
           spawnEnemy('egg', clamp(e.x + rand(-14, 14), WALL + 14, W - WALL - 14), clamp(e.y + rand(-14, 14), WALL + 14, H - WALL - 14));
         }
-      } else if (e.type === 'w2_hound') {
+      } else if (ai === 'w2_hound') {
         e.aiTimer -= dt;
         if (e.aiState === 'telegraph') {
           mx = 0; my = 0;
@@ -446,7 +447,7 @@ function update(dt) {
         } else if (e.aiTimer <= 0 && d < 120) {
           e.aiState = 'telegraph'; e.aiTimer = 0.28; e.dirX = dirX; e.dirY = dirY;
         }
-      } else if (e.type === 'w2_knight') {
+      } else if (ai === 'w2_knight') {
         e.aiTimer -= dt;
         if (e.aiState === 'telegraph') {
           mx = 0; my = 0;
@@ -458,17 +459,17 @@ function update(dt) {
         } else if (e.aiTimer <= 0 && d < 175) {
           e.aiState = 'telegraph'; e.aiTimer = 0.85; e.dirX = dirX; e.dirY = dirY;
         }
-      } else if (e.type === 'w2_pyro' || e.type === 'w3_acolyte') {
+      } else if (ai === 'w2_pyro' || ai === 'w3_acolyte') {
         e.shootTimer -= dt;
         if (d < 130) { mx = -dirX * 0.4; my = -dirY * 0.4; }
         if (e.shootTimer <= 0 && d < 250) {
           e.shootTimer = rand(3.2, 4.2);
-          spawnMortar(p.x + rand(-16, 16), p.y + rand(-16, 16), e.type === 'w2_pyro' ? '#ff9f1c' : '#52ffea', 1.25, 4, 0);
+          spawnMortar(p.x + rand(-16, 16), p.y + rand(-16, 16), e.tint || (ai === 'w2_pyro' ? '#ff9f1c' : '#52ffea'), 1.25, 4, 0);
         }
-      } else if (e.type === 'w2_golem') {
+      } else if (ai === 'w2_golem') {
         e.aiTimer -= dt;
         if (e.aiTimer <= 0 && d < 180) { e.aiTimer = 3.8; spawnHazard(e.x, e.y, 13, 3.6, 0.85); }
-      } else if (e.type === 'w3_stalker') {
+      } else if (ai === 'w3_stalker') {
         e.aiTimer -= dt;
         if (e.aiTimer <= 0) {
           e.aiTimer = rand(3.2, 4.2);
@@ -476,14 +477,14 @@ function update(dt) {
           e.x = clamp(p.x + Math.cos(ang) * rand(90, 125), WALL + 14, W - WALL - 14);
           e.y = clamp(p.y + Math.sin(ang) * rand(75, 110), WALL + 14, H - WALL - 14);
           resolveObstacles(e);
-          spawnShockwave(e.x, e.y, 18, '#b54cff');
+          spawnShockwave(e.x, e.y, 18, e.tint || '#b54cff');
           const aim = Math.atan2(p.y - e.y, p.x - e.x);
           for (let k = -1; k <= 1; k++) {
             const a = aim + k * 0.25;
-            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 108, vy: Math.sin(a) * 108, radius: 3.0, damage: e.damage, life: 2.0, color: '#d66bff' });
+            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 108, vy: Math.sin(a) * 108, radius: 3.0, damage: e.damage, life: 2.0, color: e.tint || '#d66bff' });
           }
         }
-      } else if (e.type === 'w3_priest') {
+      } else if (ai === 'w3_priest') {
         e.shootTimer -= dt;
         if (d < 135) { mx = -dirX * 0.4; my = -dirY * 0.4; }
         if (e.shootTimer <= 0) {
@@ -491,13 +492,13 @@ function update(dt) {
           const wounded = state.enemies.find((o) => !o.dead && !o.isBoss && o !== e && o.hp < o.maxHp && dist(e.x, e.y, o.x, o.y) < 130);
           if (wounded) {
             wounded.hp = Math.min(wounded.maxHp, wounded.hp + Math.round(wounded.maxHp * 0.22));
-            spawnParticles(wounded.x, wounded.y, 6, '#c084fc', 15, 50, 1, 2, 0.25);
+            spawnParticles(wounded.x, wounded.y, 6, e.tint || '#c084fc', 15, 50, 1, 2, 0.25);
           } else if (d < 240) {
             const aim = Math.atan2(dy, dx);
-            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(aim) * 110, vy: Math.sin(aim) * 110, radius: 3.2, damage: e.damage, life: 2.2, color: '#c084fc' });
+            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(aim) * 110, vy: Math.sin(aim) * 110, radius: 3.2, damage: e.damage, life: 2.2, color: e.tint || '#c084fc' });
           }
         }
-      } else if (e.type === 'w3_sentinel') {
+      } else if (ai === 'w3_sentinel') {
         e.shootTimer -= dt;
         if (d < 140) { mx = 0; my = 0; }
         if (e.shootTimer <= 0 && d < 230) {

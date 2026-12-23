@@ -90,7 +90,7 @@ const REGIONS = [
     hpMult: 3.10, dmgMult: 1.45, recPower: 'Nv. 18–26',
     musicPool: ['world2', 'world3', 'world7'],
     coinRewards: { 5: 22, 10: 32, 15: 44, 20: 80 },
-    enemies: ['w1_spitter', 'w1_brood', 'w2_golem', 'w1_bomber', 'w3_priest'],
+    enemies: ['w4_leech', 'w4_spitter', 'w4_bomber', 'w4_brood', 'w4_brute'],
     obstacles: [
       { x: 100, y: 68, w: 32, h: 22, type: 'bogLog' },
       { x: W - 132, y: 68, w: 32, h: 22, type: 'bogLog' },
@@ -117,7 +117,7 @@ const REGIONS = [
     hpMult: 4.20, dmgMult: 1.62, recPower: 'Nv. 26–36',
     musicPool: ['world4', 'world6', 'world9'],
     coinRewards: { 5: 32, 10: 45, 15: 62, 20: 115 },
-    enemies: ['w2_knight', 'w2_pyro', 'w3_sentinel', 'w2_golem', 'w3_abom'],
+    enemies: ['w5_welder', 'w5_knight', 'w5_pyro', 'w5_turret', 'w5_furnace'],
     obstacles: [
       { x: 126, y: 66, w: 24, h: 24, type: 'anvilBlock' },
       { x: W - 150, y: 66, w: 24, h: 24, type: 'anvilBlock' },
@@ -145,7 +145,7 @@ const REGIONS = [
     hpMult: 5.60, dmgMult: 1.78, recPower: 'Nv. 36–46',
     musicPool: ['world5', 'world7', 'world9'],
     coinRewards: { 5: 44, 10: 62, 15: 84, 20: 155 },
-    enemies: ['w3_stalker', 'w3_priest', 'w2_knight', 'w3_sentinel', 'w2_pyro'],
+    enemies: ['w6_shade', 'w6_acolyte', 'w6_lancer', 'w6_oracle', 'w6_warden'],
     obstacles: [
       { x: 196, y: 68, w: 88, h: 20, type: 'eclipseAltar' },
       { x: 96, y: 126, w: 24, h: 24, type: 'eclipsePillar' },
@@ -172,7 +172,7 @@ const REGIONS = [
     hpMult: 7.20, dmgMult: 1.95, recPower: 'Nv. 46–56',
     musicPool: ['world6', 'world9', 'world5'],
     coinRewards: { 5: 60, 10: 85, 15: 115, 20: 210 },
-    enemies: ['w3_acolyte', 'w3_stalker', 'w3_sentinel', 'w3_abom', 'w3_priest'],
+    enemies: ['w7_spark', 'w7_drifter', 'w7_prism', 'w7_pulsar', 'w7_nebula'],
     obstacles: [
       { x: 124, y: 66, w: 24, h: 24, type: 'starMonolith' },
       { x: W - 148, y: 66, w: 24, h: 24, type: 'starMonolith' },
@@ -200,7 +200,7 @@ const REGIONS = [
     hpMult: 9.20, dmgMult: 2.12, recPower: 'Nv. 56+',
     musicPool: ['world9', 'world7', 'world4'],
     coinRewards: { 5: 85, 10: 120, 15: 165, 20: 300 },
-    enemies: ['w2_knight', 'w2_golem', 'w3_priest', 'w3_sentinel', 'w3_abom'],
+    enemies: ['w8_squire', 'w8_zealot', 'w8_herald', 'w8_seraph', 'w8_titan'],
     obstacles: [
       { x: 196, y: 66, w: 88, h: 20, type: 'dawnAltar' },
       { x: 88, y: 126, w: 26, h: 26, type: 'dawnPillar' },

@@ -60,23 +60,28 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
       target.markedTimer = 6.0;
       const zx = clamp(target.x > W / 2 ? WALL + 55 : W - WALL - 55, WALL + 40, W - WALL - 40);
       const zy = clamp(target.y > H / 2 ? WALL + 48 : H - WALL - 48, WALL + 40, H - WALL - 40);
-      const isW3 = b.type === 'w3_final';
+      const shieldMeta = {
+        w1_final: { col: '#52ffea', label: '¡NEUTRALIZA CORAZA!', title: '¡CORAZA BIOLÓGICA!', sub: '¡INMUNE! Lleva la marca a la Runa Azul' },
+        w2_final: { col: '#ff9f1c', label: '¡ROMPE ESCUDO ÍGNEO!', title: '¡ESCUDO DE CENIZA!', sub: '¡INMUNE! Lleva la marca a la Runa Naranja' },
+        w3_final: { col: '#ffd147', label: '¡ROMPE EL ESCUDO!', title: '¡ESCUDO DEL TRONO!', sub: '¡Lleva la marca a la Runa Dorada!' },
+        w4_final: { col: '#7dff6b', label: '¡DISUELVE ESPORAS!', title: '¡CORAZA DE ESPORAS!', sub: '¡INMUNE! Lleva la marca a la Runa Verde' },
+        w5_final: { col: '#ff9f1c', label: '¡ABRE LA VÁLVULA!', title: '¡BLINDAJE DEL CRISOL!', sub: '¡INMUNE! Lleva la marca a la Runa Ígnea' },
+        w6_final: { col: '#ffd166', label: '¡QUIEBRA EL ECLIPSE!', title: '¡VELO DEL ECLIPSE!', sub: '¡INMUNE! Lleva la marca a la Runa Solar' },
+        w7_final: { col: '#d946ef', label: '¡ROMPE LA ÓRBITA!', title: '¡BARRERA ASTRAL!', sub: '¡INMUNE! Lleva la marca a la Runa Magenta' },
+        w8_final: { col: '#ffe17d', label: '¡ROMPE EL SELLO REAL!', title: '¡ÉGIDA DEL DESTINO!', sub: '¡INMUNE! Lleva la marca a la Runa Dorada' },
+      }[b.type] || { col: '#52ffea', label: '¡NEUTRALIZA CORAZA!', title: '¡CORAZA ACTIVA!', sub: '¡INMUNE! Lleva la marca a la Runa' };
       state.raidZone = {
         x: zx, y: zy, radius: 26,
-        color: isW3 ? '#ffd147' : '#52ffea',
+        color: shieldMeta.col,
         timer: 6.0, maxTimer: 6.0,
         mode: 'break_shield',
-        label: isW3 ? '¡ROMPE EL ESCUDO!' : '¡NEUTRALIZA CORAZA!',
+        label: shieldMeta.label,
         soakTime: 0,
       };
-      showBanner(
-        isW3 ? '¡ESCUDO DEL TRONO!' : '¡CORAZA BIOLÓGICA!',
-        isW3 ? '¡Lleva la marca a la Runa Dorada!' : '¡INMUNE! Lleva la marca a la Runa Azul',
-        2.6
-      );
+      showBanner(shieldMeta.title, shieldMeta.sub, 2.6);
       window.sound.playBossRoar();
       addShake(6);
-      spawnShockwave(b.x, b.y, 70, isW3 ? '#ffd147' : '#52ffea');
+      spawnShockwave(b.x, b.y, 70, shieldMeta.col);
       b.aiTimer = 1.4;
     }
   }

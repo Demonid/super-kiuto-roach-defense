@@ -387,8 +387,9 @@ function drawThemeOverlays(time, isTitle = false) {
       ctx.fillRect(mx, my, mt.size * 0.85, mt.size * 0.85);
     } else {
       const wId = currentWorld().id;
+      const moteColors = { 1: '#fff0c8', 2: '#ffa032', 3: '#b4f5ff', 4: '#9eff7a', 5: '#ffb347', 6: '#ffd97d', 7: '#e879f9', 8: '#fff1b8' };
       ctx.globalAlpha = (wId === 1 ? 0.25 : 0.45) * (0.6 + tw * 0.4);
-      ctx.fillStyle = wId === 2 ? '#ffa032' : wId === 3 ? '#b4f5ff' : '#fff0c8';
+      ctx.fillStyle = moteColors[wId] || '#fff0c8';
       ctx.fillRect(mx, my, mt.size * 0.85, mt.size * 0.85);
     }
   }
@@ -1200,34 +1201,40 @@ function render() {
   if (state.shake > 0.2) ctx.translate(rand(-state.shake, state.shake), rand(-state.shake, state.shake));
   drawWorldBackground();
 
-  // Charcos 16-bit SNES con borde oscuro, burbujas animadas y color según el mundo
+  // Charcos 16-bit SNES con borde oscuro, burbujas animadas y paleta propia para los 8 mundos
   const wId = currentWorld().id;
+  const hazPal = {
+    1: { edge: '#79a83b', warn: 'rgba(145, 220, 40, 0.2)',  body: '130, 205, 36',  core: '200, 255, 75',  bub: '235, 255, 130' },
+    2: { edge: '#ff6b35', warn: 'rgba(255, 110, 30, 0.2)',  body: '220, 68, 20',   core: '255, 165, 40',  bub: '255, 240, 150' },
+    3: { edge: '#52ffea', warn: 'rgba(130, 80, 230, 0.2)',  body: '72, 32, 128',   core: '82, 255, 234',  bub: '210, 255, 255' },
+    4: { edge: '#7dff6b', warn: 'rgba(125, 255, 107, 0.2)', body: '48, 138, 42',   core: '165, 255, 92',  bub: '220, 255, 170' },
+    5: { edge: '#ff9f1c', warn: 'rgba(255, 159, 28, 0.22)', body: '194, 72, 24',   core: '255, 198, 72',  bub: '255, 242, 180' },
+    6: { edge: '#ffd166', warn: 'rgba(255, 209, 102, 0.2)', body: '76, 48, 112',   core: '255, 209, 102', bub: '255, 240, 190' },
+    7: { edge: '#d946ef', warn: 'rgba(217, 70, 239, 0.22)', body: '86, 26, 126',   core: '217, 70, 239',  bub: '140, 255, 245' },
+    8: { edge: '#ffe17d', warn: 'rgba(255, 225, 125, 0.22)',body: '168, 52, 52',   core: '255, 225, 125', bub: '255, 250, 210' },
+  }[wId] || { edge: '#79a83b', warn: 'rgba(145, 220, 40, 0.2)', body: '130, 205, 36', core: '200, 255, 75', bub: '235, 255, 130' };
   for (const h of state.hazards) {
     const hx = Math.round(h.x), hy = Math.round(h.y), hr = Math.round(h.radius);
     if (h.armDelay > 0) {
       ctx.save();
-      ctx.strokeStyle = Math.floor(state.time * 18) % 2 === 0 ? '#ffd147' : (wId === 2 ? '#ff6b35' : wId === 3 ? '#52ffea' : '#79a83b');
+      ctx.strokeStyle = Math.floor(state.time * 18) % 2 === 0 ? '#ffd147' : hazPal.edge;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
       ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = wId === 2 ? 'rgba(255, 110, 30, 0.2)' : wId === 3 ? 'rgba(130, 80, 230, 0.2)' : 'rgba(145, 220, 40, 0.2)';
+      ctx.fillStyle = hazPal.warn;
       ctx.fill();
       ctx.restore();
       continue;
     }
     const alpha = Math.min(0.82, (h.life / h.maxLife) * 1.45);
-    // Borde oscuro pixelado
     ctx.fillStyle = `rgba(12, 10, 18, ${alpha * 0.85})`;
     ctx.beginPath(); ctx.arc(hx, hy, hr + 1.5, 0, Math.PI * 2); ctx.fill();
-    // Relleno principal por temática
-    ctx.fillStyle = wId === 2 ? `rgba(220, 68, 20, ${alpha})` : wId === 3 ? `rgba(72, 32, 128, ${alpha})` : `rgba(130, 205, 36, ${alpha})`;
+    ctx.fillStyle = `rgba(${hazPal.body}, ${alpha})`;
     ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill();
-    // Núcleo brillante interior
-    ctx.fillStyle = wId === 2 ? `rgba(255, 165, 40, ${alpha * 0.85})` : wId === 3 ? `rgba(82, 255, 234, ${alpha * 0.45})` : `rgba(200, 255, 75, ${alpha * 0.7})`;
+    ctx.fillStyle = `rgba(${hazPal.core}, ${alpha * 0.82})`;
     ctx.beginPath(); ctx.arc(hx, hy, Math.max(3, hr * 0.62), 0, Math.PI * 2); ctx.fill();
-    // Burbujas animadas 16-bit
     const bOff = Math.sin(state.time * 6 + hx) * 2.5;
-    ctx.fillStyle = wId === 2 ? `rgba(255, 240, 150, ${alpha})` : wId === 3 ? `rgba(210, 255, 255, ${alpha})` : `rgba(235, 255, 130, ${alpha})`;
+    ctx.fillStyle = `rgba(${hazPal.bub}, ${alpha})`;
     ctx.fillRect(Math.round(hx - 4), Math.round(hy - 3 + bOff * 0.5), 3, 2);
     ctx.fillRect(Math.round(hx + 3), Math.round(hy + 2 - bOff * 0.5), 2, 2);
   }
@@ -1433,6 +1440,13 @@ function render() {
     } else if (e.type === 'ember_corpse') {
       drawRotatedSprite(e.hitFlash > 0 ? window.Sprites.emberPile.flash : window.Sprites.emberPile.normal, e.x, e.y, 0, 1, 1);
     } else {
+      if (e.tint && glowsEnabled) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.22;
+        drawGlow(e.x, e.y, e.radius * 1.9, e.tint);
+        ctx.restore();
+      }
       const set = window.Sprites[e.spriteKey] || window.Sprites.runner;
       const frame = e.hitFlash > 0 ? set[2] : set[Math.floor(e.animTimer) % 2];
       const sprScale = e.fromEgg ? 0.85 : (e.radius >= 9 ? 1.25 : e.radius < 5.5 ? 0.8 : 1.0);

@@ -760,6 +760,18 @@ function drawWorldBackground() {
     ctx.restore();
   }
 
+  // Soft directional drop shadows beneath arena obstacles (depth & grounding)
+  const wObs = currentWorld().obstacles;
+  if (wObs && wObs.length) {
+    ctx.save();
+    for (const ob of wObs) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.fillRect(ob.x + 3, ob.y + ob.h - 2, ob.w + 2, 7);
+      ctx.fillRect(ob.x + ob.w - 1, ob.y + 3, 5, ob.h);
+    }
+    ctx.restore();
+  }
+
   for (const d of state.decals) {
     ctx.fillStyle = d.color;
     ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r, d.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
@@ -836,16 +848,16 @@ function drawTitleCover() {
     ctx.fillRect(s.x, s.y, s.big ? 1.8 : 1, s.big ? 1.8 : 1);
   }
 
-  // Synthwave Horizon Sun (Neon theme) OR Moon
+  // Synthwave Horizon Sun (Neon theme, positioned clearly visible above the side horizon) OR Moon
   if (th === 'neon') {
-    const sunG = ctx.createLinearGradient(0, 102, 0, 174);
+    const sunG = ctx.createLinearGradient(0, 22, 0, 88);
     sunG.addColorStop(0, '#ffe45e');
     sunG.addColorStop(0.55, '#ff5f8a');
     sunG.addColorStop(1, '#c81fd8');
     ctx.fillStyle = sunG;
-    ctx.beginPath(); ctx.arc(240, 162, 46, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.arc(412, 52, 28, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#2d0b4e';
-    for (const sy of [136, 144, 151, 158, 164]) ctx.fillRect(190, sy, 100, 2.2);
+    for (const sy of [52, 59, 65, 71, 76]) ctx.fillRect(382, sy, 60, 2.2);
   } else {
     ctx.fillStyle = th === 'halloween' ? '#ff9d3b' : th === 'christmas' ? '#eef8ff' : '#ffe89e';
     ctx.beginPath(); ctx.arc(414, 42, th === 'halloween' ? 23 : 20, 0, Math.PI * 2); ctx.fill();
@@ -1045,28 +1057,42 @@ function render() {
     ctx.restore();
   }
 
-  // Lasers
+  // Lasers (multi-layer additive bloom + hot white core)
+  const glowsEnabled = typeof userSettings === 'undefined' || userSettings.glows !== false;
   for (const ls of state.lasers) {
     const ex = ls.x + Math.cos(ls.angle) * 520, ey = ls.y + Math.sin(ls.angle) * 520;
     ctx.save();
     if (!ls.fired) {
-      ctx.strokeStyle = Math.floor(state.time * 18) % 2 === 0 ? 'rgba(255, 60, 120, 0.7)' : 'rgba(82, 255, 234, 0.6)';
-      ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = Math.floor(state.time * 18) % 2 === 0 ? 'rgba(255, 60, 120, 0.78)' : 'rgba(82, 255, 234, 0.68)';
+      ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]);
       ctx.beginPath(); ctx.moveTo(ls.x, ls.y); ctx.lineTo(ex, ey); ctx.stroke();
     } else {
+      if (glowsEnabled) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(82, 255, 234, 0.28)'; ctx.lineWidth = 15;
+        ctx.beginPath(); ctx.moveTo(ls.x, ls.y); ctx.lineTo(ex, ey); ctx.stroke();
+      }
       ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 7;
       ctx.beginPath(); ctx.moveTo(ls.x, ls.y); ctx.lineTo(ex, ey); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(ls.x, ls.y); ctx.lineTo(ex, ey); ctx.stroke();
     }
     ctx.restore();
   }
 
-  // Corazones 16-bit SNES (restaurados)
+  // Corazones 16-bit SNES con halo pulsante y sombra de contacto
   for (const pk of state.pickups) {
     if (pk.life < 3 && Math.floor(state.time * 14) % 2 === 0) continue;
     const hx = Math.round(pk.x);
     const hy = Math.round(pk.y + Math.sin(pk.bobPhase) * 1.5);
+    // Sombra en el suelo
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.beginPath(); ctx.ellipse(hx, pk.y + 6, 4.5, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    if (glowsEnabled) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      drawGlow(hx, hy, 12, 'rgba(255, 64, 108, 0.32)');
+      ctx.restore();
+    }
     // Contorno oscuro
     ctx.fillStyle = '#14080e';
     ctx.fillRect(hx - 4, hy - 3, 9, 5);
@@ -1086,14 +1112,33 @@ function render() {
     ctx.fillRect(hx - 2, hy - 2, 1, 1);
   }
 
-  // Shockwaves & Afterimages
+  // Triple-layer cinematic Shockwaves & glowing Dash Afterimages
   for (const sw of state.shockwaves) {
-    ctx.strokeStyle = sw.color; ctx.lineWidth = 2;
+    const a = clamp(sw.life / (sw.maxLife || 0.28), 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+    if (glowsEnabled) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = sw.color; ctx.lineWidth = 5 * a;
+      ctx.globalAlpha = a * 0.42;
+      ctx.beginPath(); ctx.arc(Math.round(sw.x), Math.round(sw.y), Math.round(sw.radius), 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = a;
+    }
+    ctx.strokeStyle = sw.color; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.arc(Math.round(sw.x), Math.round(sw.y), Math.round(sw.radius), 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(Math.round(sw.x), Math.round(sw.y), Math.max(1, Math.round(sw.radius - 1.5)), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
   }
   for (const ai of state.afterimages) {
+    const a = ai.life / ai.maxLife;
+    if (glowsEnabled) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ai.x, ai.y, 14, `rgba(114, 239, 221, ${a * 0.26})`);
+      ctx.restore();
+    }
     const frames = (window.Sprites.skins[ai.skin] || window.Sprites.skins.kiuto).frames;
-    drawRotatedSprite(frames[0], ai.x, ai.y, ai.angle, 1.1, (ai.life / ai.maxLife) * 0.45);
+    drawRotatedSprite(frames[0], ai.x, ai.y, ai.angle, 1.1, a * 0.48);
   }
 
   // In-game seasonal props (trees, gifts, pumpkins, sakura, neon pylons)
@@ -1122,8 +1167,16 @@ function render() {
     if (e.type === 'w1_bomber' && e.aiState === 'fuse') {
       ctx.strokeStyle = '#ff9f1c'; ctx.beginPath(); ctx.arc(Math.round(e.x), Math.round(e.y), 16, 0, Math.PI * 2); ctx.stroke();
     }
+    // Layered grounded contact shadow (soft outer + crisp inner core)
+    ctx.fillStyle = 'rgba(0,0,0,0.24)';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius * 0.76, e.radius * 1.24, e.radius * 0.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
-    ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius * 0.72, e.radius * 1.05, e.radius * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius * 0.72, e.radius * 0.96, e.radius * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+    if (e.isBoss && glowsEnabled) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      drawGlow(e.x, e.y, e.radius * 2.1, e.shieldActive ? 'rgba(82,255,234,0.22)' : 'rgba(255,90,60,0.16)');
+      ctx.restore();
+    }
 
     if (e.aiState === 'blinkOut' && e.teleportTarget) {
       const tx = e.teleportTarget.x, ty = e.teleportTarget.y;
@@ -1282,11 +1335,23 @@ function render() {
     ctx.fillStyle = dR >= 1 ? '#72efdd' : '#3a86ff'; ctx.fillRect(bx, by + 4, Math.round(20 * dR), 1);
   }
 
-  // Lightning, Bullets, Particles, Text
+  // Multi-segment jagged glowing Lightning Arcs
   for (const arc of state.lightningArcs) {
-    ctx.strokeStyle = '#72efdd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(Math.round(arc.x1), Math.round(arc.y1));
-    ctx.lineTo(Math.round((arc.x1 + arc.x2) / 2 + rand(-5, 5)), Math.round((arc.y1 + arc.y2) / 2 + rand(-5, 5)));
-    ctx.lineTo(Math.round(arc.x2), Math.round(arc.y2)); ctx.stroke();
+    const mx1 = arc.x1 + (arc.x2 - arc.x1) * 0.33 + rand(-5, 5);
+    const my1 = arc.y1 + (arc.y2 - arc.y1) * 0.33 + rand(-5, 5);
+    const mx2 = arc.x1 + (arc.x2 - arc.x1) * 0.67 + rand(-5, 5);
+    const my2 = arc.y1 + (arc.y2 - arc.y1) * 0.67 + rand(-5, 5);
+    ctx.save();
+    if (glowsEnabled) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(82, 255, 234, 0.45)'; ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.moveTo(arc.x1, arc.y1); ctx.lineTo(mx1, my1); ctx.lineTo(mx2, my2); ctx.lineTo(arc.x2, arc.y2); ctx.stroke();
+    }
+    ctx.strokeStyle = '#72efdd'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(arc.x1, arc.y1); ctx.lineTo(mx1, my1); ctx.lineTo(mx2, my2); ctx.lineTo(arc.x2, arc.y2); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.restore();
   }
   // 32-bit Glowing Bullets with Motion Trails
   for (const b of state.bullets) {
@@ -1304,6 +1369,11 @@ function render() {
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.52), 0, Math.PI * 2); ctx.fill();
   }
   for (const eb of state.enemyBullets) {
+    if (glowsEnabled) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3;
+      drawGlow(eb.x, eb.y, eb.radius * 2.8, eb.color);
+      ctx.restore();
+    }
     ctx.fillStyle = '#120814'; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius + 1, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = eb.color; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(eb.x - 0.6, eb.y - 0.6, Math.max(1, eb.radius * 0.4), 0, Math.PI * 2); ctx.fill();

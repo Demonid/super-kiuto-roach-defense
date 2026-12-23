@@ -1,3 +1,25 @@
+function moveBossToward(b, dirX, dirY, speed, dt) {
+  let mx = dirX, my = dirY;
+  if (!b.slideDir) b.slideDir = (b.id % 2 === 0) ? 1 : -1;
+  const avoidR = b.radius + 12;
+  for (const ob of currentWorld().obstacles) {
+    const ocx = clamp(b.x, ob.x, ob.x + ob.w);
+    const ocy = clamp(b.y, ob.y, ob.y + ob.h);
+    const odx = b.x - ocx, ody = b.y - ocy;
+    const od = Math.hypot(odx, ody);
+    if (od > 0.01 && od < avoidR) {
+      const s = (avoidR - od) / avoidR;
+      const nx = odx / od, ny = ody / od;
+      mx += nx * s * 1.4 + (-ny * b.slideDir) * s * 1.8;
+      my += ny * s * 1.4 + (nx * b.slideDir) * s * 1.8;
+    }
+  }
+  const ml = Math.hypot(mx, my) || 1;
+  b.x += (mx / ml) * speed * dt;
+  b.y += (my / ml) * speed * dt;
+  resolveObstacles(b);
+}
+
 // ---- BOSS AI (32 UNIQUE ENCOUNTERS ACROSS 8 WORLDS) ----
 function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
   const target = state.player;
@@ -326,16 +348,46 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
     return;
   }
 
-  // -- WORLD 3 BOSSES (FROST & VOID) --
+  // -- WORLD 3-8 BOSSES (THEME-DIFFERENTIATED AI & PALETTES) --
+  const isW4 = b.type.startsWith('w4_');
+  const isW5 = b.type.startsWith('w5_');
+  const isW6 = b.type.startsWith('w6_');
+  const isW7 = b.type.startsWith('w7_');
+  const isW8 = b.type.startsWith('w8_');
+  const priCol = isW4 ? '#7dff6b' : isW5 ? '#ff9f1c' : isW6 ? '#ffd166' : isW7 ? '#d946ef' : isW8 ? '#ffe17d' : '#72efdd';
+  const secCol = isW4 ? '#c8ff3b' : isW5 ? '#ff6b35' : isW6 ? '#a855f7' : isW7 ? '#52ffea' : isW8 ? '#ff4d5a' : '#b54cff';
   const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5;
   if (b.aiState === 'chase') {
     b.angle = Math.atan2(dy, dx);
-    b.x += dirX * b.speed * spdMult * dt;
-    b.y += dirY * b.speed * spdMult * dt;
-    resolveObstacles(b);
+    moveBossToward(b, dirX, dirY, b.speed * spdMult, dt);
     if (b.aiTimer <= 0) {
       const r = Math.random();
-      if (b.type === 'w3_final' && p5 && !b.shieldActive && !state.raidZone && r < 0.28) {
+      if (isW4 && r < 0.36) {
+        // Toxic mortar cluster (swamp signature)
+        for (let k = 0; k < 3; k++) {
+          spawnMortar(target.x + rand(-42, 42), target.y + rand(-34, 34), priCol, 1.0 + k * 0.16, 10, 18);
+        }
+        b.aiTimer = 1.65;
+      } else if (isW5 && r < 0.36) {
+        // Molten steam double-burst radial wave (forge signature)
+        const count = 8 + b.phase;
+        for (let k = 0; k < count; k++) {
+          const a = (Math.PI * 2 * k) / count + state.time * 0.4;
+          state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 112 * spdMult, vy: Math.sin(a) * 112 * spdMult, radius: 3.6, damage: Math.round(14 * dmgScale), life: 2.3, color: secCol });
+        }
+        b.aiTimer = 1.35;
+      } else if ((isW6 || isW8) && r < 0.36) {
+        // Sweeping eclipse / celestial beam
+        state.lasers.push({ x: b.x, y: b.y, angle: Math.atan2(dy, dx) + 0.55, rotSpeed: isW8 ? 0.95 : 0.78, warnTimer: 0.95, fireTimer: 1.75, fired: false });
+        b.aiState = 'hold'; b.aiTimer = 2.6;
+      } else if (isW7 && r < 0.40) {
+        // Twin orbital nebula orbs
+        const a = Math.atan2(dy, dx);
+        for (const off of [-0.32, 0.32]) {
+          state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a + off) * 56, vy: Math.sin(a + off) * 56, radius: 7.0, damage: Math.round(15 * dmgScale), life: 3.8, color: priCol, frozenOrb: true, pulseTimer: 0.55 });
+        }
+        b.aiTimer = 1.6;
+      } else if (b.type === 'w3_final' && p5 && !b.shieldActive && !state.raidZone && r < 0.28) {
         b.shieldActive = true;
         target.markedTimer = 5.5;
         const zx = clamp(target.x > W / 2 ? WALL + 55 : W - WALL - 55, WALL + 40, W - WALL - 40);
@@ -344,33 +396,30 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
         showBanner('¡BARRERA DE ESCARCHA!', '¡Lleva la MARCA a la Runa Dorada para romper su escudo!', 2.6);
         b.aiTimer = 1.4;
       } else if ((b.type === 'w3_sub2' || (b.type === 'w3_final' && p4)) && !state.raidZone && r < 0.32) {
-        state.raidZone = { x: clamp(rand(WALL + 60, W - WALL - 60), WALL + 45, W - WALL - 45), y: clamp(rand(WALL + 50, H - WALL - 50), WALL + 45, H - WALL - 45), radius: 24, color: '#6ce048', timer: 3.8, maxTimer: 3.8, mode: 'soak', label: '¡ABSORBE EL SELLO!', soakTime: 0 };
-        showBanner('¡SELLO DE LA PLAGA!', '¡Párate en el círculo verde para absorberlo!', 2.3);
+        state.raidZone = { x: clamp(rand(WALL + 60, W - WALL - 60), WALL + 45, W - WALL - 45), y: clamp(rand(WALL + 50, H - WALL - 50), WALL + 45, H - WALL - 45), radius: 24, color: priCol, timer: 3.8, maxTimer: 3.8, mode: 'soak', label: '¡ABSORBE EL SELLO!', soakTime: 0 };
+        showBanner('¡SELLO INESTABLE!', '¡Párate en el círculo para absorberlo!', 2.3);
         b.aiTimer = 1.45;
       } else if (b.type === 'w3_sub3' && r < 0.40) {
         state.lasers.push({ x: b.x, y: b.y, angle: Math.atan2(dy, dx) + 0.65, rotSpeed: 0.85, warnTimer: 0.9, fireTimer: 1.9, fired: false });
         b.aiState = 'hold'; b.aiTimer = 2.8;
       } else if (p2 && r < 0.56) {
-        // Frozen Orb
         const a = Math.atan2(dy, dx);
-        state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 52, vy: Math.sin(a) * 52, radius: 7.5, damage: Math.round(16 * dmgScale), life: 4.2, color: '#52ffea', frozenOrb: true, pulseTimer: 0.45 });
-        b.aiTimer = 1.3;
+        state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 52, vy: Math.sin(a) * 52, radius: 7.5, damage: Math.round(15 * dmgScale), life: 4.0, color: priCol, frozenOrb: true, pulseTimer: 0.5 });
+        b.aiTimer = 1.35;
       } else if (p3 && r < 0.78) {
-        // Ice Wall with Safe Gap
         const gap = Math.floor(rand(2, 9));
         for (let k = 0; k <= 10; k++) {
           if (k === gap || k === gap + 1) continue;
           const bx = WALL + 24 + k * ((W - WALL * 2 - 48) / 10);
-          state.enemyBullets.push({ x: bx, y: WALL + 10, vx: 0, vy: 86 * spdMult, radius: 3.8, damage: Math.round(15 * dmgScale), life: 3.4, color: '#72efdd' });
+          state.enemyBullets.push({ x: bx, y: WALL + 10, vx: 0, vy: 86 * spdMult, radius: 3.8, damage: Math.round(14 * dmgScale), life: 3.4, color: priCol });
         }
         b.aiTimer = 1.45;
       } else {
-        // Profanar (Defile) + Frost Fan
-        if (p2) spawnHazard(target.x, target.y, 22, 5.5, 0.85);
+        if (p2) spawnHazard(target.x, target.y, 20, 5.0, 0.85);
         const aim = Math.atan2(dy, dx);
         for (let k = -2; k <= 2; k++) {
           const a = aim + k * 0.2;
-          state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 116 * spdMult, vy: Math.sin(a) * 116 * spdMult, radius: 3.5, damage: Math.round(14 * dmgScale), life: 2.4, color: '#b54cff' });
+          state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 114 * spdMult, vy: Math.sin(a) * 114 * spdMult, radius: 3.5, damage: Math.round(14 * dmgScale), life: 2.4, color: secCol });
         }
         b.aiTimer = 1.25;
       }

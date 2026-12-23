@@ -6,7 +6,7 @@ const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
 function createPlayer() {
   const t = save.talents;
   const wp = getWeapon();
-  const maxHp = 100 + (t.vit || 0) * 8;
+  const maxHp = 100 + (t.vit || 0) * 10;
   const baseSpeed = 88 * (1 + (t.agi || 0) * 0.03);
   const baseDashCd = 1.85 * (1 - (t.dash || 0) * 0.04);
   const baseCrit = 0.05 + (t.crit || 0) * 0.03;
@@ -220,7 +220,7 @@ function spawnEnemy(type, xOverride, yOverride) {
   // Smooth world multiplier + gentle 3.2%/stage scaling within each 20-level world
   const stageHpFactor = 1 + (stg - 1) * 0.032;
   const hpScale = w.hpMult * stageHpFactor * endlessMult;
-  const dmgScale = w.dmgMult * (1 + (stg - 1) * 0.012) * (1 + state.endlessLoop * 0.25);
+  const dmgScale = w.dmgMult * (1 + (stg - 1) * 0.008) * (1 + state.endlessLoop * 0.25);
   const spdBonus = Math.min(16, stg * 0.65) + state.worldIdx * 3;
 
   // ---- BOSSES (3 Sub-Bosses + 1 Final Boss per World, Worlds 1-8) ----
@@ -375,22 +375,26 @@ function spawnShockwave(x, y, maxR, color = '#72efdd') {
 function resolveObstacles(ent) {
   ent.x = clamp(ent.x, WALL + ent.radius, W - WALL - ent.radius);
   ent.y = clamp(ent.y, WALL + ent.radius, H - WALL - ent.radius);
+  const inset = 2; // Slightly forgiving hitbox so corners never snag entities
   for (const ob of currentWorld().obstacles) {
-    const cx = clamp(ent.x, ob.x, ob.x + ob.w);
-    const cy = clamp(ent.y, ob.y, ob.y + ob.h);
+    const ox = ob.x + inset;
+    const oy = ob.y + inset;
+    const ow = Math.max(4, ob.w - inset * 2);
+    const oh = Math.max(4, ob.h - inset * 2);
+    const cx = clamp(ent.x, ox, ox + ow);
+    const cy = clamp(ent.y, oy, oy + oh);
     const dx = ent.x - cx, dy = ent.y - cy;
     const dSq = dx * dx + dy * dy;
     if (dSq === 0) {
-      // Entity center ended up inside obstacle: push out to the nearest edge cleanly
-      const leftDist = ent.x - ob.x;
-      const rightDist = (ob.x + ob.w) - ent.x;
-      const topDist = ent.y - ob.y;
-      const bottomDist = (ob.y + ob.h) - ent.y;
+      const leftDist = ent.x - ox;
+      const rightDist = (ox + ow) - ent.x;
+      const topDist = ent.y - oy;
+      const bottomDist = (oy + oh) - ent.y;
       const m = Math.min(leftDist, rightDist, topDist, bottomDist);
-      if (m === leftDist) ent.x = ob.x - ent.radius;
-      else if (m === rightDist) ent.x = ob.x + ob.w + ent.radius;
-      else if (m === topDist) ent.y = ob.y - ent.radius;
-      else ent.y = ob.y + ob.h + ent.radius;
+      if (m === leftDist) ent.x = ox - ent.radius;
+      else if (m === rightDist) ent.x = ox + ow + ent.radius;
+      else if (m === topDist) ent.y = oy - ent.radius;
+      else ent.y = oy + oh + ent.radius;
     } else if (dSq < ent.radius * ent.radius) {
       const d = Math.sqrt(dSq);
       const ov = ent.radius - d;

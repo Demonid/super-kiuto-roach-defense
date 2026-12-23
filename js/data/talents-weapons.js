@@ -1,7 +1,7 @@
 // ---- PERMANENT TALENTS & 4 WEAPONS ----
 const TALENTS = [
-  { id: 'vit',       icon: '❤️',   name: 'VITALIDAD',           desc: '+10 Vida Máxima por nivel',                       costs: [3, 5, 7, 10, 14, 18, 23, 29, 36, 45], bonusText: (lv) => `+${lv * 10} HP Máx` },
-  { id: 'str',       icon: '⚔️',   name: 'FUERZA BASE',         desc: '+8% daño base aditivo por nivel',                 costs: [3, 5, 8, 11, 15, 20, 26, 33, 41, 50], bonusText: (lv) => `+${lv * 8}% Daño` },
+  { id: 'vit',       icon: '❤️',   name: 'VITALIDAD',           desc: '+10 Vida Máxima por nivel',                       costs: [3, 5, 7, 10, 14, 18, 23, 29, 36, 45, 56, 70, 86, 105, 130], bonusText: (lv) => `+${lv * 10} HP Máx` },
+  { id: 'str',       icon: '⚔️',   name: 'FUERZA BASE',         desc: '+8% daño base aditivo por nivel',                 costs: [3, 5, 8, 11, 15, 20, 26, 33, 41, 50, 62, 76, 94, 115, 140], bonusText: (lv) => `+${lv * 8}% Daño` },
   { id: 'rof',       icon: '⚡',   name: 'GATILLO LIGERO',      desc: '+3% cadencia de disparo por nivel',               costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `+${lv * 3}% Cadencia` },
   { id: 'crit',      icon: '🎯',   name: 'MIRA LETAL',          desc: '+3% prob. crítico base por nivel',                costs: [4, 8, 13, 19, 26],                    bonusText: (lv) => `+${lv * 3}% Crítico` },
   { id: 'critdmg',   icon: '💥',   name: 'IMPACTO CRÍTICO',     desc: '+8% multiplicador de daño crítico/nv',            costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `+${lv * 8}% Daño Crít.` },
@@ -10,8 +10,8 @@ const TALENTS = [
   { id: 'agi',       icon: '🥾',   name: 'BOTAS TÁCTICAS',      desc: '+3% velocidad de movimiento/nv',                  costs: [4, 7, 11, 16, 22, 30],                bonusText: (lv) => `+${lv * 3}% Vel.` },
   { id: 'dash',      icon: '💨',   name: 'REFLEJOS DE DASH',    desc: '-4% enfriamiento de Dash/nv',                     costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% CD Dash` },
   { id: 'dashlen',   icon: '🌀',   name: 'PASO SOMBRÍO',        desc: '+5% duración e invulnerabilidad de Dash/nv',      costs: [5, 9, 14, 20],                        bonusText: (lv) => `+${lv * 5}% Invuln.` },
-  { id: 'arm',       icon: '🛡️',   name: 'CORAZA ANTITOXINAS',  desc: '-4% daño recibido por nivel',                     costs: [5, 9, 14, 20, 28],                    bonusText: (lv) => `-${lv * 4}% Daño Rec.` },
-  { id: 'shield',    icon: '🔷',   name: 'BARRERA TÁCTICA',     desc: '+8 escudo que se recarga al iniciar cada sala',   costs: [6, 11, 17, 25],                       bonusText: (lv) => `+${lv * 8} Escudo` },
+  { id: 'arm',       icon: '🛡️',   name: 'CORAZA ANTITOXINAS',  desc: '-4% daño recibido por nivel',                     costs: [5, 9, 14, 20, 28, 38, 52],            bonusText: (lv) => `-${lv * 4}% Daño Rec.` },
+  { id: 'shield',    icon: '🔷',   name: 'BARRERA TÁCTICA',     desc: '+8 escudo que se recarga al iniciar cada sala',   costs: [6, 11, 17, 25, 36, 50],               bonusText: (lv) => `+${lv * 8} Escudo` },
   { id: 'med',       icon: '❤️‍🩹', name: 'RECUPERACIÓN TOTAL',  desc: '+8% cura (salas/corazones) y +0.4% robo de vida real/nv', costs: [5, 10, 16, 24], bonusText: (lv) => `+${lv * 8}% Cura • +${(lv * 0.4).toFixed(1)}% Vamp.` },
   { id: 'magnet',    icon: '🧲',   name: 'ATRACCIÓN',           desc: '+15% radio de imán de corazones/nv',              costs: [4, 7, 11, 16],                        bonusText: (lv) => `+${lv * 15}% Imán` },
   { id: 'greed',     icon: '🪙',   name: 'BOTÍN EXTRA',         desc: '+6% monedas soltadas por jefes/nv',               costs: [5, 9, 14, 21, 30],                    bonusText: (lv) => `+${lv * 6}% Monedas` },

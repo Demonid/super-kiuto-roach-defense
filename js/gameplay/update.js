@@ -514,8 +514,9 @@ function update(dt) {
         const ms = e.radius + o.radius + 2;
         if (sd > 0 && sd < ms) { const push = (ms - sd) / ms; mx += (sx / sd) * push * 1.3; my += (sy / sd) * push * 1.3; }
       }
-      // Smooth obstacle avoidance & tangent sliding (prevents enemies getting pinned on World 2 pillars)
-      const avoidR = e.radius + 14;
+      // Smooth obstacle avoidance & tangent sliding (stable per-enemy slideDir prevents jitter)
+      if (!e.slideDir) e.slideDir = (e.id % 2 === 0) ? 1 : -1;
+      const avoidR = e.radius + 9;
       for (const ob of currentWorld().obstacles) {
         const ocx = clamp(e.x, ob.x, ob.x + ob.w);
         const ocy = clamp(e.y, ob.y, ob.y + ob.h);
@@ -525,15 +526,12 @@ function update(dt) {
           const strength = (avoidR - od) / avoidR;
           const nx = odx / od, ny = ody / od;
           // Push outward from obstacle surface
-          mx += nx * strength * 1.65;
-          my += ny * strength * 1.65;
-          // Slide tangentially around the pillar toward the player
-          const side = e.slideDir || ((e.x + e.y) % 2 < 1 ? 1 : -1);
-          const tx = -ny * side, ty = nx * side;
-          const dot = tx * dirX + ty * dirY;
-          const sign = dot >= -0.05 ? 1 : -1;
-          mx += tx * sign * strength * 1.5;
-          my += ty * sign * strength * 1.5;
+          mx += nx * strength * 1.35;
+          my += ny * strength * 1.35;
+          // Slide tangentially around the obstacle with a persistent side per enemy
+          const tx = -ny * e.slideDir, ty = nx * e.slideDir;
+          mx += tx * strength * 1.75;
+          my += ty * strength * 1.75;
         }
       }
       // Anti-stuck detector: if chasing and barely moving, pick a side slide briefly

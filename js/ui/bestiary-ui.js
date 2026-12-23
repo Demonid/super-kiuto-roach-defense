@@ -22,7 +22,11 @@ const BESTIARY_ENTRIES = [
   { type: 'w3_priest',   name: 'Sacerdote Sanador',     region: 'III', icon: '✨', boss: false },
   { type: 'w3_sentinel', name: 'Centinela Láser',       region: 'III', icon: '💠', boss: false },
   { type: 'w3_abom',     name: 'Abominación',           region: 'III', icon: '🧊', boss: false },
-  { type: 'w3_final',    name: 'Rey Exánime',           region: 'III', icon: '👑', boss: true },
+  { type: 'w3_final',    name: 'Soberano de Escarcha',  region: 'III', icon: '👑', boss: true },
+  { type: 'w4_sub1',     name: 'Sapo de Esporas',       region: 'IV',  icon: '🐸', boss: true },
+  { type: 'w4_final',    name: 'Leviatán de la Ciénaga',region: 'IV',  icon: '☣️', boss: true },
+  { type: 'w5_sub1',     name: 'Autómata de Bronce',    region: 'V',   icon: '🤖', boss: true },
+  { type: 'w5_final',    name: 'Emperador de Obsidiana',region: 'V',   icon: '⚙️', boss: true },
   { type: 'colossus_core', name: 'Coloso de la Forja',  region: 'RAID',icon: '⚙️', boss: true },
 ];
 

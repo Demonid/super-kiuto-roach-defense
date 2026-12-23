@@ -26,7 +26,7 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
   const spdMult = 1 + (b.phase - 1) * 0.1;
 
   // Guaranteed shield mechanic trigger at key boss phases (cannot be skipped by RNG or high DPS!)
-  const shieldTriggerPhases = b.type === 'w1_final' ? [2, 4] : b.type === 'w2_final' ? [3, 5] : b.type === 'w3_final' ? [3, 5] : [];
+  const shieldTriggerPhases = (b.type === 'w1_final' || b.type === 'w4_final') ? [2, 4] : (b.type === 'w2_final' || b.type === 'w3_final') ? [3, 4] : b.type === 'w5_final' ? [3, 5] : [];
   if (shieldTriggerPhases.includes(b.phase) && !b.shieldActive && !state.raidZone) {
     if (!b.shieldPhases) b.shieldPhases = {};
     if (!b.shieldPhases[b.phase]) {
@@ -228,7 +228,7 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
     return;
   }
 
-  // -- WORLD 2 BOSSES (SOULSLIKE) --
+  // -- WORLD 2 & WORLD 4/5 SUB-BOSSES --
   if (b.type === 'w2_sub1' || b.type === 'w2_sub2') {
     if (b.aiState === 'chase') {
       b.angle = Math.atan2(dy, dx);
@@ -323,7 +323,7 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
     return;
   }
 
-  // -- WORLD 3 BOSSES (WOW RAID) --
+  // -- WORLD 3 BOSSES (FROST & VOID) --
   const p2 = b.phase >= 2, p3 = b.phase >= 3, p4 = b.phase >= 4, p5 = b.phase >= 5;
   if (b.aiState === 'chase') {
     b.angle = Math.atan2(dy, dx);
@@ -338,7 +338,7 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
         const zx = clamp(target.x > W / 2 ? WALL + 55 : W - WALL - 55, WALL + 40, W - WALL - 40);
         const zy = clamp(target.y > H / 2 ? WALL + 48 : H - WALL - 48, WALL + 40, H - WALL - 40);
         state.raidZone = { x: zx, y: zy, radius: 24, color: '#ffd147', timer: 5.5, maxTimer: 5.5, mode: 'break_shield', label: '¡ROMPE BARRERA!', soakTime: 0 };
-        showBanner('¡BARRERA EXÁNIME!', '¡Lleva la MARCA a la Runa Dorada para romper su escudo!', 2.6);
+        showBanner('¡BARRERA DE ESCARCHA!', '¡Lleva la MARCA a la Runa Dorada para romper su escudo!', 2.6);
         b.aiTimer = 1.4;
       } else if ((b.type === 'w3_sub2' || (b.type === 'w3_final' && p4)) && !state.raidZone && r < 0.32) {
         state.raidZone = { x: clamp(rand(WALL + 60, W - WALL - 60), WALL + 45, W - WALL - 45), y: clamp(rand(WALL + 50, H - WALL - 50), WALL + 45, H - WALL - 45), radius: 24, color: '#6ce048', timer: 3.8, maxTimer: 3.8, mode: 'soak', label: '¡ABSORBE EL SELLO!', soakTime: 0 };

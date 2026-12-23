@@ -584,8 +584,58 @@ function buildWorldBgCanvas(w) {
       g.fillStyle = '#ff7b29'; g.fillRect(bx - 3, by - 3, 6, 6);
       g.fillStyle = '#fff0a8'; g.fillRect(bx - 1.5, by - 1.5, 3, 3);
     }
+  } else if (w.id === 4) {
+    // WORLD 4: Swamp & Spore Bog (mossy flagstones, emerald acid veins, glowing spore mounds)
+    g.fillStyle = '#07120c'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#142a1e';
+    for (let x = 0; x < W; x += 24) { g.fillRect(x + 1, 1, 22, WALL - 3); g.fillRect(x + 1, H - WALL + 2, 22, WALL - 3); }
+    for (let y = WALL; y < H - WALL; y += 22) { g.fillRect(1, y + 1, WALL - 3, 20); g.fillRect(W - WALL + 2, y + 1, WALL - 3, 20); }
+    const tile = 20;
+    for (let y = WALL; y < H - WALL; y += tile) {
+      for (let x = WALL; x < W - WALL; x += tile) {
+        const hash = ((x * 31 + y * 19) % 9) - 4;
+        g.fillStyle = `rgb(${22 + hash},${42 + hash * 1.6},${29 + hash})`;
+        g.fillRect(x, y, tile, tile);
+        g.fillStyle = 'rgba(130, 235, 110, 0.08)'; g.fillRect(x + 1, y + 1, tile - 2, 1); g.fillRect(x + 1, y + 1, 1, tile - 2);
+        g.fillStyle = 'rgba(4, 12, 8, 0.38)'; g.fillRect(x, y + tile - 1, tile, 1); g.fillRect(x + tile - 1, y, 1, tile);
+      }
+    }
+    // Glowing toxic bog pools (decorative)
+    g.fillStyle = 'rgba(92, 214, 72, 0.16)';
+    for (const [bx, by, br] of [[92, 148, 28], [W - 94, 144, 26], [240, 128, 36]]) {
+      g.beginPath(); g.ellipse(bx, by, br, br * 0.58, 0, 0, Math.PI * 2); g.fill();
+    }
+    for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+      g.fillStyle = '#183824'; g.fillRect(bx - 5, by - 5, 10, 10);
+      g.fillStyle = '#7dff6b'; g.fillRect(bx - 2.5, by - 2.5, 5, 5);
+    }
+  } else if (w.id === 5) {
+    // WORLD 5: Obsidian Forge (riveted industrial steel plates & molten bronze channels)
+    g.fillStyle = '#0d090a'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#241b1e';
+    for (let x = 0; x < W; x += 24) { g.fillRect(x + 1, 1, 22, WALL - 3); g.fillRect(x + 1, H - WALL + 2, 22, WALL - 3); }
+    for (let y = WALL; y < H - WALL; y += 22) { g.fillRect(1, y + 1, WALL - 3, 20); g.fillRect(W - WALL + 2, y + 1, WALL - 3, 20); }
+    const tile = 24;
+    for (let y = WALL; y < H - WALL; y += tile) {
+      for (let x = WALL; x < W - WALL; x += tile) {
+        const hash = ((x * 17 + y * 23) % 7) - 3;
+        g.fillStyle = `rgb(${38 + hash},${31 + hash},${36 + hash})`;
+        g.fillRect(x, y, tile, tile);
+        g.fillStyle = 'rgba(255, 185, 110, 0.08)'; g.fillRect(x + 1, y + 1, tile - 2, 1);
+        g.fillStyle = 'rgba(0, 0, 0, 0.42)'; g.fillRect(x, y + tile - 1, tile, 1); g.fillRect(x + tile - 1, y, 1, tile);
+        g.fillStyle = '#5c4b52'; g.fillRect(x + 3, y + 3, 1.5, 1.5); g.fillRect(x + tile - 4.5, y + tile - 4.5, 1.5, 1.5);
+      }
+    }
+    // Molten brass channels
+    g.strokeStyle = 'rgba(255, 140, 42, 0.34)'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(WALL + 10, H / 2); g.lineTo(W - WALL - 10, H / 2); g.stroke();
+    g.beginPath(); g.moveTo(W / 2, WALL + 10); g.lineTo(W / 2, H - WALL - 10); g.stroke();
+    for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+      g.fillStyle = '#3d241c'; g.fillRect(bx - 5, by - 5, 10, 10);
+      g.fillStyle = '#ff9f1c'; g.fillRect(bx - 2.5, by - 2.5, 5, 5);
+    }
   } else {
-    // WORLD 3: 32-bit WoW Icecrown Beveled Frost Runestone, Magic Conduits & Crystal Trim
+    // WORLD 3: Frost Runestone, Magic Conduits & Crystal Trim
     g.fillStyle = '#07111e'; g.fillRect(0, 0, W, H);
     // Carved ice-fortress outer border blocks
     g.fillStyle = '#11253d';
@@ -718,6 +768,24 @@ function buildWorldBgCanvas(w) {
       g.strokeStyle = '#240c0a'; g.lineWidth = 1.4;
       g.beginPath(); g.moveTo(ob.x + ob.w / 2, ob.y + 6); g.lineTo(ob.x + ob.w / 2, ob.y + ob.h - 6); g.stroke();
       g.beginPath(); g.moveTo(ob.x + 6, ob.y + ob.h / 2); g.lineTo(ob.x + ob.w - 6, ob.y + ob.h / 2); g.stroke();
+    } else if (ob.type === 'bogLog') {
+      const lg = g.createLinearGradient(ob.x, ob.y, ob.x, ob.y + ob.h);
+      lg.addColorStop(0, '#4f3a26'); lg.addColorStop(0.65, '#332418'); lg.addColorStop(1, '#1e140d');
+      g.fillStyle = lg; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 5); g.fill();
+      g.strokeStyle = '#6ec25a'; g.lineWidth = 1.1; g.stroke();
+      g.fillStyle = 'rgba(130, 235, 110, 0.35)'; g.fillRect(ob.x + 4, ob.y + 2, ob.w - 8, 3);
+    } else if (ob.type === 'sporePod') {
+      const sg = g.createRadialGradient(ob.x + ob.w / 2, ob.y + ob.h / 2, 2, ob.x + ob.w / 2, ob.y + ob.h / 2, ob.w * 0.52);
+      sg.addColorStop(0, '#c8ff80'); sg.addColorStop(0.55, '#59b83c'); sg.addColorStop(1, '#1c421a');
+      g.fillStyle = sg; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 6); g.fill();
+      g.strokeStyle = '#d4ff96'; g.lineWidth = 1; g.stroke();
+    } else if (ob.type === 'anvilBlock') {
+      const ag = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
+      ag.addColorStop(0, '#5a4d54'); ag.addColorStop(0.5, '#33292e'); ag.addColorStop(1, '#1a1317');
+      g.fillStyle = ag; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 3); g.fill();
+      g.strokeStyle = '#ff9f1c'; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = '#ff9f1c'; g.fillRect(ob.x + 7, ob.y + 7, ob.w - 14, ob.h - 14);
+      g.fillStyle = '#ffe599'; g.fillRect(ob.x + 10, ob.y + 10, ob.w - 20, ob.h - 20);
     } else {
       const ig = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
       ig.addColorStop(0, '#72cef5'); ig.addColorStop(0.5, '#2b6b9e'); ig.addColorStop(1, '#102845');
@@ -1182,6 +1250,8 @@ function render() {
     w1_sub1: window.Sprites.boss1, w1_sub2: window.Sprites.boss2, w1_sub3a: window.Sprites.boss1, w1_sub3b: window.Sprites.boss3, w1_final: window.Sprites.boss3,
     w2_sub1: window.Sprites.boss4, w2_sub2: window.Sprites.boss4, w2_sub3: window.Sprites.boss7, w2_final: window.Sprites.boss4,
     w3_sub1: window.Sprites.boss5, w3_sub2: window.Sprites.boss6, w3_sub3: window.Sprites.boss8, w3_final: window.Sprites.boss5,
+    w4_sub1: window.Sprites.boss2, w4_sub2: window.Sprites.boss1, w4_sub3: window.Sprites.boss7, w4_final: window.Sprites.boss3,
+    w5_sub1: window.Sprites.boss4, w5_sub2: window.Sprites.boss6, w5_sub3: window.Sprites.boss8, w5_final: window.Sprites.boss4,
   };
   for (const e of state.enemies) {
     if (e.aiState === 'telegraphCharge' || e.aiState === 'telegraph') {

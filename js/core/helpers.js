@@ -217,16 +217,15 @@ function spawnEnemy(type, xOverride, yOverride) {
   const stg = state.stageInWorld;
   const endlessMult = Math.pow(1.45, state.endlessLoop);
 
-  // Steep world multiplier + smooth 5%/stage scaling within each 20-level world
-  const stageHpFactor = 1 + (stg - 1) * 0.052;
+  // Smooth world multiplier + gentle 3.2%/stage scaling within each 20-level world
+  const stageHpFactor = 1 + (stg - 1) * 0.032;
   const hpScale = w.hpMult * stageHpFactor * endlessMult;
-  const dmgScale = w.dmgMult * (1 + (stg - 1) * 0.02) * (1 + state.endlessLoop * 0.25);
-  const spdBonus = Math.min(18, stg * 0.75) + state.worldIdx * 4;
+  const dmgScale = w.dmgMult * (1 + (stg - 1) * 0.012) * (1 + state.endlessLoop * 0.25);
+  const spdBonus = Math.min(16, stg * 0.65) + state.worldIdx * 3;
 
-  // ---- BOSSES (3 Sub-Bosses + 1 Final Boss per World) ----
-  if (type.startsWith('w1_') && (type.includes('sub') || type.includes('final')) ||
-      type.startsWith('w2_') && (type.includes('sub') || type.includes('final')) ||
-      type.startsWith('w3_') && (type.includes('sub') || type.includes('final'))) {
+  // ---- BOSSES (3 Sub-Bosses + 1 Final Boss per World, Worlds 1-5) ----
+  if ((type.startsWith('w1_') || type.startsWith('w2_') || type.startsWith('w3_') || type.startsWith('w4_') || type.startsWith('w5_')) &&
+      (type.includes('sub') || type.includes('final'))) {
     const baseKey = (type === 'w1_sub3a' || type === 'w1_sub3b') ? 15 : stg;
     const cfg = w.bosses[baseKey] || { name: 'JEFE', bars: 3, barHp: 1200, secPerBar: 18, radius: 16, speed: 46 };
     const isFinal = baseKey === 20;
@@ -290,8 +289,8 @@ function spawnEnemy(type, xOverride, yOverride) {
   if (type === 'ember_corpse') {
     state.enemies.push({
       id: nextEnemyId++, type: 'ember_corpse', x, y, vx: 0, vy: 0, radius: 7.5,
-      hp: Math.round(22 * hpScale), maxHp: Math.round(22 * hpScale),
-      speed: 0, damage: 0, score: 60, angle: 0, animTimer: 0, hitFlash: 0, hatchTimer: 2.5,
+      hp: Math.round(18 * hpScale), maxHp: Math.round(18 * hpScale),
+      speed: 0, damage: 0, score: 60, angle: 0, animTimer: 0, hitFlash: 0, hatchTimer: 4.0,
     });
     return;
   }
@@ -304,7 +303,7 @@ function spawnEnemy(type, xOverride, yOverride) {
     w1_bomber:  { radius: 7.0, hp: 28, speed: 60, damage: 17, score: 120, sprite: 'bomber' },
     w1_brood:   { radius: 9.0, hp: 62, speed: 34, damage: 14, score: 160, sprite: 'broodmother' },
     // World 2: Ciudadela de Ceniza
-    w2_hound:    { radius: 6.0, hp: 20, speed: 82, damage: 12, score: 95, sprite: 'cinderhound' },
+    w2_hound:    { radius: 6.0, hp: 20, speed: 74, damage: 12, score: 95, sprite: 'cinderhound' },
     w2_skeleton: { radius: 6.5, hp: 24, speed: 58, damage: 13, score: 110, sprite: 'bonescarab' },
     w2_knight:   { radius: 8.5, hp: 48, speed: 42, damage: 16, score: 150, sprite: 'charger' },
     w2_pyro:     { radius: 7.0, hp: 30, speed: 44, damage: 14, score: 140, sprite: 'pyromancer' },

@@ -74,9 +74,9 @@ function startBossTest() {
   state.upgradeLevels[rndRelic.id] = 1;
   state.player.x = W / 2;
   state.player.y = H - WALL - 36;
-  if (hudWeaponBadge) hudWeaponBadge.textContent = rndWp.shortName;
   renderBuildBar();
   updatePersistentUI();
+  if (hudWeaponBadge) hudWeaponBadge.textContent = rndWp.shortName;
 
   const core = makeColossusPart('colossus_core', 'EL COLOSO DE LA FORJA', W / 2, WALL + 32, 24, 2900, true, 3);
   state.enemies.push(core);

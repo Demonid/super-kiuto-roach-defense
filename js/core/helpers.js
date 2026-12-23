@@ -345,13 +345,14 @@ function spawnEnemy(type, xOverride, yOverride) {
 }
 
 function addShake(amt) {
+  if (typeof userSettings !== 'undefined' && userSettings.shake === false) return;
   state.shake = Math.min(12, Math.max(state.shake, amt));
 }
 function spawnParticles(x, y, count, color, spdMin, spdMax, sizeMin, sizeMax, life = 0.35) {
   for (let i = 0; i < count; i++) {
     const a = rand(0, Math.PI * 2);
     const spd = rand(spdMin, spdMax);
-    state.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, size: Math.max(1, Math.round(rand(sizeMin, sizeMax))), color, life: rand(life * 0.5, life), maxLife: life });
+    state.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, size: Math.max(1, Math.round(rand(sizeMin, sizeMax))), color, life: rand(life * 0.55, life * 1.15), maxLife: life * 1.15 });
   }
 }
 function spawnDecal(x, y, r, color) {
@@ -359,9 +360,13 @@ function spawnDecal(x, y, r, color) {
   if (state.decals.length > 65) state.decals.shift();
 }
 function spawnFloatingText(x, y, text, color = '#fff', big = false, life = null) {
+  if (typeof userSettings !== 'undefined') {
+    if (userSettings.dmgText === 'off') return;
+    if (userSettings.dmgText === 'crits' && !big) return;
+  }
   const isCallout = big && typeof text === 'string' && text.length > 8;
-  const dur = life !== null ? life : (isCallout ? 1.85 : 0.72);
-  state.floatingTexts.push({ x: Math.round(x + rand(-4, 4)), y: Math.round(y - 6), vy: isCallout ? -14 : -24, text, color, big, life: dur, maxLife: dur });
+  const dur = life !== null ? life : (isCallout ? 1.55 : 0.62);
+  state.floatingTexts.push({ x: Math.round(x + rand(-4, 4)), y: Math.round(y - 6), vy: isCallout ? -13 : -20, text, color, big, life: dur, maxLife: dur });
 }
 function spawnShockwave(x, y, maxR, color = '#72efdd') {
   state.shockwaves.push({ x, y, radius: 5, maxRadius: maxR, color, life: 0.28, maxLife: 0.28 });

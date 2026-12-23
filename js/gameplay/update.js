@@ -717,7 +717,8 @@ function updateHUD(dt = 0.016) {
     if (hpTrail) hpTrail.style.width = hpW;
   }
   if (hudCache.hpT !== hpT) { hudCache.hpT = hpT; hpText.textContent = hpT; }
-  if (lowHpVignette) lowHpVignette.classList.toggle('active', state.mode === 'playing' && (p.hp / p.maxHp) <= 0.30);
+  const lowHpEnabled = typeof userSettings === 'undefined' || userSettings.lowHpFx !== false;
+  if (lowHpVignette) lowHpVignette.classList.toggle('active', lowHpEnabled && state.mode === 'playing' && (p.hp / p.maxHp) <= 0.30);
 
   const dashPct = p.dashTimer <= 0 ? 100 : (1 - p.dashTimer / p.dashCooldown) * 100;
   const dashW = `${dashPct}%`;

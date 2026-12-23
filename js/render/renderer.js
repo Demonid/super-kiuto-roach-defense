@@ -1,13 +1,106 @@
 // ---- 32-BIT HD RENDERER ----
 const bgCache = {};
-const ambientMotes = Array.from({ length: 34 }, () => ({
+const ambientMotes = Array.from({ length: 56 }, () => ({
   x: rand(WALL + 4, W - WALL - 4),
   y: rand(WALL + 4, H - WALL - 4),
-  vx: rand(-6, 6),
-  vy: rand(-12, -3),
-  size: rand(0.8, 1.8),
+  vx: rand(-9, 9),
+  vy: rand(-16, -4),
+  size: rand(0.9, 2.3),
   phase: rand(0, Math.PI * 2),
+  sway: rand(2, 7),
 }));
+
+function activeTheme() {
+  return (typeof userSettings !== 'undefined' && userSettings.theme) ? userSettings.theme : 'christmas';
+}
+
+function drawThemeOverlays(time, isTitle = false) {
+  const th = activeTheme();
+  const glowsOn = typeof userSettings === 'undefined' || userSettings.glows !== false;
+  const partsOn = typeof userSettings === 'undefined' || userSettings.particles !== false;
+
+  // Festive top lights garland (Christmas theme)
+  if (th === 'christmas') {
+    const colors = ['#ff4d5a', '#4ade80', '#ffd147', '#60d5ff'];
+    const yBase = isTitle ? 7 : 6;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(20, 48, 28, 0.72)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 24) {
+      const sag = Math.sin((x / 24) * Math.PI) * 0;
+      const y = yBase + Math.abs(Math.sin(x * 0.06)) * 4 + sag;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    for (let i = 0; i < 20; i++) {
+      const lx = 12 + i * 24;
+      const ly = yBase + Math.abs(Math.sin(lx * 0.06)) * 4;
+      const col = colors[i % colors.length];
+      const pulse = 0.65 + Math.sin(time * 3.5 + i * 0.9) * 0.35;
+      if (glowsOn) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = pulse * 0.34;
+        drawGlow(lx, ly, 9, col);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Seasonal ambient particles (falling snow / sakura / spooky embers / neon sparks)
+  if (!partsOn) return;
+  const spanX = isTitle ? W : (W - WALL * 2);
+  const spanY = isTitle ? H : (H - WALL * 2);
+  const offX = isTitle ? 0 : WALL;
+  const offY = isTitle ? 0 : WALL;
+
+  ctx.save();
+  for (let i = 0; i < ambientMotes.length; i++) {
+    const mt = ambientMotes[i];
+    const dirY = (th === 'christmas' || th === 'spring') ? Math.abs(mt.vy) * 0.95 : mt.vy;
+    const mx = ((mt.x + time * mt.vx + Math.sin(time * 1.4 + mt.phase) * mt.sway) % spanX + spanX) % spanX + offX;
+    const my = ((mt.y + time * dirY) % spanY + spanY) % spanY + offY;
+    const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2.8 + mt.phase));
+
+    if (th === 'christmas') {
+      ctx.globalAlpha = 0.45 + tw * 0.45;
+      ctx.fillStyle = i % 7 === 0 ? '#d8f3ff' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(mx, my, mt.size * 0.58, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (th === 'halloween') {
+      ctx.globalAlpha = 0.35 + tw * 0.45;
+      ctx.fillStyle = i % 3 === 0 ? '#b77aff' : (i % 2 === 0 ? '#ff8826' : '#ffd147');
+      ctx.fillRect(mx, my, mt.size * 0.9, mt.size * 0.9);
+    } else if (th === 'spring') {
+      ctx.globalAlpha = 0.45 + tw * 0.4;
+      ctx.fillStyle = i % 3 === 0 ? '#ffe0ee' : '#ff9bc7';
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(time * 1.6 + mt.phase);
+      ctx.fillRect(-mt.size * 0.7, -mt.size * 0.35, mt.size * 1.4, mt.size * 0.7);
+      ctx.restore();
+    } else if (th === 'neon') {
+      ctx.globalAlpha = 0.35 + tw * 0.5;
+      ctx.fillStyle = i % 2 === 0 ? '#52ffea' : '#ff52d9';
+      ctx.fillRect(mx, my, mt.size * 0.85, mt.size * 0.85);
+    } else {
+      const wId = currentWorld().id;
+      ctx.globalAlpha = (wId === 1 ? 0.25 : 0.45) * (0.6 + tw * 0.4);
+      ctx.fillStyle = wId === 2 ? '#ffa032' : wId === 3 ? '#b4f5ff' : '#fff0c8';
+      ctx.fillRect(mx, my, mt.size * 0.85, mt.size * 0.85);
+    }
+  }
+  ctx.restore();
+}
 
 function drawGlow(x, y, r, innerCol, outerCol = 'rgba(0,0,0,0)') {
   const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -348,29 +441,31 @@ function drawWorldBackground() {
   ctx.drawImage(bgCache[w.id], 0, 0, W, H);
 
   // Dynamic world glow pulses (desk RGB / fire braziers / runic circle)
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  if (w.id === 1) {
-    const rgbPulse = 0.14 + Math.sin(state.time * 2.5) * 0.05;
-    drawGlow(240, 38, 52, `rgba(82, 196, 255, ${rgbPulse})`);
-    drawGlow(138, 12, 22, `rgba(82, 255, 234, ${rgbPulse * 0.7})`);
-    drawGlow(240, 145, 76, `rgba(255, 200, 130, 0.06)`);
-  } else if (w.id === 2) {
-    const flick = 0.22 + Math.sin(state.time * 8) * 0.06;
-    for (const ob of w.obstacles) {
-      drawGlow(ob.x + ob.w / 2, ob.y + ob.h / 2, 34, `rgba(255, 130, 30, ${flick})`);
+  if (typeof userSettings === 'undefined' || userSettings.glows !== false) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (w.id === 1) {
+      const rgbPulse = 0.14 + Math.sin(state.time * 2.5) * 0.05;
+      drawGlow(240, 38, 52, `rgba(82, 196, 255, ${rgbPulse})`);
+      drawGlow(138, 12, 22, `rgba(82, 255, 234, ${rgbPulse * 0.7})`);
+      drawGlow(240, 145, 76, `rgba(255, 200, 130, 0.06)`);
+    } else if (w.id === 2) {
+      const flick = 0.22 + Math.sin(state.time * 8) * 0.06;
+      for (const ob of w.obstacles) {
+        drawGlow(ob.x + ob.w / 2, ob.y + ob.h / 2, 34, `rgba(255, 130, 30, ${flick})`);
+      }
+      for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+        drawGlow(bx, by, 26, `rgba(255, 110, 25, ${flick * 0.85})`);
+      }
+    } else if (w.id === 3) {
+      const pulse = 0.16 + Math.sin(state.time * 3.5) * 0.06;
+      drawGlow(W / 2, H / 2, 62, `rgba(82, 255, 234, ${pulse})`);
+      for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+        drawGlow(bx, by, 24, `rgba(110, 230, 255, ${pulse * 0.9})`);
+      }
     }
-    for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
-      drawGlow(bx, by, 26, `rgba(255, 110, 25, ${flick * 0.85})`);
-    }
-  } else if (w.id === 3) {
-    const pulse = 0.16 + Math.sin(state.time * 3.5) * 0.06;
-    drawGlow(W / 2, H / 2, 62, `rgba(82, 255, 234, ${pulse})`);
-    for (const [bx, by] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
-      drawGlow(bx, by, 24, `rgba(110, 230, 255, ${pulse * 0.9})`);
-    }
+    ctx.restore();
   }
-  ctx.restore();
 
   for (const d of state.decals) {
     ctx.fillStyle = d.color;
@@ -489,15 +584,8 @@ function drawTitleCover() {
     }
   }
 
-  // Rising atmospheric embers on cover
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 18; i++) {
-    const ex = (i * 29 + Math.sin(state.time * 1.2 + i) * 14 + W) % W;
-    const ey = H - ((state.time * (14 + (i % 4) * 5) + i * 23) % (H - 30));
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 180, 70, 0.55)' : 'rgba(82, 255, 234, 0.4)';
-    ctx.fillRect(ex, ey, 1.5, 1.5);
-  }
-  ctx.restore();
+  // Seasonal theme overlays & particles on cover (Navidad / Halloween / Primavera / Neón / Clásico)
+  drawThemeOverlays(state.time, true);
 }
 
 function render() {
@@ -824,29 +912,35 @@ function render() {
     ctx.fillStyle = eb.color; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(eb.x - 0.6, eb.y - 0.6, Math.max(1, eb.radius * 0.4), 0, Math.PI * 2); ctx.fill();
   }
-  // 32-bit Atmospheric Motes (dust / rising embers / drifting frost)
-  const mCol = wId === 2 ? 'rgba(255, 160, 50, 0.55)' : wId === 3 ? 'rgba(180, 245, 255, 0.5)' : 'rgba(255, 240, 200, 0.22)';
-  ctx.fillStyle = mCol;
-  for (const mt of ambientMotes) {
-    const mx = ((mt.x + state.time * mt.vx) % (W - WALL * 2) + (W - WALL * 2)) % (W - WALL * 2) + WALL;
-    const my = ((mt.y + state.time * (wId === 3 ? -mt.vy * 0.8 : mt.vy)) % (H - WALL * 2) + (H - WALL * 2)) % (H - WALL * 2) + WALL;
-    ctx.fillRect(mx, my, mt.size, mt.size);
-  }
+  // Seasonal theme particles & lights (Christmas snow/garland, Halloween, Spring, Neon, Classic)
+  drawThemeOverlays(state.time, false);
   // Subtle 32-bit cinematic edge vignette
   const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, W * 0.65);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(4,4,12,0.34)');
+  vig.addColorStop(1, activeTheme() === 'halloween' ? 'rgba(28,8,40,0.44)' : activeTheme() === 'neon' ? 'rgba(16,6,34,0.4)' : 'rgba(4,4,12,0.34)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
-  for (const pt of state.particles) { ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size); }
+  // Upgraded fading combat particles
+  for (const pt of state.particles) {
+    const a = clamp(pt.life / (pt.maxLife || 0.35), 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+  }
+  ctx.globalAlpha = 1;
+  // Compact floating damage / heal / status texts (~50% smaller, crisp outline & smooth fade)
   for (const ft of state.floatingTexts) {
-    ctx.font = ft.big ? '900 10px "Rubik", "Segoe UI", sans-serif' : '800 7.5px "Rubik", "Segoe UI", sans-serif';
+    const fade = clamp(ft.life / Math.max(0.18, (ft.maxLife || 0.6) * 0.45), 0, 1);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.font = ft.big ? '900 6.2px "Rubik", "Segoe UI", sans-serif' : '800 4.5px "Rubik", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = ft.big ? 2.4 : 1.8;
+    ctx.lineWidth = ft.big ? 1.6 : 1.2;
     ctx.strokeStyle = 'rgba(8, 10, 20, 0.92)';
     ctx.strokeText(ft.text, Math.round(ft.x), Math.round(ft.y));
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+    ctx.restore();
   }
 
   // Adjustable SNES High-Contrast Reticle

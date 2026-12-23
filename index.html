@@ -9,14 +9,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.33</title>
+  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.34</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/base.css?v=5.33" />
-  <link rel="stylesheet" href="css/hud.css?v=5.33" />
-  <link rel="stylesheet" href="css/menus.css?v=5.33" />
-  <link rel="stylesheet" href="css/responsive.css?v=5.33" />
+  <link rel="stylesheet" href="css/base.css?v=5.34" />
+  <link rel="stylesheet" href="css/hud.css?v=5.34" />
+  <link rel="stylesheet" href="css/menus.css?v=5.34" />
+  <link rel="stylesheet" href="css/responsive.css?v=5.34" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -137,7 +137,7 @@
     <div id="start-screen" class="overlay title-overlay">
       <div class="title-wrapper">
         <div class="title-hero">
-          <div class="snes-tag title-edition-tag">EDICIÓN 32-BIT HD • ROGUELITE v5.33</div>
+          <div class="snes-tag title-edition-tag">EDICIÓN 32-BIT HD • ROGUELITE v5.34</div>
           <h1 class="title-logo">SUPER KIUTO<span class="accent">ROACH DEFENSE</span></h1>
           <div class="credits-line">HECHO POR <span class="credit-author">DEMONID</span> • SPECTRUM 2026</div>
         </div>
@@ -160,7 +160,7 @@
 
         <div class="title-footer">TECLADO, MOUSE O XBOX • PRESIONA A / ENTER</div>
       </div>
-      <div id="version-badge" class="version-badge">v5.33 • HUD y Gráficos HD</div>
+      <div id="version-badge" class="version-badge">v5.34 • Menú Opciones y Temas</div>
     </div>
 
     <!-- Mapa del Mundo (8 Regiones: 3 Jugables + 5 Placeholders) -->
@@ -284,49 +284,126 @@
       </div>
     </div>
 
-    <!-- Modal de Audio y Opciones -->
+    <!-- Menú de Pausa y Opciones con Pestañas (v5.34) -->
     <div id="audio-modal" class="overlay hidden">
-      <div class="snes-box panel audio-panel">
-        <div class="snes-tag">SONIDO Y PANTALLA</div>
-        <h2>PAUSA Y OPCIONES</h2>
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="master-slider">VOLUMEN MAESTRO</label>
-            <span id="master-val">85%</span>
+      <div class="snes-box panel audio-panel options-panel">
+        <div class="snes-tag" id="pause-tag">MENÚ DEL JUEGO</div>
+        <h2 id="pause-title">PAUSA</h2>
+
+        <!-- Vista Principal de Pausa -->
+        <div id="pause-main-view" class="pause-main-view">
+          <button id="close-audio-btn" class="snes-btn primary-btn pause-action-btn">▶ CONTINUAR</button>
+          <button id="pause-options-btn" class="snes-btn secondary-btn pause-action-btn">⚙ OPCIONES</button>
+          <button id="pause-controls-btn" class="snes-btn secondary-btn pause-action-btn">🎮 CONTROLES</button>
+          <div class="pause-sub-grid">
+            <button id="pause-cheat-btn" class="snes-btn secondary-btn">CHEAT MODE</button>
+            <button class="snes-btn secondary-btn logs-btn">COPIAR LOGS</button>
           </div>
-          <input id="master-slider" type="range" min="0" max="100" value="85" />
+          <button id="pause-exit-btn" class="snes-btn danger-btn pause-action-btn hidden">SALIR AL MENÚ</button>
         </div>
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="music-slider">VOLUMEN MÚSICA (SNES)</label>
-            <span id="music-val">70%</span>
+
+        <!-- Vista de Opciones con Pestañas -->
+        <div id="pause-options-view" class="hidden">
+          <div class="opt-tabs" role="tablist">
+            <button type="button" class="opt-tab active" data-tab="gameplay">🎮 JUGABILIDAD</button>
+            <button type="button" class="opt-tab" data-tab="video">🖥 VIDEO</button>
+            <button type="button" class="opt-tab" data-tab="audio">🔊 AUDIO</button>
           </div>
-          <input id="music-slider" type="range" min="0" max="100" value="70" />
-        </div>
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="sfx-slider">VOLUMEN EFECTOS (SFX)</label>
-            <span id="sfx-val">85%</span>
+
+          <!-- Pestaña: Jugabilidad -->
+          <div class="opt-pane" data-pane="gameplay">
+            <div class="toggle-row">
+              <label for="shake-toggle">TEMBLOR DE PANTALLA (SHAKE)</label>
+              <input id="shake-toggle" type="checkbox" checked />
+            </div>
+            <div class="opt-select-row">
+              <label for="dmgtext-select">TEXTOS FLOTANTES / DAÑO</label>
+              <select id="dmgtext-select" class="opt-select">
+                <option value="all">TODOS (COMPACTO)</option>
+                <option value="crits">SOLO CRÍTICOS Y AVISOS</option>
+                <option value="off">DESACTIVADOS</option>
+              </select>
+            </div>
+            <div class="opt-select-row">
+              <label for="defaultspeed-select">VELOCIDAD POR DEFECTO</label>
+              <select id="defaultspeed-select" class="opt-select">
+                <option value="1">NORMAL (x1)</option>
+                <option value="1.5">RÁPIDA (x1.5)</option>
+              </select>
+            </div>
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="cursor-slider">TAMAÑO DE MIRA</label>
+                <span id="cursor-val">100%</span>
+              </div>
+              <input id="cursor-slider" type="range" min="50" max="200" step="10" value="100" />
+            </div>
           </div>
-          <input id="sfx-slider" type="range" min="0" max="100" value="85" />
-        </div>
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="cursor-slider">TAMAÑO DE MIRA</label>
-            <span id="cursor-val">100%</span>
+
+          <!-- Pestaña: Video / Gráficos -->
+          <div class="opt-pane hidden" data-pane="video">
+            <div class="opt-select-row">
+              <label for="theme-select">TEMA DE TEMPORADA</label>
+              <select id="theme-select" class="opt-select">
+                <option value="christmas">🎄 NAVIDAD</option>
+                <option value="halloween">🎃 HALLOWEEN</option>
+                <option value="spring">🌸 PRIMAVERA (SAKURA)</option>
+                <option value="neon">⚡ NEÓN SYNTH</option>
+                <option value="classic">🏛 CLÁSICO</option>
+              </select>
+            </div>
+            <div class="toggle-row">
+              <label for="crt-toggle">LÍNEAS DE PANTALLA CRT</label>
+              <input id="crt-toggle" type="checkbox" checked />
+            </div>
+            <div class="toggle-row">
+              <label for="lowhp-toggle">VIÑETA ROJA DE VIDA BAJA</label>
+              <input id="lowhp-toggle" type="checkbox" checked />
+            </div>
+            <div class="toggle-row">
+              <label for="glows-toggle">ILUMINACIÓN / GLOWS DINÁMICOS</label>
+              <input id="glows-toggle" type="checkbox" checked />
+            </div>
+            <div class="toggle-row">
+              <label for="particles-toggle">PARTÍCULAS AMBIENTALES</label>
+              <input id="particles-toggle" type="checkbox" checked />
+            </div>
+            <div class="modal-actions opt-video-actions">
+              <button id="opt-fullscreen-btn" type="button" class="snes-btn secondary-btn">⛶ PANTALLA COMPLETA</button>
+            </div>
           </div>
-          <input id="cursor-slider" type="range" min="50" max="200" step="10" value="100" />
-        </div>
-        <div class="toggle-row">
-          <label for="crt-toggle">LÍNEAS DE PANTALLA CRT</label>
-          <input id="crt-toggle" type="checkbox" checked />
-        </div>
-        <div class="modal-actions">
-          <button id="mute-all-btn" class="snes-btn secondary-btn">SILENCIAR TODO</button>
-          <button id="pause-cheat-btn" class="snes-btn secondary-btn">CHEAT MODE</button>
-          <button class="snes-btn secondary-btn logs-btn">COPIAR LOGS</button>
-          <button id="pause-exit-btn" class="snes-btn danger-btn hidden">SALIR AL MENÚ</button>
-          <button id="close-audio-btn" class="snes-btn primary-btn">CONTINUAR</button>
+
+          <!-- Pestaña: Audio -->
+          <div class="opt-pane hidden" data-pane="audio">
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="master-slider">VOLUMEN MAESTRO</label>
+                <span id="master-val">85%</span>
+              </div>
+              <input id="master-slider" type="range" min="0" max="100" value="85" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="music-slider">VOLUMEN MÚSICA (SNES)</label>
+                <span id="music-val">70%</span>
+              </div>
+              <input id="music-slider" type="range" min="0" max="100" value="70" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="sfx-slider">VOLUMEN EFECTOS (SFX)</label>
+                <span id="sfx-val">85%</span>
+              </div>
+              <input id="sfx-slider" type="range" min="0" max="100" value="85" />
+            </div>
+            <div class="modal-actions">
+              <button id="mute-all-btn" type="button" class="snes-btn secondary-btn">SILENCIAR TODO</button>
+            </div>
+          </div>
+
+          <div class="modal-actions opt-footer-actions">
+            <button id="options-back-btn" type="button" class="snes-btn primary-btn">← VOLVER</button>
+          </div>
         </div>
       </div>
     </div>
@@ -437,7 +514,7 @@
 
   <script src="sprites.js?v=5.30"></script>
   <script src="audio.js?v=5.30"></script>
-  <script src="js/ui/dom.js?v=5.33"></script>
+  <script src="js/ui/dom.js?v=5.34"></script>
   <script src="js/core/diagnostics.js?v=5.30"></script>
   <script src="js/core/save.js?v=5.30"></script>
   <script src="js/data/talents-weapons.js?v=5.30"></script>
@@ -445,18 +522,18 @@
   <script src="js/data/worlds.js?v=5.30"></script>
   <script src="js/data/upgrades.js?v=5.30"></script>
   <script src="js/state.js?v=5.30"></script>
-  <script src="js/ui/audio-ui.js?v=5.30"></script>
+  <script src="js/ui/audio-ui.js?v=5.34"></script>
   <script src="js/ui/cheat-ui.js?v=5.30"></script>
   <script src="js/ui/map-talents-ui.js?v=5.30"></script>
   <script src="js/ui/skins-ui.js?v=5.30"></script>
   <script src="js/ui/wardrobe-ui.js?v=5.30"></script>
   <script src="js/core/input.js?v=5.30"></script>
-  <script src="js/core/helpers.js?v=5.30"></script>
+  <script src="js/core/helpers.js?v=5.34"></script>
   <script src="js/gameplay/combat.js?v=5.30"></script>
   <script src="js/gameplay/upgrades-ui.js?v=5.30"></script>
   <script src="js/gameplay/bosses.js?v=5.30"></script>
-  <script src="js/gameplay/update.js?v=5.33"></script>
-  <script src="js/render/renderer.js?v=5.33"></script>
-  <script src="js/gameplay/colossus.js?v=5.30"></script>
+  <script src="js/gameplay/update.js?v=5.34"></script>
+  <script src="js/render/renderer.js?v=5.34"></script>
+  <script src="js/gameplay/colossus.js?v=5.34"></script>
 </body>
 </html>

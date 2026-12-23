@@ -1,11 +1,37 @@
-// ---- AUDIO & OPTIONS ----
+// ---- PAUSE MENU, TABBED OPTIONS & THEMES (v5.34) ----
 let modeBeforeAudio = 'menu';
 
-function openAudioModal() {
+function showPauseMain() {
+  if (pauseMainView) pauseMainView.classList.remove('hidden');
+  if (pauseOptionsView) pauseOptionsView.classList.add('hidden');
+  if (pauseTag) pauseTag.textContent = state.mode === 'paused' ? 'PARTIDA EN PAUSA' : 'MENÚ DEL JUEGO';
+  if (pauseTitle) pauseTitle.textContent = state.mode === 'paused' ? 'PAUSA' : 'OPCIONES';
+}
+
+function showPauseOptions(tabName = 'gameplay') {
+  if (pauseMainView) pauseMainView.classList.add('hidden');
+  if (pauseOptionsView) pauseOptionsView.classList.remove('hidden');
+  if (pauseTag) pauseTag.textContent = 'AJUSTES DEL JUEGO';
+  if (pauseTitle) pauseTitle.textContent = 'OPCIONES';
+  switchOptionsTab(tabName);
+}
+
+function switchOptionsTab(tabName) {
+  document.querySelectorAll('.opt-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.opt-pane').forEach((pane) => {
+    pane.classList.toggle('hidden', pane.dataset.pane !== tabName);
+  });
+}
+
+function openAudioModal(openDirectlyToOptions = false) {
   if (!audioModal.classList.contains('hidden')) return;
   modeBeforeAudio = state.mode;
   if (state.mode === 'playing') state.mode = 'paused';
   pauseExitBtn.classList.toggle('hidden', state.mode !== 'paused');
+  if (openDirectlyToOptions) showPauseOptions('gameplay');
+  else showPauseMain();
   audioModal.classList.remove('hidden');
   gpMenu.audioIdx = 0;
   gpMenu.lockTimer = 0.22;
@@ -31,6 +57,7 @@ function returnToTitleMenu() {
   hudEl.classList.add('hidden');
   bossBarContainer.classList.add('hidden');
   waveBanner.classList.add('hidden');
+  if (lowHpVignette) lowHpVignette.classList.remove('active');
   state.bossTestMode = false;
   state.colossus = null;
   window.sound.playMusic('title');
@@ -42,11 +69,24 @@ function returnToTitleMenu() {
   refreshGamepadFocus();
 }
 
-audioBtn.addEventListener('click', () => { window.sound.init(); openAudioModal(); });
-startAudioBtn.addEventListener('click', () => { window.sound.init(); openAudioModal(); });
+audioBtn.addEventListener('click', () => { window.sound.init(); openAudioModal(false); });
+startAudioBtn.addEventListener('click', () => { window.sound.init(); openAudioModal(true); });
 closeAudioBtn.addEventListener('click', closeAudioModal);
+if (pauseOptionsBtn) pauseOptionsBtn.addEventListener('click', () => showPauseOptions('gameplay'));
+if (optionsBackBtn) optionsBackBtn.addEventListener('click', () => {
+  if (modeBeforeAudio === 'menu' && state.mode !== 'paused') closeAudioModal();
+  else showPauseMain();
+});
+if (pauseControlsBtn) pauseControlsBtn.addEventListener('click', () => {
+  audioModal.classList.add('hidden');
+  controlsModal.classList.remove('hidden');
+});
 pauseExitBtn.addEventListener('click', returnToTitleMenu);
 endMenuBtn.addEventListener('click', returnToTitleMenu);
+
+document.querySelectorAll('.opt-tab').forEach((btn) => {
+  btn.addEventListener('click', () => switchOptionsTab(btn.dataset.tab));
+});
 
 const SETTINGS_KEY = 'kiuto_settings';
 let userSettings = {
@@ -55,6 +95,13 @@ let userSettings = {
   sfx: parseInt(sfxSlider.value, 10) || 85,
   crt: !!crtToggle.checked,
   muted: false,
+  shake: true,
+  dmgText: 'all',
+  defaultSpeed: 1,
+  theme: 'christmas',
+  lowHpFx: true,
+  glows: true,
+  particles: true,
 };
 try {
   const rawSettings = localStorage.getItem(SETTINGS_KEY);
@@ -64,7 +111,7 @@ function persistSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(userSettings)); } catch (_) {}
 }
 
-// Apply saved audio, mute & CRT settings immediately on load
+// Apply saved settings immediately on load
 masterSlider.value = String(userSettings.master);
 masterVal.textContent = `${userSettings.master}%`;
 window.sound.setMasterVolume(userSettings.master / 100);
@@ -80,10 +127,26 @@ window.sound.setSfxVolume(userSettings.sfx / 100);
 crtToggle.checked = !!userSettings.crt;
 crtOverlay.classList.toggle('hidden', !crtToggle.checked);
 
+if (shakeToggle) shakeToggle.checked = userSettings.shake !== false;
+if (dmgtextSelect) dmgtextSelect.value = userSettings.dmgText || 'all';
+if (defaultSpeedSelect) {
+  defaultSpeedSelect.value = String(userSettings.defaultSpeed || 1);
+  if (userSettings.defaultSpeed === 1.5 && state.speedMult === 1) {
+    state.speedMult = 1.5;
+    speedBtn.textContent = 'VEL: x1.5';
+    speedBtn.classList.add('active');
+  }
+}
+if (themeSelect) themeSelect.value = userSettings.theme || 'christmas';
+if (lowhpToggle) lowhpToggle.checked = userSettings.lowHpFx !== false;
+if (glowsToggle) glowsToggle.checked = userSettings.glows !== false;
+if (particlesToggle) particlesToggle.checked = userSettings.particles !== false;
+
 window.sound.muted = !!userSettings.muted;
 muteAllBtn.textContent = userSettings.muted ? 'ACTIVAR SONIDO' : 'SILENCIAR TODO';
 audioBtn.textContent = userSettings.muted ? 'MUDO' : 'PAUSA';
 
+// Listeners
 masterSlider.addEventListener('input', () => {
   const v = parseInt(masterSlider.value, 10);
   userSettings.master = v;
@@ -114,6 +177,48 @@ crtToggle.addEventListener('change', () => {
   crtOverlay.classList.toggle('hidden', !crtToggle.checked);
   persistSettings();
 });
+if (shakeToggle) shakeToggle.addEventListener('change', () => {
+  userSettings.shake = !!shakeToggle.checked;
+  if (!userSettings.shake) state.shake = 0;
+  persistSettings();
+});
+if (dmgtextSelect) dmgtextSelect.addEventListener('change', () => {
+  userSettings.dmgText = dmgtextSelect.value;
+  persistSettings();
+});
+if (defaultSpeedSelect) defaultSpeedSelect.addEventListener('change', () => {
+  userSettings.defaultSpeed = parseFloat(defaultSpeedSelect.value) || 1;
+  if (!cheat.speed3) {
+    state.speedMult = userSettings.defaultSpeed;
+    speedBtn.textContent = state.speedMult === 1.5 ? 'VEL: x1.5' : 'VEL: x1';
+    speedBtn.classList.toggle('active', state.speedMult > 1);
+  }
+  persistSettings();
+});
+if (themeSelect) themeSelect.addEventListener('change', () => {
+  userSettings.theme = themeSelect.value;
+  persistSettings();
+});
+if (lowhpToggle) lowhpToggle.addEventListener('change', () => {
+  userSettings.lowHpFx = !!lowhpToggle.checked;
+  if (!userSettings.lowHpFx && lowHpVignette) lowHpVignette.classList.remove('active');
+  persistSettings();
+});
+if (glowsToggle) glowsToggle.addEventListener('change', () => {
+  userSettings.glows = !!glowsToggle.checked;
+  persistSettings();
+});
+if (particlesToggle) particlesToggle.addEventListener('change', () => {
+  userSettings.particles = !!particlesToggle.checked;
+  persistSettings();
+});
+if (optFullscreenBtn) optFullscreenBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+});
 
 let cursorScale = parseFloat(localStorage.getItem('kiuto_cursor_scale') || '1') || 1;
 if (cursorSlider && cursorVal) {
@@ -142,8 +247,7 @@ function toggleSpeed2x() {
   speedBtn.textContent = state.speedMult === 1.5 ? 'VEL: x1.5' : 'VEL: x1';
   speedBtn.classList.toggle('active', state.speedMult > 1);
   if (state.player && state.mode === 'playing') {
-    spawnFloatingText(state.player.x, state.player.y - 14, state.speedMult === 1.5 ? '¡VELOCIDAD x1.5!' : 'VELOCIDAD x1', '#72efdd', true);
+    spawnFloatingText(state.player.x, state.player.y - 14, state.speedMult === 1.5 ? 'VEL x1.5' : 'VEL x1', '#72efdd', true);
   }
 }
 speedBtn.addEventListener('click', () => { window.sound.init(); toggleSpeed2x(); });
-

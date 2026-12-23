@@ -202,6 +202,54 @@ function drawNeonPylon(x, y, s, time, glowsOn, alt = false) {
   ctx.restore();
 }
 
+function drawSnowman(x, y, s, time) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(s, s);
+  const bob = Math.sin(time * 2.5 + x) * 0.4;
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(0, 7, 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  // Bottom, middle, head snowballs
+  ctx.fillStyle = '#e8f4ff';
+  ctx.beginPath(); ctx.arc(0, 3, 5.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f4f9ff';
+  ctx.beginPath(); ctx.arc(0, -2.5 + bob * 0.5, 3.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(0, -7 + bob, 2.9, 0, Math.PI * 2); ctx.fill();
+  // Red scarf
+  ctx.fillStyle = '#e63946';
+  ctx.fillRect(-3.5, -5.2 + bob * 0.7, 7, 1.8);
+  ctx.fillRect(1.5, -5.2 + bob * 0.7, 1.8, 4.2);
+  // Eyes & carrot nose
+  ctx.fillStyle = '#182036';
+  ctx.fillRect(-1.5, -8.2 + bob, 1, 1);
+  ctx.fillRect(0.6, -8.2 + bob, 1, 1);
+  ctx.fillStyle = '#ff8c24';
+  ctx.fillRect(0, -7.2 + bob, 2.8, 1);
+  // Tiny coal buttons
+  ctx.fillStyle = '#182036';
+  ctx.fillRect(-0.5, -2.8, 1, 1);
+  ctx.fillRect(-0.5, -0.6, 1, 1);
+  ctx.restore();
+}
+
+function drawMiniGhost(x, y, s, time, phase) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y + Math.sin(time * 2.2 + phase) * 5));
+  ctx.scale(s, s);
+  ctx.globalAlpha = 0.72 + Math.sin(time * 3 + phase) * 0.14;
+  ctx.fillStyle = '#e8f0ff';
+  ctx.beginPath();
+  ctx.arc(0, -2, 5, Math.PI, 0);
+  ctx.lineTo(5, 4); ctx.lineTo(2, 2); ctx.lineTo(0, 4); ctx.lineTo(-2, 2); ctx.lineTo(-5, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#1a1030';
+  ctx.fillRect(-2.2, -3, 1.5, 2);
+  ctx.fillRect(0.8, -3, 1.5, 2);
+  ctx.restore();
+}
+
 function drawSeasonalProps(time, isTitle = false) {
   const th = activeTheme();
   if (th === 'classic') return;
@@ -212,13 +260,17 @@ function drawSeasonalProps(time, isTitle = false) {
       drawXmasTree(34, 232, 1.45, time, glowsOn);
       drawGiftBox(56, 240, '#d91e36', '#ffd147', 1.15);
       drawGiftBox(16, 242, '#1f7a44', '#ff4d5a', 1.0);
+      drawSnowman(138, 237, 1.28, time);
       drawXmasTree(446, 232, 1.45, time, glowsOn);
       drawGiftBox(424, 240, '#1f7a44', '#ffd147', 1.15);
       drawGiftBox(462, 242, '#d91e36', '#ffffff', 0.95);
+      drawSnowman(368, 237, 1.28, time + 1.5);
     } else if (th === 'halloween') {
       drawPumpkin(32, 236, 1.5, time, glowsOn);
       drawPumpkin(58, 242, 1.05, time + 1, glowsOn);
       drawPumpkin(448, 236, 1.5, time + 2, glowsOn);
+      drawMiniGhost(140, 128, 1.2, time, 0);
+      drawMiniGhost(350, 118, 1.1, time, 2.2);
     } else if (th === 'spring') {
       drawSakuraBush(34, 236, 1.5);
       drawSakuraBush(446, 236, 1.5);
@@ -724,34 +776,85 @@ const coverStars = Array.from({ length: 48 }, () => ({
 }));
 
 function drawTitleCover() {
+  const th = activeTheme();
   ctx.setTransform(HD, 0, 0, HD, 0, 0);
-  // 32-bit Twilight & Ember Sky
+  // Theme-driven Sky Gradient
   const sky = ctx.createLinearGradient(0, 0, 0, 178);
-  sky.addColorStop(0, '#070617');
-  sky.addColorStop(0.38, '#1b1242');
-  sky.addColorStop(0.72, '#4d1d54');
-  sky.addColorStop(1, '#9c3648');
+  if (th === 'christmas') {
+    sky.addColorStop(0, '#041224');
+    sky.addColorStop(0.38, '#0b2d47');
+    sky.addColorStop(0.74, '#184b63');
+    sky.addColorStop(1, '#2b6b78');
+  } else if (th === 'halloween') {
+    sky.addColorStop(0, '#090314');
+    sky.addColorStop(0.4, '#240b38');
+    sky.addColorStop(0.75, '#591a44');
+    sky.addColorStop(1, '#b8471e');
+  } else if (th === 'spring') {
+    sky.addColorStop(0, '#2a183f');
+    sky.addColorStop(0.42, '#6e3468');
+    sky.addColorStop(0.78, '#c86896');
+    sky.addColorStop(1, '#f7b2c4');
+  } else if (th === 'neon') {
+    sky.addColorStop(0, '#060318');
+    sky.addColorStop(0.45, '#1b083f');
+    sky.addColorStop(0.8, '#66126e');
+    sky.addColorStop(1, '#d92696');
+  } else {
+    sky.addColorStop(0, '#070617');
+    sky.addColorStop(0.38, '#1b1242');
+    sky.addColorStop(0.72, '#4d1d54');
+    sky.addColorStop(1, '#9c3648');
+  }
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 178);
 
-  // Subtle Nebula Glow Bands
+  // Subtle Theme Glow Bands / Aurora Borealis / Synthwave Sun
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  drawGlow(110, 52, 85, 'rgba(92, 60, 190, 0.16)');
-  drawGlow(396, 44, 72, 'rgba(255, 214, 130, 0.34)');
+  if (th === 'christmas') {
+    const aShift = Math.sin(state.time * 0.7) * 18;
+    drawGlow(130 + aShift, 48, 95, 'rgba(56, 232, 168, 0.22)');
+    drawGlow(290 - aShift, 42, 105, 'rgba(82, 224, 255, 0.18)');
+    drawGlow(414, 42, 68, 'rgba(220, 245, 255, 0.28)');
+  } else if (th === 'halloween') {
+    drawGlow(414, 42, 85, 'rgba(255, 138, 30, 0.42)');
+    drawGlow(110, 56, 90, 'rgba(154, 62, 230, 0.22)');
+  } else if (th === 'spring') {
+    drawGlow(240, 148, 120, 'rgba(255, 188, 212, 0.32)');
+    drawGlow(414, 42, 65, 'rgba(255, 240, 215, 0.28)');
+  } else if (th === 'neon') {
+    drawGlow(240, 160, 120, 'rgba(255, 58, 200, 0.38)');
+    drawGlow(90, 52, 90, 'rgba(82, 255, 234, 0.22)');
+  } else {
+    drawGlow(110, 52, 85, 'rgba(92, 60, 190, 0.16)');
+    drawGlow(396, 44, 72, 'rgba(255, 214, 130, 0.34)');
+  }
   ctx.restore();
 
   // Twinkling stars
   for (const s of coverStars) {
-    ctx.fillStyle = Math.sin(state.time * 3 + s.phase) > -0.2 ? '#fff5c0' : '#7a75b8';
+    ctx.fillStyle = Math.sin(state.time * 3 + s.phase) > -0.2 ? (th === 'christmas' ? '#e8f9ff' : '#fff5c0') : '#7a75b8';
     ctx.fillRect(s.x, s.y, s.big ? 1.8 : 1, s.big ? 1.8 : 1);
   }
 
-  // Harvest Moon (upper-right, clear of center logo)
-  ctx.fillStyle = '#ffe89e'; ctx.beginPath(); ctx.arc(414, 42, 20, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#e0be6e';
-  ctx.beginPath(); ctx.arc(408, 37, 3.8, 0, Math.PI * 2); ctx.arc(421, 48, 4.6, 0, Math.PI * 2); ctx.arc(418, 33, 2.2, 0, Math.PI * 2); ctx.fill();
+  // Synthwave Horizon Sun (Neon theme) OR Moon
+  if (th === 'neon') {
+    const sunG = ctx.createLinearGradient(0, 102, 0, 174);
+    sunG.addColorStop(0, '#ffe45e');
+    sunG.addColorStop(0.55, '#ff5f8a');
+    sunG.addColorStop(1, '#c81fd8');
+    ctx.fillStyle = sunG;
+    ctx.beginPath(); ctx.arc(240, 162, 46, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#2d0b4e';
+    for (const sy of [136, 144, 151, 158, 164]) ctx.fillRect(190, sy, 100, 2.2);
+  } else {
+    ctx.fillStyle = th === 'halloween' ? '#ff9d3b' : th === 'christmas' ? '#eef8ff' : '#ffe89e';
+    ctx.beginPath(); ctx.arc(414, 42, th === 'halloween' ? 23 : 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = th === 'halloween' ? '#cc6618' : th === 'christmas' ? '#bcd6ea' : '#e0be6e';
+    ctx.beginPath(); ctx.arc(408, 37, 3.8, 0, Math.PI * 2); ctx.arc(421, 48, 4.6, 0, Math.PI * 2); ctx.arc(418, 33, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
 
   // Far mountain & citadel silhouette layer
-  ctx.fillStyle = '#1b1133';
+  ctx.fillStyle = th === 'christmas' ? '#0e283b' : th === 'spring' ? '#3a2248' : '#1b1133';
   ctx.beginPath();
   ctx.moveTo(0, 178); ctx.lineTo(0, 136); ctx.lineTo(48, 108); ctx.lineTo(96, 134);
   ctx.lineTo(148, 118); ctx.lineTo(240, 126); ctx.lineTo(334, 112); ctx.lineTo(392, 130);
@@ -759,38 +862,68 @@ function drawTitleCover() {
   ctx.closePath(); ctx.fill();
 
   // Mid-ground dark gothic towers (flanking left & right so center stays open)
-  ctx.fillStyle = '#110a20';
+  ctx.fillStyle = th === 'christmas' ? '#091c2a' : '#110a20';
   ctx.fillRect(0, 144, W, 36);
   ctx.fillRect(14, 92, 74, 58);
   ctx.beginPath(); ctx.moveTo(8, 92); ctx.lineTo(51, 68); ctx.lineTo(94, 92); ctx.closePath(); ctx.fill();
   ctx.fillRect(390, 96, 76, 54);
   ctx.beginPath(); ctx.moveTo(384, 96); ctx.lineTo(428, 70); ctx.lineTo(472, 96); ctx.closePath(); ctx.fill();
 
+  // Snow caps on tower roofs in Christmas theme!
+  if (th === 'christmas') {
+    ctx.fillStyle = '#e8f5ff';
+    ctx.beginPath(); ctx.moveTo(8, 92); ctx.lineTo(51, 68); ctx.lineTo(94, 92); ctx.lineTo(80, 92); ctx.lineTo(51, 75); ctx.lineTo(22, 92); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(384, 96); ctx.lineTo(428, 70); ctx.lineTo(472, 96); ctx.lineTo(458, 96); ctx.lineTo(428, 77); ctx.lineTo(398, 96); ctx.closePath(); ctx.fill();
+  }
+
   // Lit gothic windows on flanking towers
-  ctx.fillStyle = '#ffd147';
+  const winCol = th === 'halloween' ? '#ff881a' : th === 'neon' ? '#ff52d9' : th === 'spring' ? '#ffb3d4' : '#ffd147';
+  ctx.fillStyle = winCol;
   for (const [wx, wy] of [[26, 106], [58, 106], [26, 126], [58, 126], [404, 108], [438, 108], [404, 128], [438, 128]]) {
     ctx.fillRect(wx, wy, 9, 11);
     ctx.fillStyle = '#fff5c0'; ctx.fillRect(wx + 2, wy + 2, 5, 3);
-    ctx.fillStyle = '#ffd147';
+    ctx.fillStyle = winCol;
   }
 
-  // Neon SPECTRUM sign cleanly mounted on the LEFT tower (zero overlap with center title)
+  // Neon SPECTRUM sign cleanly mounted on the LEFT tower
   ctx.fillStyle = '#0a0718'; ctx.fillRect(18, 82, 66, 13);
-  ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 1; ctx.strokeRect(18, 82, 66, 13);
+  ctx.strokeStyle = th === 'christmas' ? '#ff4f64' : th === 'halloween' ? '#ff8c24' : th === 'spring' ? '#ff8dc4' : '#52ffea';
+  ctx.lineWidth = 1; ctx.strokeRect(18, 82, 66, 13);
   ctx.font = 'bold 8px "Courier New", monospace'; ctx.textAlign = 'center';
   ctx.fillStyle = Math.floor(state.time * 4) % 2 === 0 ? '#52ffea' : '#ffd147';
   ctx.fillText('SPECTRUM', 51, 91);
 
-  // Perspective 32-bit stone terrace floor
+  // Perspective 32-bit stone terrace floor (theme-tinted!)
   const floor = ctx.createLinearGradient(0, 174, 0, H);
-  floor.addColorStop(0, '#362147'); floor.addColorStop(0.45, '#1d122d'); floor.addColorStop(1, '#0c0816');
+  if (th === 'christmas') {
+    floor.addColorStop(0, '#18364a'); floor.addColorStop(0.45, '#0e2230'); floor.addColorStop(1, '#07121c');
+  } else if (th === 'halloween') {
+    floor.addColorStop(0, '#33163b'); floor.addColorStop(0.45, '#1d0c24'); floor.addColorStop(1, '#0d0612');
+  } else if (th === 'spring') {
+    floor.addColorStop(0, '#4a2448'); floor.addColorStop(0.45, '#2b152c'); floor.addColorStop(1, '#140a18');
+  } else if (th === 'neon') {
+    floor.addColorStop(0, '#2a0d47'); floor.addColorStop(0.45, '#140728'); floor.addColorStop(1, '#080316');
+  } else {
+    floor.addColorStop(0, '#362147'); floor.addColorStop(0.45, '#1d122d'); floor.addColorStop(1, '#0c0816');
+  }
   ctx.fillStyle = floor; ctx.fillRect(0, 174, W, H - 174);
-  ctx.strokeStyle = 'rgba(255, 160, 110, 0.14)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = th === 'neon' ? 'rgba(255, 62, 200, 0.32)' : th === 'christmas' ? 'rgba(154, 224, 255, 0.16)' : th === 'halloween' ? 'rgba(255, 140, 38, 0.18)' : th === 'spring' ? 'rgba(255, 174, 212, 0.2)' : 'rgba(255, 160, 110, 0.14)';
+  ctx.lineWidth = 1;
   for (let fy = 182; fy < H; fy += 16) {
     ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(W, fy); ctx.stroke();
   }
   for (let fx = -60; fx <= W + 60; fx += 48) {
     ctx.beginPath(); ctx.moveTo(W / 2 + (fx - W / 2) * 0.45, 174); ctx.lineTo(fx, H); ctx.stroke();
+  }
+  // Soft snowdrifts along the bottom edge in Christmas theme
+  if (th === 'christmas') {
+    ctx.fillStyle = 'rgba(220, 240, 255, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(0, H); ctx.lineTo(0, H - 18);
+    ctx.quadraticCurveTo(60, H - 28, 130, H - 16);
+    ctx.quadraticCurveTo(220, H - 10, 320, H - 18);
+    ctx.quadraticCurveTo(400, H - 28, W, H - 16);
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
   }
 
   // Flanking animated 32-bit bosses & hero showcase on the sides (leaving center clean for UI)
@@ -1176,6 +1309,16 @@ function render() {
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(eb.x - 0.6, eb.y - 0.6, Math.max(1, eb.radius * 0.4), 0, Math.PI * 2); ctx.fill();
   }
   // Seasonal theme particles & lights (Christmas snow/garland, Halloween, Spring, Neon, Classic)
+  const thNow = activeTheme();
+  if (thNow !== 'classic') {
+    ctx.save();
+    ctx.fillStyle = thNow === 'christmas' ? 'rgba(90, 185, 255, 0.06)'
+      : thNow === 'halloween' ? 'rgba(140, 48, 220, 0.08)'
+      : thNow === 'spring' ? 'rgba(255, 140, 198, 0.07)'
+      : 'rgba(82, 255, 234, 0.06)';
+    ctx.fillRect(WALL, WALL, W - WALL * 2, H - WALL * 2);
+    ctx.restore();
+  }
   drawThemeOverlays(state.time, false);
   // Subtle 32-bit cinematic edge vignette
   const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, W * 0.65);

@@ -1,0 +1,195 @@
+/* =========================================================
+   TEMAS COMPLETOS DE UI (v5.39)
+   Transforma toda la paleta de paneles, botones, brillos y
+   acentos en tiempo real según el tema elegido.
+   ========================================================= */
+
+/* ---- 🎄 NAVIDAD: Pino profundo, oro cálido y carmesí ---- */
+html[data-theme="christmas"] .snes-box {
+  background: linear-gradient(180deg, rgba(16, 44, 38, 0.94) 0%, rgba(9, 24, 24, 0.97) 100%);
+  border-color: rgba(255, 214, 118, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 200, 0.16),
+    inset 0 0 0 1px rgba(96, 212, 168, 0.16),
+    0 18px 46px rgba(0, 0, 0, 0.62);
+}
+
+html[data-theme="christmas"] .title-hero {
+  background: linear-gradient(180deg, rgba(14, 42, 36, 0.88) 0%, rgba(10, 22, 26, 0.82) 100%);
+  border-color: rgba(255, 212, 102, 0.68);
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 248, 220, 0.2),
+    0 0 46px rgba(255, 82, 92, 0.22);
+}
+
+html[data-theme="christmas"] .title-logo {
+  color: #fff6d6;
+  text-shadow:
+    0 4px 0 #8b1422,
+    0 8px 26px rgba(255, 70, 88, 0.5),
+    0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+html[data-theme="christmas"] .title-logo .accent {
+  color: #ff4f64;
+}
+
+html[data-theme="christmas"] .title-theme-badge {
+  border-color: rgba(255, 92, 108, 0.8);
+  color: #ffe8a6;
+  background: linear-gradient(180deg, rgba(142, 22, 40, 0.9), rgba(82, 12, 24, 0.92));
+}
+
+html[data-theme="christmas"] .primary-btn {
+  background: linear-gradient(180deg, #e63946 0%, #9c1624 100%);
+  border-color: rgba(255, 226, 150, 0.82);
+}
+
+html[data-theme="christmas"] .secondary-btn {
+  background: linear-gradient(180deg, #1f5c4d 0%, #123830 100%);
+  border-color: rgba(164, 232, 200, 0.36);
+  color: #fff3c8;
+}
+
+html[data-theme="christmas"] .title-menu {
+  background: linear-gradient(180deg, rgba(14, 38, 34, 0.91) 0%, rgba(8, 22, 22, 0.95) 100%);
+  border-color: rgba(255, 214, 118, 0.42);
+}
+
+/* ---- 🎃 HALLOWEEN: Obsidiana violeta y calabaza ---- */
+html[data-theme="halloween"] .snes-box {
+  background: linear-gradient(180deg, rgba(42, 22, 58, 0.94) 0%, rgba(18, 10, 28, 0.97) 100%);
+  border-color: rgba(255, 148, 52, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 200, 140, 0.14),
+    0 18px 46px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="halloween"] .title-hero {
+  background: linear-gradient(180deg, rgba(36, 16, 52, 0.88) 0%, rgba(18, 8, 28, 0.84) 100%);
+  border-color: rgba(255, 140, 38, 0.68);
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.72),
+    0 0 48px rgba(176, 82, 255, 0.25);
+}
+
+html[data-theme="halloween"] .title-logo {
+  color: #ffe2b0;
+  text-shadow:
+    0 4px 0 #5b1a82,
+    0 8px 28px rgba(255, 128, 24, 0.52);
+}
+
+html[data-theme="halloween"] .title-logo .accent {
+  color: #ff8c24;
+}
+
+html[data-theme="halloween"] .title-theme-badge {
+  border-color: rgba(255, 148, 48, 0.82);
+  color: #ffd180;
+  background: rgba(68, 28, 12, 0.9);
+}
+
+html[data-theme="halloween"] .primary-btn {
+  background: linear-gradient(180deg, #ff881a 0%, #b84408 100%);
+  border-color: rgba(255, 224, 150, 0.82);
+}
+
+html[data-theme="halloween"] .secondary-btn {
+  background: linear-gradient(180deg, #4b2a6e 0%, #2a1440 100%);
+  border-color: rgba(198, 148, 255, 0.36);
+  color: #ffe2b0;
+}
+
+/* ---- 🌸 PRIMAVERA / SAKURA: Ciruela suave, rosa cerezo y oro ---- */
+html[data-theme="spring"] .snes-box {
+  background: linear-gradient(180deg, rgba(58, 32, 62, 0.92) 0%, rgba(28, 16, 36, 0.96) 100%);
+  border-color: rgba(255, 174, 212, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 244, 0.18),
+    0 18px 46px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="spring"] .title-hero {
+  background: linear-gradient(180deg, rgba(64, 32, 62, 0.86) 0%, rgba(34, 18, 40, 0.8) 100%);
+  border-color: rgba(255, 168, 208, 0.72);
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.58),
+    0 0 46px rgba(255, 140, 198, 0.28);
+}
+
+html[data-theme="spring"] .title-logo {
+  color: #fff0f7;
+  text-shadow:
+    0 4px 0 #9c3168,
+    0 8px 26px rgba(255, 128, 186, 0.52);
+}
+
+html[data-theme="spring"] .title-logo .accent {
+  color: #ff8dc4;
+}
+
+html[data-theme="spring"] .title-theme-badge {
+  border-color: rgba(255, 158, 206, 0.85);
+  color: #ffe6f2;
+  background: rgba(116, 38, 82, 0.9);
+}
+
+html[data-theme="spring"] .primary-btn {
+  background: linear-gradient(180deg, #ff7ab8 0%, #c23678 100%);
+  border-color: rgba(255, 232, 244, 0.85);
+}
+
+html[data-theme="spring"] .secondary-btn {
+  background: linear-gradient(180deg, #5d3866 0%, #371e42 100%);
+  border-color: rgba(255, 184, 218, 0.36);
+  color: #ffe8f4;
+}
+
+/* ---- ⚡ NEÓN SYNTH: Cian eléctrico y magenta ---- */
+html[data-theme="neon"] .snes-box {
+  background: linear-gradient(180deg, rgba(20, 14, 48, 0.94) 0%, rgba(10, 8, 28, 0.97) 100%);
+  border-color: rgba(82, 255, 234, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(160, 255, 248, 0.16),
+    0 18px 46px rgba(0, 0, 0, 0.65),
+    0 0 22px rgba(255, 82, 217, 0.12);
+}
+
+html[data-theme="neon"] .title-hero {
+  background: linear-gradient(180deg, rgba(18, 12, 46, 0.88) 0%, rgba(10, 6, 26, 0.82) 100%);
+  border-color: rgba(255, 82, 217, 0.72);
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.7),
+    0 0 42px rgba(82, 255, 234, 0.25);
+}
+
+html[data-theme="neon"] .title-logo {
+  color: #e6ffff;
+  text-shadow:
+    0 4px 0 #7a126e,
+    0 0 26px rgba(82, 255, 234, 0.55);
+}
+
+html[data-theme="neon"] .title-logo .accent {
+  color: #ff52d9;
+}
+
+html[data-theme="neon"] .title-theme-badge {
+  border-color: #52ffea;
+  color: #9ffef2;
+  background: rgba(16, 46, 58, 0.92);
+}
+
+html[data-theme="neon"] .primary-btn {
+  background: linear-gradient(180deg, #ff3ec8 0%, #9b1684 100%);
+  border-color: rgba(154, 255, 246, 0.85);
+  box-shadow: 0 0 18px rgba(255, 62, 200, 0.32), 0 4px 0 rgba(6, 8, 18, 0.9);
+}
+
+html[data-theme="neon"] .secondary-btn {
+  background: linear-gradient(180deg, #1b2f66 0%, #0f1a3d 100%);
+  border-color: rgba(82, 255, 234, 0.42);
+  color: #b8fff6;
+}

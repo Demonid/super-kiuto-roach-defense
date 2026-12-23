@@ -197,9 +197,9 @@ const THEME_LABELS = {
 };
 const titleThemeBadge = document.getElementById('title-theme-badge');
 function updateThemeBadge() {
-  if (!titleThemeBadge) return;
   const th = userSettings.theme || 'christmas';
-  titleThemeBadge.textContent = THEME_LABELS[th] || THEME_LABELS.christmas;
+  document.documentElement.dataset.theme = th;
+  if (titleThemeBadge) titleThemeBadge.textContent = THEME_LABELS[th] || THEME_LABELS.christmas;
 }
 
 if (themeSelect) themeSelect.value = userSettings.theme || 'christmas';

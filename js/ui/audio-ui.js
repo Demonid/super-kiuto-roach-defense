@@ -29,7 +29,9 @@ function openAudioModal(openDirectlyToOptions = false) {
   if (!audioModal.classList.contains('hidden')) return;
   modeBeforeAudio = state.mode;
   if (state.mode === 'playing') state.mode = 'paused';
-  pauseExitBtn.classList.toggle('hidden', state.mode !== 'paused');
+  const isPaused = state.mode === 'paused';
+  pauseExitBtn.classList.toggle('hidden', !isPaused);
+  if (pauseRestartBtn) pauseRestartBtn.classList.toggle('hidden', !isPaused);
   if (openDirectlyToOptions) showPauseOptions('gameplay');
   else showPauseMain();
   audioModal.classList.remove('hidden');
@@ -81,8 +83,57 @@ if (pauseControlsBtn) pauseControlsBtn.addEventListener('click', () => {
   audioModal.classList.add('hidden');
   controlsModal.classList.remove('hidden');
 });
+if (pauseRestartBtn) pauseRestartBtn.addEventListener('click', () => {
+  window.sound.init();
+  audioModal.classList.add('hidden');
+  if (lowHpVignette) lowHpVignette.classList.remove('active');
+  hudEl.classList.remove('hidden');
+  if (state.bossTestMode) startBossTest();
+  else resetGame(false, state.worldIdx, 1);
+});
 pauseExitBtn.addEventListener('click', returnToTitleMenu);
 endMenuBtn.addEventListener('click', returnToTitleMenu);
+
+// Save Export / Import (Base64 JSON)
+const exportSaveBtn = document.getElementById('export-save-btn');
+const importSaveBtn = document.getElementById('import-save-btn');
+const saveIoStatus = document.getElementById('save-io-status');
+function setSaveIoStatus(msg, ok = true) {
+  if (!saveIoStatus) return;
+  saveIoStatus.textContent = msg;
+  saveIoStatus.style.color = ok ? '#6ee7b7' : '#ff8c94';
+}
+if (exportSaveBtn) exportSaveBtn.addEventListener('click', () => {
+  try {
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => setSaveIoStatus('Código copiado al portapapeles.')).catch(() => {
+        window.prompt('Copia tu código de guardado:', code);
+        setSaveIoStatus('Código listo para copiar.');
+      });
+    } else {
+      window.prompt('Copia tu código de guardado:', code);
+      setSaveIoStatus('Código listo para copiar.');
+    }
+  } catch (e) {
+    setSaveIoStatus('No se pudo exportar el guardado.', false);
+  }
+});
+if (importSaveBtn) importSaveBtn.addEventListener('click', () => {
+  const code = window.prompt('Pega tu código de guardado (Base64):');
+  if (!code) return;
+  try {
+    const parsed = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if (!parsed || typeof parsed !== 'object') throw new Error('inválido');
+    localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+    loadSave();
+    persistSave();
+    if (typeof renderAchievements === 'function') renderAchievements();
+    setSaveIoStatus('¡Guardado importado correctamente!');
+  } catch (e) {
+    setSaveIoStatus('Código inválido. Verifica e intenta de nuevo.', false);
+  }
+});
 
 document.querySelectorAll('.opt-tab').forEach((btn) => {
   btn.addEventListener('click', () => switchOptionsTab(btn.dataset.tab));

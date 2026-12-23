@@ -576,11 +576,11 @@ restartBtn.addEventListener('click', () => {
 });
 endTalentsBtn.addEventListener('click', () => { window.sound.init(); openTalentsScreen('menu'); });
 endMapBtn.addEventListener('click', () => { window.sound.init(); openWorldMap(); });
-endlessBtn.addEventListener('click', () => {
+if (endlessBtn) endlessBtn.addEventListener('click', () => {
   window.sound.init();
   gameoverScreen.classList.add('hidden');
   hudEl.classList.remove('hidden');
-  resetGame(true, 0, 1);
+  resetGame(false, state.worldIdx, 1);
 });
 
 // Initial setup

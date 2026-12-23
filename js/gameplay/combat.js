@@ -647,28 +647,35 @@ function triggerEndScreen(isVictory) {
   finalCoinsEl.textContent = `+${state.runCoins} 🪙`;
   finalScoreEl.textContent = state.score.toLocaleString();
 
+  if (save.stats) {
+    save.stats.totalKills = (save.stats.totalKills || 0) + (state.kills || 0);
+    if (isVictory && state.bossTestMode) save.stats.colossusKills = (save.stats.colossusKills || 0) + 1;
+    persistSave();
+  }
+  if (typeof checkAchievements === 'function') checkAchievements(true);
+
   if (isVictory) {
     if (state.bossTestMode) {
       endBadge.textContent = '⚔️ BOSS TEST COMPLETADO';
       endTitle.textContent = '¡COLOSO DE LA FORJA DERROTADO!';
       endSubtitle.textContent = 'Dominaste las partes destructibles, el Escudo en 2 pasos y las mecánicas de Raid.';
-      endlessBtn.classList.add('hidden');
+      if (endlessBtn) endlessBtn.classList.add('hidden');
       window.sound.playWaveClear();
     } else {
-      const beatFinalWorld = state.worldIdx === PLAYABLE_WORLDS.length - 1 && !state.startedEndless;
+      const beatFinalWorld = state.worldIdx === PLAYABLE_WORLDS.length - 1;
       endBadge.textContent = '¡VICTORIA DE EXPEDICIÓN!';
       endTitle.textContent = beatFinalWorld ? '¡FELICIDADES, COMPLETASTE EL JUEGO!' : `¡${w.name} COMPLETADO!`;
       endSubtitle.textContent = beatFinalWorld
         ? 'Felicidades, completaste el juego, que chingue su madre Reiven'
         : 'Has desbloqueado la siguiente Región en el Mapa del Mundo.';
-      endlessBtn.classList.toggle('hidden', !beatFinalWorld);
+      if (endlessBtn) endlessBtn.classList.add('hidden');
       window.sound.playWaveClear();
     }
   } else {
     endBadge.textContent = 'FIN DE LA EXPEDICIÓN';
     endTitle.textContent = 'EL ENJAMBRE GANÓ';
     endSubtitle.textContent = 'Invierte tus monedas en Talentos Permanentes y Armas para volver más fuerte.';
-    endlessBtn.classList.add('hidden');
+    if (endlessBtn) endlessBtn.classList.add('hidden');
   }
 
   gameoverScreen.classList.remove('hidden');

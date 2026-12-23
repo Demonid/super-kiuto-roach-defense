@@ -9,14 +9,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.35</title>
+  <title>SUPER KIUTO ROACH DEFENSE — Edición 32-Bit HD v5.36</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/base.css?v=5.35" />
-  <link rel="stylesheet" href="css/hud.css?v=5.35" />
-  <link rel="stylesheet" href="css/menus.css?v=5.35" />
-  <link rel="stylesheet" href="css/responsive.css?v=5.35" />
+  <link rel="stylesheet" href="css/base.css?v=5.36" />
+  <link rel="stylesheet" href="css/hud.css?v=5.36" />
+  <link rel="stylesheet" href="css/menus.css?v=5.36" />
+  <link rel="stylesheet" href="css/responsive.css?v=5.36" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -138,7 +138,7 @@
       <div class="title-wrapper">
         <div class="title-hero">
           <div class="title-hero-badges">
-            <div class="snes-tag title-edition-tag">32-BIT HD • v5.35</div>
+            <div class="snes-tag title-edition-tag">32-BIT HD • v5.36</div>
             <div id="title-theme-badge" class="snes-tag title-theme-badge">🎄 NAVIDAD</div>
           </div>
           <h1 class="title-logo">SUPER KIUTO<span class="accent">ROACH DEFENSE</span></h1>
@@ -151,11 +151,10 @@
           <div class="title-menu-grid">
             <button id="menu-boss-test-btn" class="snes-btn menu-item menu-span-2 boss-test-cta">⚔️ BOSS TEST (RAID WoW)</button>
             <button id="menu-wardrobe-btn" class="snes-btn menu-item wardrobe-cta">▶ VESTIDOR</button>
-            <button id="menu-endless-btn" class="snes-btn menu-item secondary-btn">▶ INFINITO</button>
-            <button id="menu-classic-btn" class="snes-btn menu-item secondary-btn">▶ CLÁSICO v4</button>
+            <button id="menu-achievements-btn" class="snes-btn menu-item secondary-btn">🏆 LOGROS</button>
             <button id="menu-controls-btn" class="snes-btn menu-item secondary-btn">🎮 CONTROLES</button>
             <button id="start-audio-btn" class="snes-btn menu-item secondary-btn">⚙ OPCIONES</button>
-            <button id="menu-cheat-btn" class="snes-btn menu-item secondary-btn">🧪 CHEAT MODE</button>
+            <button id="menu-cheat-btn" class="snes-btn menu-item menu-span-2 secondary-btn">🧪 CHEAT MODE</button>
             <button id="title-fullscreen-btn" class="snes-btn menu-item menu-span-2 secondary-btn mobile-only">▶ PANTALLA COMPLETA</button>
             <button id="title-install-btn" class="snes-btn menu-item menu-span-2 secondary-btn mobile-only hidden">▶ INSTALAR APP</button>
           </div>
@@ -163,7 +162,7 @@
 
         <div class="title-footer">TECLADO, MOUSE O XBOX • PRESIONA A / ENTER</div>
       </div>
-      <div id="version-badge" class="version-badge">v5.35 • Temas, Props y Menú HD</div>
+      <div id="version-badge" class="version-badge">v5.36 • Logros, Opciones y Multi-Res</div>
     </div>
 
     <!-- Mapa del Mundo (8 Regiones: 3 Jugables + 5 Placeholders) -->
@@ -268,6 +267,29 @@
       </div>
     </div>
 
+    <!-- Modal de Logros y Récords (v5.36) -->
+    <div id="achievements-screen" class="overlay hidden">
+      <div class="snes-box panel ach-panel">
+        <div class="map-top-bar">
+          <div>
+            <div class="snes-tag">DESAFÍOS Y RÉCORDS</div>
+            <h2>🏆 LOGROS</h2>
+          </div>
+          <div id="ach-summary" class="map-top-stats"></div>
+        </div>
+        <div id="ach-grid" class="ach-grid"></div>
+        <div class="modal-actions">
+          <button id="ach-back-btn" class="snes-btn primary-btn">VOLVER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast de logro desbloqueado -->
+    <div id="ach-toast" class="ach-toast hidden">
+      <div id="ach-toast-title" class="ach-toast-title"></div>
+      <div id="ach-toast-sub" class="ach-toast-sub"></div>
+    </div>
+
     <!-- Modal de Controles -->
     <div id="controls-modal" class="overlay hidden">
       <div class="snes-box panel controls-panel">
@@ -296,6 +318,7 @@
         <!-- Vista Principal de Pausa -->
         <div id="pause-main-view" class="pause-main-view">
           <button id="close-audio-btn" class="snes-btn primary-btn pause-action-btn">▶ CONTINUAR</button>
+          <button id="pause-restart-btn" class="snes-btn secondary-btn pause-action-btn hidden">↺ REINICIAR PARTIDA</button>
           <button id="pause-options-btn" class="snes-btn secondary-btn pause-action-btn">⚙ OPCIONES</button>
           <button id="pause-controls-btn" class="snes-btn secondary-btn pause-action-btn">🎮 CONTROLES</button>
           <div class="pause-sub-grid">
@@ -341,6 +364,14 @@
               </div>
               <input id="cursor-slider" type="range" min="50" max="200" step="10" value="100" />
             </div>
+            <div class="opt-save-row">
+              <span class="opt-save-label">RESPALDO DE GUARDADO</span>
+              <div class="opt-save-btns">
+                <button id="export-save-btn" type="button" class="snes-btn secondary-btn opt-mini-btn">📤 EXPORTAR</button>
+                <button id="import-save-btn" type="button" class="snes-btn secondary-btn opt-mini-btn">📥 IMPORTAR</button>
+              </div>
+            </div>
+            <div id="save-io-status" class="opt-save-status"></div>
           </div>
 
           <!-- Pestaña: Video / Gráficos -->
@@ -525,7 +556,8 @@
   <script src="js/data/worlds.js?v=5.30"></script>
   <script src="js/data/upgrades.js?v=5.30"></script>
   <script src="js/state.js?v=5.30"></script>
-  <script src="js/ui/audio-ui.js?v=5.35"></script>
+  <script src="js/ui/audio-ui.js?v=5.36"></script>
+  <script src="js/ui/achievements-ui.js?v=5.36"></script>
   <script src="js/ui/cheat-ui.js?v=5.30"></script>
   <script src="js/ui/map-talents-ui.js?v=5.30"></script>
   <script src="js/ui/skins-ui.js?v=5.30"></script>

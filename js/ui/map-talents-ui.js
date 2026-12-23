@@ -201,8 +201,6 @@ mapPlayBtn.addEventListener('click', () => openSkinSelector(false));
 
 menuCampaignBtn.addEventListener('click', () => { window.sound.init(); openWorldMap(); });
 menuTalentsBtn.addEventListener('click', () => { window.sound.init(); openTalentsScreen('menu'); });
-menuEndlessBtn.addEventListener('click', () => { window.sound.init(); openSkinSelector(true); });
-menuClassicBtn.addEventListener('click', () => { window.location.href = './classic/index.html'; });
 menuControlsBtn.addEventListener('click', () => {
   window.sound.init();
   controlsModal.classList.remove('hidden');

@@ -79,7 +79,7 @@ const gpState = {
   prevUp: false, prevDown: false, prevLeft: false, prevRight: false, navRepeatTimer: 0,
 };
 const gpMenu = { startIdx: 0, audioIdx: 0, upgradeIdx: 0, skinIdx: 0, endIdx: 0, lockTimer: 0 };
-const titleMenuBtns = [menuCampaignBtn, menuTalentsBtn, menuBossTestBtn, menuWardrobeBtn, menuEndlessBtn, menuClassicBtn, menuControlsBtn, startAudioBtn, menuCheatBtn].filter(Boolean);
+const titleMenuBtns = [menuCampaignBtn, menuTalentsBtn, menuBossTestBtn, menuWardrobeBtn, document.getElementById('menu-achievements-btn'), menuControlsBtn, startAudioBtn, menuCheatBtn].filter(Boolean);
 
 function getAudioMenuEls() {
   const els = [

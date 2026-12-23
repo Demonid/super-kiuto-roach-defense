@@ -703,7 +703,7 @@ function triggerEndScreen(isVictory) {
       endBadge.textContent = '¡VICTORIA DE EXPEDICIÓN!';
       endTitle.textContent = beatFinalWorld ? '¡FELICIDADES, COMPLETASTE EL JUEGO!' : `¡${w.name} COMPLETADO!`;
       endSubtitle.textContent = beatFinalWorld
-        ? 'Felicidades, completaste el juego, que chingue su madre Reiven'
+        ? 'Has conquistado las 8 regiones y los 160 niveles.'
         : 'Has desbloqueado la siguiente Región en el Mapa del Mundo.';
       window.sound.playWaveClear();
     }

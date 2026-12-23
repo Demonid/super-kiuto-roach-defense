@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kiuto-roach-v71';
+const CACHE_NAME = 'kiuto-roach-v72';
 const ASSETS = [
   './',
   './index.html',

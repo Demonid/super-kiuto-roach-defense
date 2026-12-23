@@ -25,6 +25,37 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
   const dmgScale = currentWorld().dmgMult * (1 + state.endlessLoop * 0.25);
   const spdMult = 1 + (b.phase - 1) * 0.1;
 
+  // Guaranteed shield mechanic trigger at key boss phases (cannot be skipped by RNG or high DPS!)
+  const shieldTriggerPhases = b.type === 'w1_final' ? [2, 4] : b.type === 'w2_final' ? [3, 5] : b.type === 'w3_final' ? [3, 5] : [];
+  if (shieldTriggerPhases.includes(b.phase) && !b.shieldActive && !state.raidZone) {
+    if (!b.shieldPhases) b.shieldPhases = {};
+    if (!b.shieldPhases[b.phase]) {
+      b.shieldPhases[b.phase] = true;
+      b.shieldActive = true;
+      target.markedTimer = 6.0;
+      const zx = clamp(target.x > W / 2 ? WALL + 55 : W - WALL - 55, WALL + 40, W - WALL - 40);
+      const zy = clamp(target.y > H / 2 ? WALL + 48 : H - WALL - 48, WALL + 40, H - WALL - 40);
+      const isW3 = b.type === 'w3_final';
+      state.raidZone = {
+        x: zx, y: zy, radius: 26,
+        color: isW3 ? '#ffd147' : '#52ffea',
+        timer: 6.0, maxTimer: 6.0,
+        mode: 'break_shield',
+        label: isW3 ? '¡ROMPE EL ESCUDO!' : '¡NEUTRALIZA CORAZA!',
+        soakTime: 0,
+      };
+      showBanner(
+        isW3 ? '¡ESCUDO DEL TRONO!' : '¡CORAZA BIOLÓGICA!',
+        isW3 ? '¡Lleva la marca a la Runa Dorada!' : '¡INMUNE! Lleva la marca a la Runa Azul',
+        2.6
+      );
+      window.sound.playBossRoar();
+      addShake(6);
+      spawnShockwave(b.x, b.y, 70, isW3 ? '#ffd147' : '#52ffea');
+      b.aiTimer = 1.4;
+    }
+  }
+
   // -- WORLD 1 BOSSES --
   if (b.type === 'w1_sub1' || b.type === 'w1_sub3a') {
     if (b.aiState === 'chase') {

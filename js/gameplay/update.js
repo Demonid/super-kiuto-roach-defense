@@ -583,17 +583,29 @@ function update(dt) {
     if (rz.mode === 'break_shield') {
       if (p.markedTimer > 0 && dist(p.x, p.y, rz.x, rz.y) <= rz.radius + 6) {
         p.markedTimer = 0; state.raidZone = null;
-        window.sound.playPhaseBreak(); addShake(9); spawnShockwave(rz.x, rz.y, 85, rz.color);
+        window.sound.playPhaseBreak(); addShake(9); spawnShockwave(rz.x, rz.y, 90, rz.color);
         if (boss) {
-          boss.shieldActive = false; boss.stunned = true; boss.stunTimer = 1.6;
-          boss.hp = Math.max(1, boss.hp - Math.round(boss.maxHp * 0.12));
+          boss.shieldActive = false; boss.stunned = true; boss.stunTimer = 2.0;
+          boss.hp = Math.max(1, boss.hp - Math.round(boss.maxHp * 0.15));
           spawnFloatingText(boss.x, boss.y - 16, '¡ESCUDO ROTO!', '#ffd147', true);
         }
-        showBanner('¡ESCUDO DESTRUIDO!', '¡El jefe está vulnerable!', 1.6);
+        showBanner('¡ESCUDO DESTRUIDO!', '¡Jefe aturdido y vulnerable!', 1.8);
       } else if (rz.timer <= 0) {
         state.raidZone = null;
-        if (boss) boss.shieldActive = false;
-        if (p.markedTimer > 0) { p.markedTimer = 0; damagePlayer(Math.round(20 * currentWorld().dmgMult), 'Marca de Jefe (expirada)'); }
+        window.sound.playExplosion(); addShake(10);
+        if (boss) {
+          boss.shieldActive = false;
+          // Real penalty for ignoring the mechanic: boss heals +18% of bar & fires radial nova!
+          boss.hp = Math.min(boss.maxHp, boss.hp + Math.round(boss.maxHp * 0.18));
+          spawnShockwave(boss.x, boss.y, 100, '#ff3859');
+          spawnFloatingText(boss.x, boss.y - 16, '¡+18% CURACIÓN!', '#ff595e', true, 1.3);
+          for (let k = 0; k < 12; k++) {
+            const a = (Math.PI * 2 * k) / 12;
+            state.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 125, vy: Math.sin(a) * 125, radius: 3.8, damage: Math.round(22 * currentWorld().dmgMult), life: 2.6, color: '#ff3859' });
+          }
+        }
+        if (p.markedTimer > 0) { p.markedTimer = 0; damagePlayer(Math.round(28 * currentWorld().dmgMult), 'Coraza no neutralizada'); }
+        showBanner('¡CORAZA DETONADA!', 'El jefe se curó y lanzó una nova', 1.8);
       }
     } else if (rz.mode === 'soak') {
       if (dist(p.x, p.y, rz.x, rz.y) <= rz.radius + 4) rz.soakTime = (rz.soakTime || 0) + dt;

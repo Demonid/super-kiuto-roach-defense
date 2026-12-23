@@ -236,9 +236,10 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
     }
   }
 
-  // Boss Raid Shield (-85% damage until broken via zone!)
+  // Boss Raid Shield (100% IMMUNE until broken via the Raid Zone!)
   if (e.isBoss && e.shieldActive) {
-    dmg = Math.max(1, Math.round(dmg * 0.15));
+    if (Math.random() < 0.35) spawnFloatingText(e.x, e.y - e.radius - 4, 'INMUNE', '#52ffea', false, 0.45);
+    return;
   }
   if (e.type === 'colossus_core' && state.colossus) {
     const aliveLimbs = (state.colossus.limbs || []).filter((l) => !l.dead).length;

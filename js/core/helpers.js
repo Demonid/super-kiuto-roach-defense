@@ -129,23 +129,44 @@ function buildStageQueue(wIdx, stageNum) {
   const w = PLAYABLE_WORLDS[wIdx % PLAYABLE_WORLDS.length];
   const bossCfg = w.bosses[stageNum];
   if (bossCfg) {
+    state.roomWaveType = stageNum === 20 ? 'BATALLA FINAL' : 'DUELO DE JEFE';
     if (bossCfg.dual) {
       q.push(`${bossCfg.type}a`, `${bossCfg.type}b`);
     } else {
       q.push(bossCfg.type);
     }
-    const escorts = 4 + Math.floor(stageNum / 5) * 2;
+    const escorts = 2 + Math.floor(stageNum / 10);
     for (let i = 0; i < escorts; i++) {
-      q.push(w.enemies[i % 3]);
+      q.push(w.enemies[i % 2]);
     }
     return q;
   }
 
-  // Progressive introduction of each world's 5 exclusive enemies across stages 1..19
+  // Progressive enemy unlock + crisp, addictive room sizing (14-30 instead of 24-64)
   const unlockCount = stageNum <= 2 ? 2 : stageNum <= 6 ? 3 : stageNum <= 11 ? 4 : 5;
-  const pool = w.enemies.slice(0, unlockCount);
-  const total = Math.round(22 + stageNum * 2.1 + state.endlessLoop * 14);
-  for (let i = 0; i < total; i++) {
+  const basePool = w.enemies.slice(0, unlockCount);
+  const total = Math.round(13 + stageNum * 0.9 + state.endlessLoop * 8);
+
+  // Rotate distinct room themes so consecutive stages never feel identical
+  const modeRoll = (stageNum + wIdx) % 4;
+  let pool = basePool;
+  let count = total;
+  if (modeRoll === 1 && basePool.length >= 2) {
+    state.roomWaveType = 'ENJAMBRE ÁGIL';
+    pool = [basePool[0], basePool[0], basePool[1]];
+    count = Math.round(total * 1.15);
+  } else if (modeRoll === 2 && basePool.length >= 4) {
+    state.roomWaveType = 'ASEDIO BLINDADO';
+    pool = [basePool[basePool.length - 1], basePool[Math.max(0, basePool.length - 2)], basePool[0]];
+    count = Math.max(10, Math.round(total * 0.72));
+  } else if (modeRoll === 3 && basePool.length >= 3) {
+    state.roomWaveType = 'DUELO DE TIRADORES';
+    pool = [basePool[1], basePool[2], basePool[0]];
+    count = Math.max(12, Math.round(total * 0.85));
+  } else {
+    state.roomWaveType = 'OLEADA MIXTA';
+  }
+  for (let i = 0; i < count; i++) {
     q.push(pool[Math.floor(Math.random() * pool.length)]);
   }
   return q;
@@ -203,7 +224,7 @@ function startStage(wIdx, stageNum) {
   } else {
     const mIdx = Math.floor((stageNum - 1) / 7) % w.musicPool.length;
     window.sound.playMusic(w.musicPool[mIdx]);
-    showBanner(`NIVEL ${totalStageNumber()} • MUNDO ${displayWorld}-${stageNum}`, roomTitle, 1.9);
+    showBanner(`NIVEL ${totalStageNumber()} • MUNDO ${displayWorld}-${stageNum}`, `${roomTitle} — ${state.roomWaveType || 'OLEADA MIXTA'}`, 1.9);
   }
   updateHUD();
 }
@@ -221,7 +242,7 @@ function spawnEnemy(type, xOverride, yOverride) {
   const stageHpFactor = 1 + (stg - 1) * 0.032;
   const hpScale = w.hpMult * stageHpFactor * endlessMult;
   const dmgScale = w.dmgMult * (1 + (stg - 1) * 0.008) * (1 + state.endlessLoop * 0.25);
-  const spdBonus = Math.min(16, stg * 0.65) + state.worldIdx * 3;
+  const spdBonus = Math.min(8, stg * 0.35) + state.worldIdx * 1.4;
 
   // ---- BOSSES (3 Sub-Bosses + 1 Final Boss per World, Worlds 1-8) ----
   if ((type.startsWith('w1_') || type.startsWith('w2_') || type.startsWith('w3_') || type.startsWith('w4_') ||
@@ -358,7 +379,7 @@ function spawnEnemy(type, xOverride, yOverride) {
     radius: cfg.radius,
     hp: Math.round(cfg.hp * hpScale),
     maxHp: Math.round(cfg.hp * hpScale),
-    speed: cfg.speed + spdBonus * 0.7,
+    speed: Math.min(78, cfg.speed + spdBonus * 0.65),
     damage: Math.round(cfg.damage * dmgScale),
     score: cfg.score,
     angle: 0,

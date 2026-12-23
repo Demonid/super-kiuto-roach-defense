@@ -502,7 +502,7 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
 
     // Probabilidad de corazones al matar enemigos (aumenta en adds de fase + talento Fortuna)
     const isHeavy = eAi === 'w1_beetle' || eAi === 'w2_golem' || eAi === 'w3_abom';
-    const baseDrop = e.fromPhaseBreak ? 0.34 : (isHeavy ? 0.18 : 0.09);
+    const baseDrop = e.fromPhaseBreak ? 0.36 : (isHeavy ? 0.24 : 0.13);
     const luckMult = 1 + (save.talents.luck || 0) * 0.12;
     if (Math.random() < Math.min(0.85, baseDrop * luckMult)) {
       spawnHealthPickup(e.x, e.y, 12);
@@ -633,7 +633,7 @@ function damagePlayer(amt, source = 'Ataque enemigo') {
   if (state.damageLog.length > 50) state.damageLog.shift();
   state.damageBySource[source] = (state.damageBySource[source] || 0) + finalAmt;
   state.lastHitSource = source;
-  p.invulnTimer = 0.75;
+  p.invulnTimer = 0.95;
   if (p.hasAegis) p.aegisTimer = 25.0;
   state.combo = 0;
   state.hitStop = 0.04;

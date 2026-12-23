@@ -196,7 +196,7 @@ function update(dt) {
     if (state.spawnTimer <= 0) {
       const nextType = state.spawnQueue.shift();
       spawnEnemy(nextType);
-      state.spawnTimer = (nextType.includes('sub') || nextType.includes('final')) ? 1.2 : Math.max(0.28, 0.85 - state.stageInWorld * 0.025);
+      state.spawnTimer = (nextType.includes('sub') || nextType.includes('final')) ? 1.4 : Math.max(0.58, 1.05 - state.stageInWorld * 0.022);
     }
   }
 
@@ -288,22 +288,31 @@ function update(dt) {
     }
   }
 
+  // Hard readability cap: never flood the screen with dozens of overlapping enemy bullets
+  const MAX_ENEMY_BULLETS = 28;
+  while (state.enemyBullets.length > MAX_ENEMY_BULLETS) {
+    const idx = state.enemyBullets.findIndex((b) => !b.frozenOrb);
+    state.enemyBullets.splice(idx >= 0 ? idx : 0, 1);
+  }
+
   // Enemy Bullets
   for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
     const eb = state.enemyBullets[i];
     if (eb.homing) {
       const toP = Math.atan2(p.y - eb.y, p.x - eb.x);
-      const curSpd = Math.hypot(eb.vx, eb.vy) || 68;
+      const curSpd = Math.hypot(eb.vx, eb.vy) || 64;
       eb.vx = eb.vx * 0.96 + Math.cos(toP) * curSpd * 0.04;
       eb.vy = eb.vy * 0.96 + Math.sin(toP) * curSpd * 0.04;
     }
     if (eb.frozenOrb) {
       eb.pulseTimer -= dt;
       if (eb.pulseTimer <= 0) {
-        eb.pulseTimer = 0.45;
-        for (let k = 0; k < 4; k++) {
-          const a = state.time * 2 + (Math.PI / 2) * k;
-          state.enemyBullets.push({ x: eb.x, y: eb.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, radius: 2.8, damage: eb.damage * 0.85, life: 1.8, color: '#72efdd' });
+        eb.pulseTimer = 0.95;
+        if (state.enemyBullets.length < MAX_ENEMY_BULLETS - 2) {
+          for (let k = 0; k < 3; k++) {
+            const a = state.time * 2 + ((Math.PI * 2) / 3) * k;
+            state.enemyBullets.push({ x: eb.x, y: eb.y, vx: Math.cos(a) * 76, vy: Math.sin(a) * 76, radius: 2.8, damage: eb.damage * 0.85, life: 1.6, color: eb.color || '#72efdd' });
+          }
         }
       }
     }
@@ -407,12 +416,12 @@ function update(dt) {
         e.shootTimer -= dt;
         if (d < 110) { mx = -dirX * 0.35; my = -dirY * 0.35; }
         if (e.shootTimer <= 0 && d < 220) {
-          e.shootTimer = rand(1.4, 2.2);
+          e.shootTimer = rand(2.0, 2.8);
           const baseA = Math.atan2(dy, dx);
-          const shots = (!e.fromEgg && state.stageInWorld >= 8) ? 3 : 1;
+          const shots = (!e.fromEgg && state.stageInWorld >= 14) ? 2 : 1;
           for (let k = 0; k < shots; k++) {
-            const off = shots === 3 ? (k - 1) * 0.24 : 0;
-            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + off) * 120, vy: Math.sin(baseA + off) * 120, radius: 2.9, damage: e.damage, life: 2.2, color: e.tint || '#b6ff3b' });
+            const off = shots === 2 ? (k === 0 ? -0.16 : 0.16) : 0;
+            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + off) * 96, vy: Math.sin(baseA + off) * 96, radius: 2.9, damage: e.damage, life: 2.1, color: e.tint || '#b6ff3b' });
           }
         }
       } else if (ai === 'w1_bomber') {
@@ -423,13 +432,13 @@ function update(dt) {
             e.dead = true;
             window.sound.playExplosion();
             spawnShockwave(e.x, e.y, 40, e.tint || '#ff9f1c');
-            for (let k = 0; k < 6; k++) {
-              const a = (Math.PI * 2 * k) / 6;
-              state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, radius: 3.0, damage: e.damage, life: 1.5, color: e.tint || '#ff9f1c' });
+            for (let k = 0; k < 4; k++) {
+              const a = (Math.PI * 2 * k) / 4;
+              state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 88, vy: Math.sin(a) * 88, radius: 3.0, damage: e.damage, life: 1.4, color: e.tint || '#ff9f1c' });
             }
             continue;
           }
-        } else if (d < 36) { e.aiState = 'fuse'; e.aiTimer = 0.55; }
+        } else if (d < 36) { e.aiState = 'fuse'; e.aiTimer = 0.65; }
       } else if (ai === 'w1_brood') {
         e.aiTimer -= dt;
         if (e.aiTimer <= 0 && state.enemies.length < 14) {

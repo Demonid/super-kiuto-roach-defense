@@ -231,6 +231,21 @@
   margin-bottom: 0 !important;
 }
 
+.title-hero-badges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-theme-badge {
+  margin-bottom: 0 !important;
+  border-color: rgba(114, 239, 221, 0.72);
+  color: #a8ffef;
+  background: rgba(12, 34, 46, 0.88);
+}
+
 .title-logo {
   font-size: clamp(34px, 5.2vmin, 62px);
   line-height: 1.04;

@@ -14,6 +14,247 @@ function activeTheme() {
   return (typeof userSettings !== 'undefined' && userSettings.theme) ? userSettings.theme : 'christmas';
 }
 
+function drawSeasonalHat(x, y, scale = 1, time = 0) {
+  const th = activeTheme();
+  if (th === 'classic') return;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(scale, scale);
+
+  if (th === 'christmas') {
+    // Santa Hat with white fur trim & pom-pom
+    ctx.fillStyle = '#d91e36';
+    ctx.beginPath();
+    ctx.moveTo(-7, 2);
+    ctx.lineTo(7, 2);
+    ctx.lineTo(3, -8);
+    ctx.lineTo(-4, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ff4257';
+    ctx.beginPath();
+    ctx.moveTo(-5, 1);
+    ctx.lineTo(2, 1);
+    ctx.lineTo(2, -7);
+    ctx.closePath();
+    ctx.fill();
+    // White fur trim
+    ctx.fillStyle = '#f8f9ff';
+    ctx.fillRect(-8, 0.5, 16, 3.2);
+    // Floppy tail & pom-pom
+    const bob = Math.sin(time * 4) * 0.8;
+    ctx.fillStyle = '#c81930';
+    ctx.fillRect(2, -8, 5, 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(8, -5.5 + bob, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (th === 'halloween') {
+    // Purple Witch Hat with gold buckle
+    ctx.fillStyle = '#2d154a';
+    ctx.fillRect(-9, 1, 18, 2.6);
+    ctx.fillStyle = '#4b1f82';
+    ctx.beginPath();
+    ctx.moveTo(-6, 1.5);
+    ctx.lineTo(6, 1.5);
+    ctx.lineTo(1, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffd147';
+    ctx.fillRect(-5.5, -1.5, 11, 2);
+    ctx.fillStyle = '#fff5b0';
+    ctx.fillRect(-1.5, -1.8, 3, 2.6);
+  } else if (th === 'spring') {
+    // Flower Crown
+    ctx.fillStyle = '#4ea855';
+    ctx.fillRect(-7, 0, 14, 2.2);
+    const cols = ['#ff85be', '#ffd147', '#ffffff', '#ff85be'];
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = cols[i];
+      ctx.beginPath();
+      ctx.arc(-5 + i * 3.4, -0.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (th === 'neon') {
+    // Glowing Cyber Crown
+    ctx.strokeStyle = '#52ffea';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-7, 1.5);
+    ctx.lineTo(-5, -4);
+    ctx.lineTo(0, -1);
+    ctx.lineTo(5, -4);
+    ctx.lineTo(7, 1.5);
+    ctx.stroke();
+    ctx.fillStyle = '#ff52d9';
+    ctx.fillRect(-1.2, -3.2, 2.4, 2.4);
+  }
+  ctx.restore();
+}
+
+function drawXmasTree(x, y, s, time, glowsOn) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(s, s);
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(0, 10, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+  // Trunk
+  ctx.fillStyle = '#5e3720';
+  ctx.fillRect(-2, 4, 4, 6);
+  // Layers
+  ctx.fillStyle = '#195e36';
+  ctx.beginPath(); ctx.moveTo(-10, 5); ctx.lineTo(10, 5); ctx.lineTo(0, -6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#237a46';
+  ctx.beginPath(); ctx.moveTo(-8, -1); ctx.lineTo(8, -1); ctx.lineTo(0, -11); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#2e9658';
+  ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(6, -6); ctx.lineTo(0, -15); ctx.closePath(); ctx.fill();
+  // Twinkling ornaments
+  const orn = [[-4, 2, '#ff4d5a'], [4, 2, '#ffd147'], [0, -2, '#60d5ff'], [-3, -6, '#ffd147'], [3, -6, '#ff4d5a']];
+  for (let i = 0; i < orn.length; i++) {
+    const [ox, oy, oc] = orn[i];
+    const p = 0.55 + Math.sin(time * 4 + i * 1.4) * 0.45;
+    ctx.globalAlpha = 0.65 + p * 0.35;
+    ctx.fillStyle = oc;
+    ctx.fillRect(ox - 1, oy - 1, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  // Glowing Star topper
+  if (glowsOn) {
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(0, -16, 7, 'rgba(255, 224, 96, 0.48)');
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.fillStyle = '#ffe159';
+  ctx.fillRect(-2, -17, 4, 3);
+  ctx.fillRect(-1, -18, 2, 5);
+  ctx.restore();
+}
+
+function drawGiftBox(x, y, bodyCol, ribbonCol, s = 1) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.fillRect(-4, 3, 9, 2.2);
+  ctx.fillStyle = bodyCol;
+  ctx.fillRect(-4, -3, 8, 7);
+  ctx.fillStyle = ribbonCol;
+  ctx.fillRect(-1, -3, 2, 7);
+  ctx.fillRect(-4, -0.5, 8, 1.6);
+  ctx.fillRect(-2.5, -5, 2, 2);
+  ctx.fillRect(0.5, -5, 2, 2);
+  ctx.restore();
+}
+
+function drawPumpkin(x, y, s, time, glowsOn) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(s, s);
+  const f = 0.72 + Math.sin(time * 7 + x) * 0.28;
+  if (glowsOn) {
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(0, 0, 12, `rgba(255, 140, 30, ${0.28 * f})`);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(0, 5, 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3e6e2d'; ctx.fillRect(-1, -7, 2, 3);
+  ctx.fillStyle = '#e86a17';
+  ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = `rgba(255, 232, 96, ${0.7 + f * 0.3})`;
+  ctx.fillRect(-3.2, -2, 2, 2);
+  ctx.fillRect(1.2, -2, 2, 2);
+  ctx.fillRect(-2.5, 1.5, 5, 1.5);
+  ctx.restore();
+}
+
+function drawSakuraBush(x, y, s) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(0, 5, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#5e3726'; ctx.fillRect(-2, 0, 4, 5);
+  ctx.fillStyle = '#f48fb1';
+  ctx.beginPath(); ctx.arc(-4, -3, 5, 0, Math.PI * 2); ctx.arc(4, -3, 5, 0, Math.PI * 2); ctx.arc(0, -6, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd6e7';
+  ctx.beginPath(); ctx.arc(-2, -6, 2.5, 0, Math.PI * 2); ctx.arc(3, -4, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawNeonPylon(x, y, s, time, glowsOn, alt = false) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(s, s);
+  const col = alt ? '#ff52d9' : '#52ffea';
+  const pulse = 0.65 + Math.sin(time * 4 + (alt ? 2 : 0)) * 0.35;
+  if (glowsOn) {
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(0, -3, 14, alt ? `rgba(255,82,217,${0.28 * pulse})` : `rgba(82,255,234,${0.28 * pulse})`);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.fillStyle = '#1b1d36';
+  ctx.beginPath(); ctx.moveTo(-4, 6); ctx.lineTo(4, 6); ctx.lineTo(2, -9); ctx.lineTo(0, -12); ctx.lineTo(-2, -9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = col;
+  ctx.globalAlpha = 0.75 + pulse * 0.25;
+  ctx.fillRect(-1, -8, 2, 12);
+  ctx.restore();
+}
+
+function drawSeasonalProps(time, isTitle = false) {
+  const th = activeTheme();
+  if (th === 'classic') return;
+  const glowsOn = typeof userSettings === 'undefined' || userSettings.glows !== false;
+
+  if (isTitle) {
+    if (th === 'christmas') {
+      drawXmasTree(34, 232, 1.45, time, glowsOn);
+      drawGiftBox(56, 240, '#d91e36', '#ffd147', 1.15);
+      drawGiftBox(16, 242, '#1f7a44', '#ff4d5a', 1.0);
+      drawXmasTree(446, 232, 1.45, time, glowsOn);
+      drawGiftBox(424, 240, '#1f7a44', '#ffd147', 1.15);
+      drawGiftBox(462, 242, '#d91e36', '#ffffff', 0.95);
+    } else if (th === 'halloween') {
+      drawPumpkin(32, 236, 1.5, time, glowsOn);
+      drawPumpkin(58, 242, 1.05, time + 1, glowsOn);
+      drawPumpkin(448, 236, 1.5, time + 2, glowsOn);
+    } else if (th === 'spring') {
+      drawSakuraBush(34, 236, 1.5);
+      drawSakuraBush(446, 236, 1.5);
+    } else if (th === 'neon') {
+      drawNeonPylon(30, 238, 1.45, time, glowsOn, false);
+      drawNeonPylon(450, 238, 1.45, time, glowsOn, true);
+    }
+    return;
+  }
+
+  // In-game perimeter / corner props (purely decorative, non-blocking)
+  if (th === 'christmas') {
+    drawXmasTree(32, 34, 1.0, time, glowsOn);
+    drawGiftBox(47, 40, '#d91e36', '#ffd147', 0.85);
+    drawXmasTree(W - 32, 34, 1.0, time, glowsOn);
+    drawGiftBox(W - 47, 40, '#1f7a44', '#ffd147', 0.85);
+    drawGiftBox(30, H - 30, '#d91e36', '#ffffff', 0.85);
+    drawGiftBox(W - 30, H - 30, '#1f7a44', '#ff4d5a', 0.85);
+  } else if (th === 'halloween') {
+    drawPumpkin(32, 32, 1.0, time, glowsOn);
+    drawPumpkin(W - 32, 32, 1.0, time + 1.5, glowsOn);
+    drawPumpkin(32, H - 28, 0.9, time + 3, glowsOn);
+    drawPumpkin(W - 32, H - 28, 0.9, time + 4.5, glowsOn);
+  } else if (th === 'spring') {
+    drawSakuraBush(32, 32, 1.0);
+    drawSakuraBush(W - 32, 32, 1.0);
+    drawSakuraBush(32, H - 30, 0.9);
+    drawSakuraBush(W - 32, H - 30, 0.9);
+  } else if (th === 'neon') {
+    drawNeonPylon(30, 34, 1.0, time, glowsOn, false);
+    drawNeonPylon(W - 30, 34, 1.0, time, glowsOn, true);
+    drawNeonPylon(30, H - 30, 0.9, time, glowsOn, true);
+    drawNeonPylon(W - 30, H - 30, 0.9, time, glowsOn, false);
+  }
+}
+
 function drawThemeOverlays(time, isTitle = false) {
   const th = activeTheme();
   const glowsOn = typeof userSettings === 'undefined' || userSettings.glows !== false;
@@ -560,6 +801,9 @@ function drawTitleCover() {
   ctx.restore();
   drawRotatedSprite(window.Sprites.boss4.enraged, 56, 176 + bossBob, 0.22, 2.0, 0.95);
   drawRotatedSprite(window.Sprites.boss5.enraged, 424, 176 - bossBob, Math.PI - 0.22, 2.0, 0.95);
+  drawSeasonalHat(56, 149 + bossBob, 1.35, state.time);
+  drawSeasonalHat(424, 155 - bossBob, 1.35, state.time + 1);
+  drawSeasonalProps(state.time, true);
 
   // Player's active 3/4 Hero standing on the lower-left foreground terrace!
   if (window.Sprites && window.Sprites.buildCustomHero) {
@@ -570,6 +814,7 @@ function drawTitleCover() {
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.beginPath(); ctx.ellipse(98, 242, 12, 4.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.drawImage(hFrame, 98 - 17, 242 - 42, 34, 44);
+        drawSeasonalHat(98, 204, 1.05, state.time + 0.5);
         const wSpr = window.Sprites.weapons && window.Sprites.weapons[save.selectedWeapon || 'rifle'];
         if (wSpr) {
           ctx.save();
@@ -718,6 +963,9 @@ function render() {
     drawRotatedSprite(frames[0], ai.x, ai.y, ai.angle, 1.1, (ai.life / ai.maxLife) * 0.45);
   }
 
+  // In-game seasonal props (trees, gifts, pumpkins, sakura, neon pylons)
+  drawSeasonalProps(state.time, false);
+
   // Boss clones
   for (const c of state.bossClones) {
     drawRotatedSprite(window.Sprites.boss3.desp, c.x, c.y, c.angle, 1.1, Math.max(0.25, (c.life / c.maxLife) * 0.6));
@@ -761,7 +1009,8 @@ function render() {
       ctx.restore();
     }
     if (e.isBoss && e.type === 'colossus_core') {
-      // Rendered by drawColossus()
+      // Rendered by drawColossus() + festive boss hat!
+      drawSeasonalHat(e.x, e.y - e.radius - 1, 1.65, state.time);
     } else if (e.type === 'colossus_limb') {
       // Rendered by drawColossus()
     } else if (e.isBoss) {
@@ -773,6 +1022,7 @@ function render() {
       if (e.aiState === 'blinkOut') alpha = 0.22 + 0.55 * clamp(e.aiTimer / (e.blinkDuration || 0.78), 0, 1);
       else if (e.aiState === 'phaseIn') alpha = 0.35 + 0.65 * (1 - clamp(e.aiTimer / 0.45, 0, 1));
       drawRotatedSprite(spr, e.x, e.y, rot, 1.15, alpha);
+      drawSeasonalHat(e.x, e.y - e.radius - 1, 1.1, state.time + e.x * 0.05);
       if (e.shieldActive) {
         ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(Math.round(e.x), Math.round(e.y), e.radius + 9, 0, Math.PI * 2); ctx.stroke();
@@ -857,6 +1107,7 @@ function render() {
     if (p.dashActiveTimer > 0) ctx.rotate(facingLeft ? -0.18 : 0.18);
     if (facingLeft) ctx.scale(-1, 1);
     ctx.drawImage(heroFrame, -hW / 2, -hH + 8.5, hW, hH);
+    drawSeasonalHat(0, -15.5, 0.72, state.time);
     ctx.restore();
 
     // Separate 32-bit Weapon rotating 360° toward aim (flips cleanly when aiming left)

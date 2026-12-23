@@ -137,7 +137,22 @@ if (defaultSpeedSelect) {
     speedBtn.classList.add('active');
   }
 }
+const THEME_LABELS = {
+  christmas: '🎄 NAVIDAD',
+  halloween: '🎃 HALLOWEEN',
+  spring: '🌸 PRIMAVERA',
+  neon: '⚡ NEÓN SYNTH',
+  classic: '🏛 CLÁSICO',
+};
+const titleThemeBadge = document.getElementById('title-theme-badge');
+function updateThemeBadge() {
+  if (!titleThemeBadge) return;
+  const th = userSettings.theme || 'christmas';
+  titleThemeBadge.textContent = THEME_LABELS[th] || THEME_LABELS.christmas;
+}
+
 if (themeSelect) themeSelect.value = userSettings.theme || 'christmas';
+updateThemeBadge();
 if (lowhpToggle) lowhpToggle.checked = userSettings.lowHpFx !== false;
 if (glowsToggle) glowsToggle.checked = userSettings.glows !== false;
 if (particlesToggle) particlesToggle.checked = userSettings.particles !== false;
@@ -197,6 +212,7 @@ if (defaultSpeedSelect) defaultSpeedSelect.addEventListener('change', () => {
 });
 if (themeSelect) themeSelect.addEventListener('change', () => {
   userSettings.theme = themeSelect.value;
+  updateThemeBadge();
   persistSettings();
 });
 if (lowhpToggle) lowhpToggle.addEventListener('change', () => {

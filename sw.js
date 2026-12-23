@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kiuto-roach-v60';
+const CACHE_NAME = 'kiuto-roach-v61';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const ASSETS = [
   './js/state.js',
   './js/ui/audio-ui.js',
   './js/ui/achievements-ui.js',
+  './js/ui/bestiary-ui.js',
   './js/ui/cheat-ui.js',
   './js/ui/map-talents-ui.js',
   './js/ui/skins-ui.js',

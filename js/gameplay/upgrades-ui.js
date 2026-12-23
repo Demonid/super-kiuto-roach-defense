@@ -1,5 +1,28 @@
+// ---- BUILD SYNERGIES (v5.38) ----
+const BUILD_SYNERGIES = [
+  { id: 'tormenta_crio', icon: '⚡❄️', title: 'TORMENTA CRIO', req: ['chain_arc', 'cryo_spray'], desc: '+15% daño total', apply: (p) => { p.bonusDmgPct = (p.bonusDmgPct || 0) + 0.15; } },
+  { id: 'artilleria',    icon: '💣☠️', title: 'ARTILLERÍA',    req: ['heavy_ammo', 'explosive_foam'], desc: '+15% daño total', apply: (p) => { p.bonusDmgPct = (p.bonusDmgPct || 0) + 0.15; } },
+  { id: 'baluarte',      icon: '🛡️💠', title: 'BALUARTE',      req: ['chem_curtain', 'emergency_aegis'], desc: '-15% CD Dash', apply: (p) => { p.dashCooldown = Math.max(0.45, (p.dashCooldown || 1.2) * 0.85); } },
+];
+
+function checkBuildSynergies() {
+  if (!state.player) return;
+  if (!state.activeSynergies) state.activeSynergies = {};
+  for (const syn of BUILD_SYNERGIES) {
+    if (state.activeSynergies[syn.id]) continue;
+    const ok = syn.req.every((id) => (state.upgradeLevels[id] || 0) > 0);
+    if (ok) {
+      state.activeSynergies[syn.id] = true;
+      syn.apply(state.player);
+      spawnFloatingText(state.player.x, state.player.y - 18, `SINERGIA: ${syn.title}`, '#ffd147', true, 1.8);
+      if (window.sound && window.sound.playWaveClear) window.sound.playWaveClear();
+    }
+  }
+}
+
 // ---- UPGRADES & BUILD BAR ----
 function renderBuildBar() {
+  checkBuildSynergies();
   buildBarEl.innerHTML = '';
   for (const upg of ALL_UPGRADES) {
     const lv = state.upgradeLevels[upg.id] || 0;
@@ -9,6 +32,16 @@ function renderBuildBar() {
     chip.innerHTML = `<span>${upg.icon}</span><span class="lv">${lv >= upg.maxLevel ? 'MÁX' : 'NV.' + lv}</span>`;
     chip.title = `${upg.title} (Nv.${lv}/${upg.maxLevel})`;
     buildBarEl.appendChild(chip);
+  }
+  if (state.activeSynergies) {
+    for (const syn of BUILD_SYNERGIES) {
+      if (!state.activeSynergies[syn.id]) continue;
+      const chip = document.createElement('div');
+      chip.className = 'build-chip synergy';
+      chip.innerHTML = `<span>${syn.icon}</span><span class="lv">${syn.title}</span>`;
+      chip.title = `Sinergia activa: ${syn.title} (${syn.desc})`;
+      buildBarEl.appendChild(chip);
+    }
   }
 }
 

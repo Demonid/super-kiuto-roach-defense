@@ -1,0 +1,68 @@
+// ---- BESTIARY / ENCYCLOPEDIA (v5.38) ----
+const BESTIARY_ENTRIES = [
+  { type: 'w1_worker',   name: 'Obrera del Nido',       region: 'I',   icon: '🪳', boss: false },
+  { type: 'w1_spitter',  name: 'Escupidor Ácido',       region: 'I',   icon: '🧪', boss: false },
+  { type: 'w1_beetle',   name: 'Escarabajo Blindado',   region: 'I',   icon: '🪲', boss: false },
+  { type: 'w1_bomber',   name: 'Bomba Viviente',        region: 'I',   icon: '💣', boss: false },
+  { type: 'w1_brood',    name: 'Madre Incubadora',      region: 'I',   icon: '🥚', boss: false },
+  { type: 'w1_sub1',     name: 'Capataz Coraza',        region: 'I',   icon: '👑', boss: true },
+  { type: 'w1_sub2',     name: 'Reina de Ácido',        region: 'I',   icon: '☠️', boss: true },
+  { type: 'w1_final',    name: 'Emperatriz Putrefacta', region: 'I',   icon: '🦠', boss: true },
+  { type: 'w2_hound',    name: 'Sabueso de Ceniza',     region: 'II',  icon: '🔥', boss: false },
+  { type: 'w2_skeleton', name: 'Escarabajo Óseo',       region: 'II',  icon: '💀', boss: false },
+  { type: 'w2_knight',   name: 'Caballero Ceniza',      region: 'II',  icon: '🛡️', boss: false },
+  { type: 'w2_pyro',     name: 'Piromante',             region: 'II',  icon: '☄️', boss: false },
+  { type: 'w2_golem',    name: 'Gólem de Basalto',      region: 'II',  icon: '🪨', boss: false },
+  { type: 'w2_sub1',     name: 'Verdugo del Osario',    region: 'II',  icon: '🪓', boss: true },
+  { type: 'w2_sub2',     name: 'Guardián del Puente',   region: 'II',  icon: '⚔️', boss: true },
+  { type: 'w2_sub3',     name: 'Inquisidor de la Llama',region: 'II',  icon: '🔱', boss: true },
+  { type: 'w2_final',    name: 'Señor de la Ceniza',    region: 'II',  icon: '🌋', boss: true },
+  { type: 'w3_acolyte',  name: 'Acólito Helado',        region: 'III', icon: '❄️', boss: false },
+  { type: 'w3_stalker',  name: 'Acechador del Vacío',   region: 'III', icon: '👁️', boss: false },
+  { type: 'w3_priest',   name: 'Sacerdote Sanador',     region: 'III', icon: '✨', boss: false },
+  { type: 'w3_sentinel', name: 'Centinela Láser',       region: 'III', icon: '💠', boss: false },
+  { type: 'w3_abom',     name: 'Abominación',           region: 'III', icon: '🧊', boss: false },
+  { type: 'w3_final',    name: 'Rey Exánime',           region: 'III', icon: '👑', boss: true },
+  { type: 'colossus_core', name: 'Coloso de la Forja',  region: 'RAID',icon: '⚙️', boss: true },
+];
+
+function renderBestiary() {
+  const grid = document.getElementById('bestiary-grid');
+  const summary = document.getElementById('bestiary-summary');
+  if (!grid) return;
+  const kMap = (save.stats && save.stats.killsByType) || {};
+  const found = BESTIARY_ENTRIES.filter((b) => (kMap[b.type] || 0) > 0).length;
+  if (summary) {
+    summary.innerHTML = `<span class="snes-box map-stat-pill">📖 ${found}/${BESTIARY_ENTRIES.length}</span>`;
+  }
+  grid.innerHTML = BESTIARY_ENTRIES.map((b) => {
+    const count = kMap[b.type] || 0;
+    const seen = count > 0;
+    return `
+      <div class="bestiary-card ${seen ? 'seen' : 'unseen'} ${b.boss ? 'is-boss' : ''}">
+        <div class="bestiary-icon">${seen ? b.icon : '❓'}</div>
+        <div class="bestiary-info">
+          <div class="bestiary-name">${seen ? b.name : '???'}</div>
+          <div class="bestiary-meta">${b.boss ? 'JEFE' : 'ENEMIGO'} • REG. ${b.region}</div>
+        </div>
+        <div class="bestiary-count">${seen ? `×${count}` : '—'}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+const bestiaryScreen = document.getElementById('bestiary-screen');
+const menuBestiaryBtn = document.getElementById('menu-bestiary-btn');
+const bestiaryBackBtn = document.getElementById('bestiary-back-btn');
+if (menuBestiaryBtn) {
+  menuBestiaryBtn.addEventListener('click', () => {
+    if (window.sound) window.sound.init();
+    renderBestiary();
+    if (bestiaryScreen) bestiaryScreen.classList.remove('hidden');
+  });
+}
+if (bestiaryBackBtn) {
+  bestiaryBackBtn.addEventListener('click', () => {
+    if (bestiaryScreen) bestiaryScreen.classList.add('hidden');
+  });
+}

@@ -1127,6 +1127,18 @@ function render() {
       ctx.restore();
     }
 
+    // Dash ready flash ring (subtle crisp feedback when dash finishes recharging)
+    if (state.dashReadyFlash > 0) {
+      const f = state.dashReadyFlash / 0.35;
+      ctx.save();
+      ctx.globalAlpha = f * 0.7;
+      ctx.strokeStyle = '#72efdd';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius + 3 + (1 - f) * 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     // Mini HP & Dash bars under player
     const bx = Math.round(p.x - 10), by = Math.round(p.y + 10);
     const hpR = Math.max(0, p.hp / p.maxHp);

@@ -53,7 +53,10 @@ function update(dt) {
   const inp = getLocalPlayerInput(p);
   p.angle = inp.angle;
   if (inp.dash) triggerDash(inp.mx, inp.my);
+  const dashWasReady = p.dashTimer <= 0;
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
+  if (!dashWasReady && p.dashTimer <= 0) state.dashReadyFlash = 0.35;
+  if (state.dashReadyFlash > 0) state.dashReadyFlash = Math.max(0, state.dashReadyFlash - dt);
   if (p.dashSpeedBoost > 0) p.dashSpeedBoost = Math.max(0, p.dashSpeedBoost - dt);
   if (p.dashMineCd > 0) p.dashMineCd = Math.max(0, p.dashMineCd - dt);
   if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);

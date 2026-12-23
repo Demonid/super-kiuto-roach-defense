@@ -21,6 +21,7 @@ const defaultSave = () => ({
     maxCoins: 0,
     totalKills: 0,
     colossusKills: 0,
+    killsByType: {},
     runs: 0,
     deaths: 0,
     bestScore: 0,
@@ -42,7 +43,11 @@ function loadSave() {
       clearedBosses: { ...(parsed.clearedBosses || {}) },
       achievements: { ...(parsed.achievements || {}) },
       talents: { ...base.talents, ...(parsed.talents || {}) },
-      stats: { ...base.stats, ...(parsed.stats || {}) },
+      stats: {
+        ...base.stats,
+        ...(parsed.stats || {}),
+        killsByType: { ...((parsed.stats && parsed.stats.killsByType) || {}) },
+      },
       outfit: { ...presetFallback, ...(parsed.outfit || {}) },
       unlockedWeapons: Array.isArray(parsed.unlockedWeapons) && parsed.unlockedWeapons.length ? parsed.unlockedWeapons : ['rifle'],
     };

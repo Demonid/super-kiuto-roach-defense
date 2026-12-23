@@ -308,6 +308,64 @@ muteAllBtn.addEventListener('click', () => {
   persistSettings();
 });
 
+// Reset Options to Defaults (v5.38)
+const resetOptionsBtn = document.getElementById('reset-options-btn');
+if (resetOptionsBtn) {
+  resetOptionsBtn.addEventListener('click', () => {
+    userSettings = {
+      master: 85, music: 70, sfx: 85, crt: true, muted: false,
+      shake: true, dmgText: 'all', defaultSpeed: 1, theme: 'christmas',
+      lowHpFx: true, glows: true, particles: true,
+    };
+    persistSettings();
+    cursorScale = 1;
+    localStorage.setItem('kiuto_cursor_scale', '1');
+    masterSlider.value = '85'; masterVal.textContent = '85%'; window.sound.setMasterVolume(0.85);
+    musicSlider.value = '70'; musicVal.textContent = '70%'; window.sound.setMusicVolume(0.70);
+    sfxSlider.value = '85'; sfxVal.textContent = '85%'; window.sound.setSfxVolume(0.85);
+    window.sound.muted = false;
+    muteAllBtn.textContent = 'SILENCIAR TODO';
+    audioBtn.textContent = 'PAUSA';
+    crtToggle.checked = true; crtOverlay.classList.remove('hidden');
+    if (shakeToggle) shakeToggle.checked = true;
+    if (dmgtextSelect) dmgtextSelect.value = 'all';
+    if (defaultSpeedSelect) defaultSpeedSelect.value = '1';
+    if (themeSelect) themeSelect.value = 'christmas';
+    updateThemeBadge();
+    if (lowhpToggle) lowhpToggle.checked = true;
+    if (glowsToggle) glowsToggle.checked = true;
+    if (particlesToggle) particlesToggle.checked = true;
+    if (cursorSlider && cursorVal) { cursorSlider.value = '100'; cursorVal.textContent = '100%'; }
+    setSaveIoStatus('Opciones restauradas a valores por defecto.');
+  });
+}
+
+// Subtle festive Christmas chime on first menu interaction
+let xmasChimePlayed = false;
+function playXmasChimeOnce() {
+  if (xmasChimePlayed || state.mode !== 'menu' || userSettings.theme !== 'christmas' || userSettings.muted) return;
+  xmasChimePlayed = true;
+  try {
+    if (!window.sound || !window.sound.ctx) return;
+    const ac = window.sound.ctx;
+    const notes = [659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25];
+    const times = [0, 0.14, 0.28, 0.48, 0.62, 0.74, 0.88];
+    notes.forEach((freq, idx) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const t = ac.currentTime + times[idx];
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.045 * (userSettings.master / 100), t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(t); osc.stop(t + 0.24);
+    });
+  } catch (_) {}
+}
+window.addEventListener('pointerdown', playXmasChimeOnce, { once: true, passive: true });
+
 function toggleSpeed2x() {
   if (cheat.speed3) return;
   state.speedMult = state.speedMult === 1 ? 1.5 : 1;

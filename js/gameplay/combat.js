@@ -359,6 +359,11 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
 
   e.dead = true;
   state.kills += 1;
+  if (save.stats) {
+    if (!save.stats.killsByType) save.stats.killsByType = {};
+    save.stats.killsByType[e.type] = (save.stats.killsByType[e.type] || 0) + 1;
+  }
+  if (e.isBoss) state.hitStop = 0.045;
   state.combo += 1;
   state.comboTimer = 2.6;
   const mult = Math.min(5, 1 + Math.floor(state.combo / 5));

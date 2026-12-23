@@ -977,6 +977,77 @@
   .audio-panel { width: min(1080px, 86vw); }
 }
 
+.build-chip.synergy {
+  background: linear-gradient(180deg, rgba(66, 48, 16, 0.94) 0%, rgba(34, 24, 10, 0.96) 100%);
+  border: 1.5px solid #ffd147;
+  color: #ffe89e;
+  box-shadow: 0 0 12px rgba(255, 209, 71, 0.32);
+}
+
+/* ---- MODAL DE BESTIARIO (v5.38) ---- */
+.bestiary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.1vmin, 13px);
+  overflow-y: auto;
+  max-height: calc(90vh - 200px);
+  padding-right: 6px;
+}
+
+@media (max-width: 1024px) {
+  .bestiary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.bestiary-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-card);
+  border: 1.5px solid rgba(132, 164, 240, 0.28);
+}
+
+.bestiary-card.is-boss.seen {
+  border-color: rgba(255, 209, 71, 0.65);
+  background: linear-gradient(180deg, rgba(58, 32, 24, 0.92) 0%, rgba(28, 16, 14, 0.96) 100%);
+}
+
+.bestiary-card.unseen {
+  opacity: 0.56;
+  background: var(--surface-card-dim);
+}
+
+.bestiary-icon {
+  font-size: clamp(20px, 2.2vmin, 26px);
+  flex-shrink: 0;
+}
+
+.bestiary-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.bestiary-name {
+  font-size: calc(var(--fs-xs) * 0.98);
+  font-weight: 800;
+  color: #f4f7ff;
+  line-height: 1.2;
+}
+
+.bestiary-meta {
+  font-size: calc(var(--fs-xs) * 0.8);
+  color: #9bb4e8;
+  margin-top: 2px;
+}
+
+.bestiary-count {
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  color: #72efdd;
+  white-space: nowrap;
+}
+
 /* Ultrawide 21:9 */
 @media (min-aspect-ratio: 2/1) {
   .map-panel, .talents-panel { width: min(1560px, 78vw); }

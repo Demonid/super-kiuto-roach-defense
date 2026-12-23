@@ -351,8 +351,10 @@ function drawWorldBackground() {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   if (w.id === 1) {
-    const rgbPulse = 0.12 + Math.sin(state.time * 2.5) * 0.04;
-    drawGlow(240, 38, 42, `rgba(82, 196, 255, ${rgbPulse})`);
+    const rgbPulse = 0.14 + Math.sin(state.time * 2.5) * 0.05;
+    drawGlow(240, 38, 52, `rgba(82, 196, 255, ${rgbPulse})`);
+    drawGlow(138, 12, 22, `rgba(82, 255, 234, ${rgbPulse * 0.7})`);
+    drawGlow(240, 145, 76, `rgba(255, 200, 130, 0.06)`);
   } else if (w.id === 2) {
     const flick = 0.22 + Math.sin(state.time * 8) * 0.06;
     for (const ob of w.obstacles) {
@@ -805,11 +807,17 @@ function render() {
   // 32-bit Glowing Bullets with Motion Trails
   for (const b of state.bullets) {
     const col = b.color || '#ff9f1c';
-    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, b.radius * 0.9); ctx.globalAlpha = 0.45;
-    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.028, b.y - b.vy * 0.028); ctx.stroke();
+    if (b.radius >= 3) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(b.x, b.y, b.radius * 3.1, 'rgba(255, 205, 110, 0.34)');
+      ctx.restore();
+    }
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, b.radius * 0.9); ctx.globalAlpha = 0.5;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.032, b.y - b.vy * 0.032); ctx.stroke();
     ctx.globalAlpha = 1;
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.5), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(1, b.radius * 0.52), 0, Math.PI * 2); ctx.fill();
   }
   for (const eb of state.enemyBullets) {
     ctx.fillStyle = '#120814'; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius + 1, 0, Math.PI * 2); ctx.fill();
@@ -831,10 +839,14 @@ function render() {
   ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
   for (const pt of state.particles) { ctx.fillStyle = pt.color; ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size); }
   for (const ft of state.floatingTexts) {
-    ctx.font = ft.big ? 'bold 9px "Courier New", monospace' : 'bold 7px "Courier New", monospace';
+    ctx.font = ft.big ? '900 10px "Rubik", "Segoe UI", sans-serif' : '800 7.5px "Rubik", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#000'; ctx.fillText(ft.text, Math.round(ft.x + 1), Math.round(ft.y + 1));
-    ctx.fillStyle = ft.color; ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = ft.big ? 2.4 : 1.8;
+    ctx.strokeStyle = 'rgba(8, 10, 20, 0.92)';
+    ctx.strokeText(ft.text, Math.round(ft.x), Math.round(ft.y));
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
   }
 
   // Adjustable SNES High-Contrast Reticle

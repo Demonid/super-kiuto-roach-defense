@@ -13,7 +13,9 @@ ctx.imageSmoothingEnabled = false;
 
 // ---- DOM ELEMENTS ----
 const crtOverlay = document.getElementById('crt-overlay');
+const lowHpVignette = document.getElementById('low-hp-vignette');
 const hudEl = document.getElementById('hud');
+const hpTrail = document.getElementById('hp-trail');
 const hpFill = document.getElementById('hp-fill');
 const hpText = document.getElementById('hp-text');
 const dashFill = document.getElementById('dash-fill');

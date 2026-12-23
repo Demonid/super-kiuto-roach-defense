@@ -38,7 +38,7 @@ html, body {
   touch-action: none;
 }
 
-/* Optional subtle SNES CRT scanlines */
+/* Optional subtle SNES CRT scanlines (refined for crisp HD monitors) */
 .crt-scanlines {
   position: absolute;
   inset: 0;
@@ -48,9 +48,30 @@ html, body {
     to bottom,
     rgba(0, 0, 0, 0) 0px,
     rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.14) 3px,
-    rgba(0, 0, 0, 0.14) 4px
+    rgba(0, 0, 0, 0.06) 3px,
+    rgba(0, 0, 0, 0.06) 4px
   );
+}
+
+/* Pulsing crimson vignette when player HP is critical (<= 30%) */
+.low-hp-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(220, 20, 50, 0) 52%, rgba(220, 20, 50, 0.42) 100%);
+  transition: opacity 0.25s ease;
+}
+
+.low-hp-vignette.active {
+  opacity: 1;
+  animation: lowHpPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes lowHpPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
 
 .hidden {

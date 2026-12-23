@@ -380,13 +380,26 @@ function resolveObstacles(ent) {
     const cy = clamp(ent.y, ob.y, ob.y + ob.h);
     const dx = ent.x - cx, dy = ent.y - cy;
     const dSq = dx * dx + dy * dy;
-    if (dSq < ent.radius * ent.radius) {
-      const d = Math.sqrt(dSq) || 0.001;
+    if (dSq === 0) {
+      // Entity center ended up inside obstacle: push out to the nearest edge cleanly
+      const leftDist = ent.x - ob.x;
+      const rightDist = (ob.x + ob.w) - ent.x;
+      const topDist = ent.y - ob.y;
+      const bottomDist = (ob.y + ob.h) - ent.y;
+      const m = Math.min(leftDist, rightDist, topDist, bottomDist);
+      if (m === leftDist) ent.x = ob.x - ent.radius;
+      else if (m === rightDist) ent.x = ob.x + ob.w + ent.radius;
+      else if (m === topDist) ent.y = ob.y - ent.radius;
+      else ent.y = ob.y + ob.h + ent.radius;
+    } else if (dSq < ent.radius * ent.radius) {
+      const d = Math.sqrt(dSq);
       const ov = ent.radius - d;
       ent.x += (dx / d) * ov;
       ent.y += (dy / d) * ov;
     }
   }
+  ent.x = clamp(ent.x, WALL + ent.radius, W - WALL - ent.radius);
+  ent.y = clamp(ent.y, WALL + ent.radius, H - WALL - ent.radius);
 }
 
 function pointHitsWallOrObstacle(x, y) {

@@ -508,6 +508,43 @@ function update(dt) {
         const ms = e.radius + o.radius + 2;
         if (sd > 0 && sd < ms) { const push = (ms - sd) / ms; mx += (sx / sd) * push * 1.3; my += (sy / sd) * push * 1.3; }
       }
+      // Smooth obstacle avoidance & tangent sliding (prevents enemies getting pinned on World 2 pillars)
+      const avoidR = e.radius + 14;
+      for (const ob of currentWorld().obstacles) {
+        const ocx = clamp(e.x, ob.x, ob.x + ob.w);
+        const ocy = clamp(e.y, ob.y, ob.y + ob.h);
+        const odx = e.x - ocx, ody = e.y - ocy;
+        const od = Math.hypot(odx, ody);
+        if (od > 0.01 && od < avoidR) {
+          const strength = (avoidR - od) / avoidR;
+          const nx = odx / od, ny = ody / od;
+          // Push outward from obstacle surface
+          mx += nx * strength * 1.65;
+          my += ny * strength * 1.65;
+          // Slide tangentially around the pillar toward the player
+          const side = e.slideDir || ((e.x + e.y) % 2 < 1 ? 1 : -1);
+          const tx = -ny * side, ty = nx * side;
+          const dot = tx * dirX + ty * dirY;
+          const sign = dot >= -0.05 ? 1 : -1;
+          mx += tx * sign * strength * 1.5;
+          my += ty * sign * strength * 1.5;
+        }
+      }
+      // Anti-stuck detector: if chasing and barely moving, pick a side slide briefly
+      if (e.prevX === undefined) { e.prevX = e.x; e.prevY = e.y; e.stuckTimer = 0; }
+      const moved = Math.hypot(e.x - e.prevX, e.y - e.prevY);
+      e.prevX = e.x; e.prevY = e.y;
+      if (moved < e.speed * dt * 0.2 && d > 28) {
+        e.stuckTimer = (e.stuckTimer || 0) + dt;
+        if (e.stuckTimer > 0.18) {
+          if (!e.slideDir) e.slideDir = Math.random() < 0.5 ? 1 : -1;
+          mx += -dirY * e.slideDir * 2.2;
+          my += dirX * e.slideDir * 2.2;
+          if (e.stuckTimer > 0.9) { e.slideDir *= -1; e.stuckTimer = 0; }
+        }
+      } else {
+        e.stuckTimer = Math.max(0, (e.stuckTimer || 0) - dt * 2);
+      }
       const ml = Math.hypot(mx, my) || 1;
       let slowMult = 1;
       if (e.chillTimer > 0 && p.frostLv > 0) slowMult -= (p.frostLv === 1 ? 0.15 : p.frostLv === 2 ? 0.22 : 0.30);

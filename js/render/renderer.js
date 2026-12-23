@@ -666,43 +666,67 @@ function buildWorldBgCanvas(w) {
     g.strokeStyle = '#4a3a35'; g.lineWidth = 1; g.strokeRect(Math.round(sp.x - 6), Math.round(sp.y - 6), 12, 12);
   }
 
-  // Detailed 32-bit Obstacles
+  // Detailed 32-bit HD Obstacles (beveled depth, highlights, rivets, glow)
   for (const ob of w.obstacles) {
-    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(ob.x + 3, ob.y + 4, ob.w, ob.h);
+    g.fillStyle = 'rgba(0,0,0,0.48)';
+    g.beginPath(); g.roundRect(ob.x + 3, ob.y + 5, ob.w, ob.h, 3); g.fill();
     if (ob.type === 'desk') {
       const dg = g.createLinearGradient(ob.x, ob.y, ob.x, ob.y + ob.h);
-      dg.addColorStop(0, '#734a2e'); dg.addColorStop(1, '#472c1a');
-      g.fillStyle = dg; g.fillRect(ob.x, ob.y, ob.w, ob.h);
-      g.strokeStyle = '#1a0f08'; g.lineWidth = 1; g.strokeRect(ob.x, ob.y, ob.w, ob.h);
-      // Dual Monitors with glowing screens
-      g.fillStyle = '#141720'; g.fillRect(ob.x + 16, ob.y + 3, 42, 8); g.fillRect(ob.x + 70, ob.y + 3, 42, 8);
-      g.fillStyle = '#52c4ff'; g.fillRect(ob.x + 18, ob.y + 8, 38, 2.5);
-      g.fillStyle = '#c084fc'; g.fillRect(ob.x + 72, ob.y + 8, 38, 2.5);
-      // RGB Keyboard & Mousepad
-      g.fillStyle = '#1c202b'; g.fillRect(ob.x + 40, ob.y + 15, 38, 8);
-      const rgb = g.createLinearGradient(ob.x + 42, 0, ob.x + 76, 0);
+      dg.addColorStop(0, '#855736'); dg.addColorStop(0.65, '#593621'); dg.addColorStop(1, '#3b2213');
+      g.fillStyle = dg; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 3); g.fill();
+      g.strokeStyle = '#241309'; g.lineWidth = 1; g.stroke();
+      // Top bevel highlight
+      g.fillStyle = 'rgba(255, 224, 184, 0.16)'; g.fillRect(ob.x + 2, ob.y + 1, ob.w - 4, 1.5);
+      // Dual Monitors with crisp UI glow screens
+      for (const [mx, mc] of [[ob.x + 14, '#52c4ff'], [ob.x + 70, '#c084fc']]) {
+        g.fillStyle = '#12151f'; g.beginPath(); g.roundRect(mx, ob.y + 2.5, 44, 9, 1.5); g.fill();
+        g.fillStyle = mc; g.fillRect(mx + 2, ob.y + 4.5, 40, 5);
+        g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(mx + 4, ob.y + 5.5, 16, 1.2);
+      }
+      // Desk mat, RGB Keyboard & glowing mouse
+      g.fillStyle = '#191d28'; g.beginPath(); g.roundRect(ob.x + 36, ob.y + 14, 52, 9.5, 1.5); g.fill();
+      const rgb = g.createLinearGradient(ob.x + 40, 0, ob.x + 74, 0);
       rgb.addColorStop(0, '#ff3859'); rgb.addColorStop(0.5, '#ffd147'); rgb.addColorStop(1, '#52ffea');
-      g.fillStyle = rgb; g.fillRect(ob.x + 42, ob.y + 17, 34, 2);
+      g.fillStyle = rgb; g.fillRect(ob.x + 40, ob.y + 16.5, 34, 3);
+      g.fillStyle = '#52ffea'; g.beginPath(); g.arc(ob.x + 81, ob.y + 18.5, 2.2, 0, Math.PI * 2); g.fill();
     } else if (ob.type === 'bed') {
-      g.fillStyle = '#4a2e1d'; g.fillRect(ob.x, ob.y, ob.w, ob.h);
-      g.fillStyle = '#dfd3c3'; g.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
-      const bg = g.createLinearGradient(ob.x, ob.y + 16, ob.x, ob.y + ob.h);
-      bg.addColorStop(0, '#4a6785'); bg.addColorStop(1, '#2c4159');
-      g.fillStyle = bg; g.fillRect(ob.x + 3, ob.y + 16, ob.w - 6, ob.h - 19);
-      g.fillStyle = '#f8f3ec'; g.fillRect(ob.x + 6, ob.y + 5, 24, 9); g.fillRect(ob.x + 36, ob.y + 5, 24, 9);
-      g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(ob.x + 6, ob.y + 12, 24, 2); g.fillRect(ob.x + 36, ob.y + 12, 24, 2);
+      g.fillStyle = '#4f301e'; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 3); g.fill();
+      g.strokeStyle = '#24140b'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#ece2d5'; g.beginPath(); g.roundRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6, 2); g.fill();
+      const bg = g.createLinearGradient(ob.x, ob.y + 15, ob.x, ob.y + ob.h);
+      bg.addColorStop(0, '#5a7ea0'); bg.addColorStop(0.5, '#3b5878'); bg.addColorStop(1, '#263a52');
+      g.fillStyle = bg; g.beginPath(); g.roundRect(ob.x + 3, ob.y + 15, ob.w - 6, ob.h - 18, 2); g.fill();
+      // Blanket fold highlight & creases
+      g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(ob.x + 4, ob.y + 15, ob.w - 8, 2.5);
+      g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(ob.x + 12, ob.y + 24, ob.w - 24, 1.5); g.fillRect(ob.x + 18, ob.y + 33, ob.w - 30, 1.5);
+      // Dual fluffy pillows
+      for (const px of [ob.x + 6, ob.x + 36]) {
+        g.fillStyle = 'rgba(0,0,0,0.14)'; g.beginPath(); g.roundRect(px + 1, ob.y + 6.5, 24, 8.5, 3); g.fill();
+        g.fillStyle = '#fffaf4'; g.beginPath(); g.roundRect(px, ob.y + 4.5, 24, 8.5, 3); g.fill();
+      }
     } else if (ob.type === 'cinderPillar') {
-      g.fillStyle = '#260d0b'; g.fillRect(ob.x, ob.y, ob.w, ob.h);
-      g.fillStyle = '#521e17'; g.fillRect(ob.x + 2, ob.y + 2, ob.w - 4, ob.h - 4);
-      g.strokeStyle = '#8c3323'; g.strokeRect(ob.x + 3, ob.y + 3, ob.w - 6, ob.h - 6);
-      g.fillStyle = '#ff6b35'; g.fillRect(ob.x + 8, ob.y + 8, ob.w - 16, ob.h - 16);
-      g.fillStyle = '#ffe066'; g.fillRect(ob.x + 10, ob.y + 10, ob.w - 20, ob.h - 20);
+      const pg = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
+      pg.addColorStop(0, '#4d221c'); pg.addColorStop(0.55, '#2b100d'); pg.addColorStop(1, '#160706');
+      g.fillStyle = pg; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 4); g.fill();
+      g.strokeStyle = '#a0402a'; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = 'rgba(255, 200, 150, 0.14)'; g.fillRect(ob.x + 3, ob.y + 1.5, ob.w - 6, 2);
+      // Molten brazier core
+      const cg = g.createRadialGradient(ob.x + ob.w / 2, ob.y + ob.h / 2, 1, ob.x + ob.w / 2, ob.y + ob.h / 2, ob.w * 0.36);
+      cg.addColorStop(0, '#fff5b0'); cg.addColorStop(0.55, '#ff6b35'); cg.addColorStop(1, '#8c1f14');
+      g.fillStyle = cg; g.beginPath(); g.roundRect(ob.x + 6, ob.y + 6, ob.w - 12, ob.h - 12, 3); g.fill();
+      // Iron crossbars over magma
+      g.strokeStyle = '#240c0a'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(ob.x + ob.w / 2, ob.y + 6); g.lineTo(ob.x + ob.w / 2, ob.y + ob.h - 6); g.stroke();
+      g.beginPath(); g.moveTo(ob.x + 6, ob.y + ob.h / 2); g.lineTo(ob.x + ob.w - 6, ob.y + ob.h / 2); g.stroke();
     } else {
       const ig = g.createLinearGradient(ob.x, ob.y, ob.x + ob.w, ob.y + ob.h);
-      ig.addColorStop(0, '#4da6d6'); ig.addColorStop(1, '#183757');
-      g.fillStyle = ig; g.fillRect(ob.x, ob.y, ob.w, ob.h);
-      g.strokeStyle = '#9eeeff'; g.lineWidth = 1; g.strokeRect(ob.x + 1, ob.y + 1, ob.w - 2, ob.h - 2);
-      g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(ob.x + 4, ob.y + 4, ob.w - 8, 3);
+      ig.addColorStop(0, '#72cef5'); ig.addColorStop(0.5, '#2b6b9e'); ig.addColorStop(1, '#102845');
+      g.fillStyle = ig; g.beginPath(); g.roundRect(ob.x, ob.y, ob.w, ob.h, 3); g.fill();
+      g.strokeStyle = '#b4f4ff'; g.lineWidth = 1.2; g.stroke();
+      // Faceted crystalline specular planes
+      g.fillStyle = 'rgba(255,255,255,0.38)';
+      g.beginPath(); g.moveTo(ob.x + 2, ob.y + 2); g.lineTo(ob.x + ob.w * 0.55, ob.y + 2); g.lineTo(ob.x + 2, ob.y + ob.h * 0.65); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(82, 255, 234, 0.25)'; g.fillRect(ob.x + 5, ob.y + ob.h - 5, ob.w - 10, 2);
     }
   }
 

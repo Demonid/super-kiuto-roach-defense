@@ -429,70 +429,152 @@ function drawColossus() {
     ctx.strokeRect(lw.x - lw.halfW, WALL + 38, lw.halfW * 2, H - WALL * 2 - 38);
   }
 
-  // Armored chassis bolted to top wall
+  // Armored mechanical forge chassis bolted to top wall
   ctx.save();
-  ctx.fillStyle = '#1b1824';
-  ctx.fillRect(W / 2 - 122, WALL - 4, 244, 42);
-  ctx.strokeStyle = col.coreOverdrive ? '#ff595e' : '#64748b';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(W / 2 - 122, WALL - 4, 244, 42);
-
-  // Connecting glowing conduits to all 3 active limbs
-  for (const limb of limbs) {
-    ctx.strokeStyle = limb.dead ? '#3f3f46' : (limb.limbColor || '#52ffea');
-    ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(limb.x, limb.y); ctx.stroke();
+  const chX = W / 2 - 126, chY = WALL - 5, chW = 252, chH = 44;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fillRect(chX + 3, chY + 5, chW, chH);
+  const chGrad = ctx.createLinearGradient(0, chY, 0, chY + chH);
+  chGrad.addColorStop(0, '#3a344c');
+  chGrad.addColorStop(0.5, '#201c2d');
+  chGrad.addColorStop(1, '#12101c');
+  ctx.fillStyle = chGrad;
+  ctx.beginPath(); ctx.roundRect(chX, chY, chW, chH, 6); ctx.fill();
+  ctx.strokeStyle = col.coreOverdrive ? '#ff595e' : '#7b8aa8';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  // Caution stripes & corner rivets on chassis
+  ctx.fillStyle = 'rgba(255, 209, 71, 0.22)';
+  for (let sx = chX + 10; sx < chX + chW - 16; sx += 14) {
+    ctx.fillRect(sx, chY + 3, 6, 3);
+  }
+  ctx.fillStyle = '#9aa8c4';
+  for (const [rx, ry] of [[chX + 7, chY + 9], [chX + chW - 7, chY + 9], [chX + 7, chY + chH - 7], [chX + chW - 7, chY + chH - 7]]) {
+    ctx.beginPath(); ctx.arc(rx, ry, 1.7, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Central Core
+  // Thick layered glowing conduits to all 3 active limbs
+  for (const limb of limbs) {
+    const lCol = limb.dead ? '#3f3f46' : (limb.limbColor || '#52ffea');
+    if (!limb.dead) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = lCol;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 8.5;
+      ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(limb.x, limb.y); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.strokeStyle = '#141622';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(limb.x, limb.y); ctx.stroke();
+    ctx.strokeStyle = lCol;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(limb.x, limb.y); ctx.stroke();
+    if (!limb.dead) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 0.9;
+      ctx.setLineDash([4, 6]);
+      ctx.lineDashOffset = -state.time * 26;
+      ctx.beginPath(); ctx.moveTo(core.x, core.y); ctx.lineTo(limb.x, limb.y); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // Multi-ring Mechanical Plasma Core
   const coreColor = core.stunned ? '#64748b' : (col.coreOverdrive ? '#ff3859' : (core.phase === 1 ? '#ffd147' : core.phase === 2 ? '#d946ef' : '#ff3859'));
-  drawGlow(core.x, core.y, col.coreOverdrive ? 56 : 44, core.shieldActive ? 'rgba(82,255,234,0.38)' : (col.coreOverdrive ? 'rgba(255,56,89,0.42)' : 'rgba(255,140,60,0.3)'));
-  ctx.fillStyle = '#0f101a';
-  ctx.beginPath(); ctx.arc(core.x, core.y, core.radius + 3, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = core.hitFlash > 0 ? '#ffffff' : '#2d2638';
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  drawGlow(core.x, core.y, col.coreOverdrive ? 60 : 48, core.shieldActive ? 'rgba(82,255,234,0.4)' : (col.coreOverdrive ? 'rgba(255,56,89,0.44)' : 'rgba(255,165,60,0.32)'));
+  ctx.restore();
+  ctx.fillStyle = '#0c0d16';
+  ctx.beginPath(); ctx.arc(core.x, core.y, core.radius + 3.5, 0, Math.PI * 2); ctx.fill();
+  const cGrad = ctx.createRadialGradient(core.x - 5, core.y - 6, 3, core.x, core.y, core.radius);
+  cGrad.addColorStop(0, core.hitFlash > 0 ? '#ffffff' : '#586380');
+  cGrad.addColorStop(0.7, core.hitFlash > 0 ? '#fff0f0' : '#252136');
+  cGrad.addColorStop(1, '#12101d');
+  ctx.fillStyle = cGrad;
   ctx.beginPath(); ctx.arc(core.x, core.y, core.radius, 0, Math.PI * 2); ctx.fill();
+  // Rotating armored turbine notches
+  ctx.save();
+  ctx.translate(core.x, core.y);
+  ctx.rotate(state.time * (col.coreOverdrive ? 2.4 : 0.9));
+  ctx.strokeStyle = coreColor;
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 6; k++) {
+    const a = (Math.PI * 2 * k) / 6;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14); ctx.lineTo(Math.cos(a) * (core.radius - 2), Math.sin(a) * (core.radius - 2)); ctx.stroke();
+  }
+  ctx.restore();
+  // Inner pulsing reactor eye
+  const eyeR = 10.5 + Math.sin(state.time * 7) * 1.6;
   ctx.fillStyle = coreColor;
-  ctx.beginPath(); ctx.arc(core.x, core.y, 11 + Math.sin(state.time * 7) * 1.8, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(core.x, core.y, eyeR, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(core.x - 2, core.y - 2, eyeR * 0.42, 0, Math.PI * 2); ctx.fill();
   if (core.shieldActive) {
-    ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#52ffea'; ctx.lineWidth = 2.8;
     ctx.beginPath(); ctx.arc(core.x, core.y, core.radius + 9 + Math.sin(state.time * 10) * 1.5, 0, Math.PI * 2); ctx.stroke();
   }
   if (col.coreOverdrive) {
-    ctx.font = 'bold 5.5px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ff595e';
-    ctx.fillText('⚡ SOBRECARGA', core.x, core.y - core.radius - 5);
+    ctx.font = '800 5.5px "Rubik", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ff595e';
+    ctx.fillText('⚡ SOBRECARGA', core.x, core.y - core.radius - 6);
   }
   if (col.vulnTimer > 0) {
-    ctx.font = 'bold 6px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
+    ctx.font = '800 5.5px "Rubik", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd147';
     ctx.fillText(`+40% DAÑO ${col.vulnTimer.toFixed(1)}s`, core.x, core.y + core.radius + 10);
   }
 
-  // Draw all 3 active limbs from the 5-limb pool
+  // Draw all 3 active limbs with beveled mechanical armor pods
   for (const limb of limbs) {
     const colHex = limb.limbColor || '#52ffea';
     if (limb.dead) {
-      ctx.fillStyle = '#1f1f26';
-      ctx.beginPath(); ctx.arc(limb.x, limb.y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1b1b24';
+      ctx.beginPath(); ctx.roundRect(limb.x - 11, limb.y - 9, 22, 18, 4); ctx.fill();
+      ctx.strokeStyle = '#3f3f4e'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = '#ff9f1c';
       if (Math.floor(state.time * 14) % 3 === 0) ctx.fillRect(limb.x - 2, limb.y - 2, 4, 4);
       continue;
     }
     const r = limb.radius;
-    ctx.fillStyle = '#0f101a';
-    ctx.fillRect(limb.x - r - 2, limb.y - r, (r + 2) * 2, r * 2);
-    ctx.fillStyle = limb.hitFlash > 0 ? '#ffffff' : '#334155';
-    ctx.fillRect(limb.x - r + 1, limb.y - r + 3, (r - 1) * 2, (r - 3) * 2);
-    if (col.empowerLv > 0) {
-      ctx.strokeStyle = col.coreOverdrive ? '#ff3859' : '#ffd147';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(limb.x - r - 2, limb.y - r, (r + 2) * 2, r * 2);
-    }
+    const lx = limb.x - r - 2, ly = limb.y - r, lw2 = (r + 2) * 2, lh2 = r * 2;
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+    ctx.beginPath(); ctx.roundRect(lx + 2, ly + 4, lw2, lh2, 5); ctx.fill();
+    // Armor casing gradient
+    const lg = ctx.createLinearGradient(lx, ly, lx, ly + lh2);
+    lg.addColorStop(0, limb.hitFlash > 0 ? '#ffffff' : '#4a556f');
+    lg.addColorStop(0.55, limb.hitFlash > 0 ? '#ffe6e6' : '#262d42');
+    lg.addColorStop(1, '#121626');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.roundRect(lx, ly, lw2, lh2, 5); ctx.fill();
+    ctx.strokeStyle = col.empowerLv > 0 ? (col.coreOverdrive ? '#ff3859' : '#ffd147') : '#8898b8';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Corner rivets
+    ctx.fillStyle = '#b4c2dc';
+    ctx.fillRect(lx + 3, ly + 3, 2, 2);
+    ctx.fillRect(lx + lw2 - 5, ly + 3, 2, 2);
+    ctx.fillRect(lx + 3, ly + lh2 - 5, 2, 2);
+    ctx.fillRect(lx + lw2 - 5, ly + lh2 - 5, 2, 2);
+    // Glowing inner plasma lens
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(limb.x, limb.y, 16, colHex);
+    ctx.restore();
     ctx.fillStyle = colHex;
-    ctx.fillRect(limb.x - 7, limb.y - 5, 14, 10);
-    const bw = 34;
-    ctx.fillStyle = '#090a14'; ctx.fillRect(limb.x - bw / 2, limb.y + r + 2, bw, 4);
-    ctx.fillStyle = colHex; ctx.fillRect(limb.x - bw / 2, limb.y + r + 2, Math.round(bw * clamp(limb.hp / limb.maxHp, 0, 1)), 4);
-    ctx.font = 'bold 5px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#f8f6f0';
-    ctx.fillText(limb.limbLabel + (col.empowerLv > 0 ? ` +${col.empowerLv}` : ''), limb.x, limb.y + r + 12);
+    ctx.beginPath(); ctx.roundRect(limb.x - 8, limb.y - 6, 16, 12, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.beginPath(); ctx.roundRect(limb.x - 5, limb.y - 4, 8, 3.5, 1.5); ctx.fill();
+    // Sleek rounded limb HP bar
+    const bw = 36;
+    ctx.fillStyle = '#090a14';
+    ctx.beginPath(); ctx.roundRect(limb.x - bw / 2, limb.y + r + 3, bw, 4, 2); ctx.fill();
+    ctx.fillStyle = colHex;
+    const fillW = Math.max(2, Math.round(bw * clamp(limb.hp / limb.maxHp, 0, 1)));
+    ctx.beginPath(); ctx.roundRect(limb.x - bw / 2, limb.y + r + 3, fillW, 4, 2); ctx.fill();
+    ctx.font = '800 5px "Rubik", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#f8f6f0';
+    ctx.fillText(limb.limbLabel + (col.empowerLv > 0 ? ` +${col.empowerLv}` : ''), limb.x, limb.y + r + 13);
   }
 
   // Conduit pad (when Égida Rúnica active)

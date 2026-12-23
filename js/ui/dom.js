@@ -1,11 +1,11 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-// 32-Bit HD widescreen resolution (960x540 native over 480x270 logical coordinates)
+// Native 1080p HD widescreen resolution (1920x1080 native over 480x270 logical coordinates)
 const W = 480;
 const H = 270;
 const WALL = 18;
-const HD = 2;
+const HD = 4;
 
 canvas.width = W * HD;
 canvas.height = H * HD;

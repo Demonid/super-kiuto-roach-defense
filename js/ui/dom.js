@@ -180,7 +180,6 @@ const copyDeathLogBtn = document.getElementById('copy-death-log-btn');
 const restartBtn = document.getElementById('restart-btn');
 const endTalentsBtn = document.getElementById('end-talents-btn');
 const endMapBtn = document.getElementById('end-map-btn');
-const endlessBtn = document.getElementById('endless-btn');
 const endMenuBtn = document.getElementById('end-menu-btn');
 
 // Populate Cheat Stage selector (1-20)

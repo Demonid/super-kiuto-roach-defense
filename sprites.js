@@ -1693,6 +1693,26 @@ window.Sprites = (() => {
       '..KPPPPPPPPPPPKKK.',
       '...KKKKKKKKKKK....',
     ], { G: '#334155', P: '#7c3aed', C: '#52ffea', Y: '#ffd147' }),
+    prism: makeWeaponSprite([
+      '....KKKKKKKKKK....',
+      '..KKCCCCCCCCCCKK..',
+      '.KGGCCCCCCCCCCWWK.',
+      'KGGGCCWWCCCCWWCCCK',
+      'KGGGCCCCCCCCCCWWWK',
+      '..KKGGGGGGGGGGKK..',
+      '....KGGK..KGGK....',
+      '....KKKK..KKKK....',
+    ], { G: '#1e293b', C: '#52ffea', W: '#e0ffff' }),
+    astral: makeWeaponSprite([
+      '..KKKKKKKKKKKKKK..',
+      '.KPPYYYYYYYYYYPPK.',
+      'KGGPCCCCCCCCCCPPYK',
+      'KGGPWWCCCCCCWWPPYK',
+      'KGGPCCCCCCCCCCPPYK',
+      '.KPPYYYYYYYYYYPPK.',
+      '..KKKKKGGGGKKKKK..',
+      '.......KKKK.......',
+    ], { G: '#1f1636', P: '#d946ef', C: '#52ffea', Y: '#ffe17d', W: '#ffffff' }),
   };
 
   // Upgrade all 10 classic hero skins to the new 3/4 32-bit Paper-Doll sprites!

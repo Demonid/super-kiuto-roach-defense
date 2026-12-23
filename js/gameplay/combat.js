@@ -1,7 +1,7 @@
 // ---- WEAPON FIRING & PROCS (STRICTLY ADDITIVE) ----
 function getPrimaryBulletDamage(p) {
   const wp = getWeapon(p.weaponId);
-  const mult = 1 + (save.talents.str || 0) * 0.06 + p.bonusDmgPct;
+  const mult = 1 + (save.talents.str || 0) * 0.08 + p.bonusDmgPct;
   return wp.dmg * mult;
 }
 
@@ -180,6 +180,7 @@ function awardBossCoins(stg) {
   save.coins += gained;
   state.runCoins += gained;
   persistSave();
+  if (typeof checkAchievements === 'function') checkAchievements(true);
   spawnFloatingText(state.player.x, state.player.y - 20, `+${gained} 🪙`, '#ffd147', true);
 }
 
@@ -200,6 +201,35 @@ function getPhaseUnlockText(boss) {
     if (boss.phase === 3) return 'FASE 3: ¡MURO DE ESCARCHA!';
     if (boss.phase === 4) return 'FASE 4: ¡SELLO DE LA PLAGA (SOAK)!';
     return 'FASE FINAL: ¡BARRERA DE CORONA DE HIELO!';
+  }
+  if (boss.type === 'w4_final') {
+    if (boss.phase === 2) return 'FASE 2: ¡CORAZA DE ESPORAS — USA LA RUNA!';
+    if (boss.phase === 3) return 'FASE 3: ¡LLUVIA TÓXICA!';
+    return 'FASE FINAL: ¡TORMENTA DE LA CIÉNAGA!';
+  }
+  if (boss.type === 'w5_final') {
+    if (boss.phase === 2) return 'FASE 2: ¡VAPOR A PRESIÓN!';
+    if (boss.phase === 3) return 'FASE 3: ¡BLINDAJE DEL CRISOL — USA LA RUNA!';
+    if (boss.phase === 4) return 'FASE 4: ¡ONDA DE FUNDICIÓN!';
+    return 'FASE FINAL: ¡SOBRECARGA DE OBSIDIANA!';
+  }
+  if (boss.type === 'w6_final') {
+    if (boss.phase === 2) return 'FASE 2: ¡HAZ DE PENUMBRA!';
+    if (boss.phase === 3) return 'FASE 3: ¡VELO DEL ECLIPSE — USA LA RUNA!';
+    if (boss.phase === 4) return 'FASE 4: ¡ECLIPSE TOTAL!';
+    return 'FASE FINAL: ¡JUICIO SOLAR!';
+  }
+  if (boss.type === 'w7_final') {
+    if (boss.phase === 2) return 'FASE 2: ¡ÓRBITAS GEMELAS!';
+    if (boss.phase === 3) return 'FASE 3: ¡BARRERA ASTRAL — USA LA RUNA!';
+    if (boss.phase === 4) return 'FASE 4: ¡TORMENTA DE NEBULOSA!';
+    return 'FASE FINAL: ¡COLAPSO SINGULAR!';
+  }
+  if (boss.type === 'w8_final') {
+    if (boss.phase === 2) return 'FASE 2: ¡RAYO CELESTIAL!';
+    if (boss.phase === 3) return 'FASE 3: ¡ÉGIDA DEL DESTINO — USA LA RUNA!';
+    if (boss.phase === 4) return 'FASE 4: ¡CORO DEL ALBA!';
+    return 'FASE FINAL: ¡PRUEBA DEFINITIVA!';
   }
   return `¡FASE ${boss.phase} ACTIVADA!`;
 }
@@ -228,8 +258,9 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
     dmg = Math.round(dmg * (1 + p.execLv * 0.18));
   }
 
-  // World 2 Knight frontal shield (-35% damage from front arc)
-  if (e.type === 'w2_knight' && bulletAngle !== null) {
+  // Armored Knight frontal shield (-35% damage from front arc, includes W5/W6/W8 variants)
+  const eAi = e.aiType || e.type;
+  if (eAi === 'w2_knight' && bulletAngle !== null) {
     const diffA = Math.abs(Math.atan2(Math.sin(bulletAngle - (e.angle + Math.PI)), Math.cos(bulletAngle - (e.angle + Math.PI))));
     if (diffA < 0.85) {
       dmg = Math.max(2, Math.round(dmg * 0.65));
@@ -382,18 +413,18 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
     }
   }
 
-  // World 3 Abomination splits into 2 fast frost mites on death
-  if (e.type === 'w3_abom') {
+  // Abomination / Nebula / Titan split into 2 fast mites on death
+  if (eAi === 'w3_abom') {
     spawnEnemy('w3_mite', clamp(e.x - 8, WALL + 12, W - WALL - 12), e.y);
     spawnEnemy('w3_mite', clamp(e.x + 8, WALL + 12, W - WALL - 12), e.y);
   }
-  if (e.type === 'w1_bomber' && e.aiState !== 'fuse') {
+  if (eAi === 'w1_bomber' && e.aiState !== 'fuse') {
     for (let k = 0; k < 4; k++) {
       const a = (Math.PI * 2 * k) / 4;
-      state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, radius: 2.8, damage: e.damage, life: 1.3, color: '#ff9f1c' });
+      state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, radius: 2.8, damage: e.damage, life: 1.3, color: e.tint || '#ff9f1c' });
     }
   }
-  if (e.type === 'w2_golem') {
+  if (eAi === 'w2_golem') {
     spawnHazard(e.x, e.y, 16, 4.0, 0.7);
   }
 
@@ -470,7 +501,7 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
     spawnParticles(e.x, e.y, 8, '#a6e637', 20, 75, 1, 2.5, 0.3);
 
     // Probabilidad de corazones al matar enemigos (aumenta en adds de fase + talento Fortuna)
-    const isHeavy = e.type === 'w1_beetle' || e.type === 'w2_golem' || e.type === 'w3_abom';
+    const isHeavy = eAi === 'w1_beetle' || eAi === 'w2_golem' || eAi === 'w3_abom';
     const baseDrop = e.fromPhaseBreak ? 0.34 : (isHeavy ? 0.18 : 0.09);
     const luckMult = 1 + (save.talents.luck || 0) * 0.12;
     if (Math.random() < Math.min(0.85, baseDrop * luckMult)) {
@@ -666,7 +697,6 @@ function triggerEndScreen(isVictory) {
       endBadge.textContent = '⚔️ BOSS TEST COMPLETADO';
       endTitle.textContent = '¡COLOSO DE LA FORJA DERROTADO!';
       endSubtitle.textContent = 'Dominaste las partes destructibles, el Escudo en 2 pasos y las mecánicas de Raid.';
-      if (endlessBtn) endlessBtn.classList.add('hidden');
       window.sound.playWaveClear();
     } else {
       const beatFinalWorld = state.worldIdx === PLAYABLE_WORLDS.length - 1;
@@ -675,14 +705,12 @@ function triggerEndScreen(isVictory) {
       endSubtitle.textContent = beatFinalWorld
         ? 'Felicidades, completaste el juego, que chingue su madre Reiven'
         : 'Has desbloqueado la siguiente Región en el Mapa del Mundo.';
-      if (endlessBtn) endlessBtn.classList.add('hidden');
       window.sound.playWaveClear();
     }
   } else {
     endBadge.textContent = 'FIN DE LA EXPEDICIÓN';
     endTitle.textContent = 'EL ENJAMBRE GANÓ';
     endSubtitle.textContent = 'Invierte tus monedas en Talentos Permanentes y Armas para volver más fuerte.';
-    if (endlessBtn) endlessBtn.classList.add('hidden');
   }
 
   gameoverScreen.classList.remove('hidden');

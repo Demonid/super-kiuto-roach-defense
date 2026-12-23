@@ -3,7 +3,7 @@ const SAVE_KEY = 'kiuto_v5_save';
 const defaultSave = () => ({
   coins: 0,
   unlockedWorlds: 1,
-  bestStage: { 1: 0, 2: 0, 3: 0 },
+  bestStage: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
   clearedBosses: {},
   unlockedWeapons: ['rifle'],
   selectedWeapon: 'rifle',

@@ -658,12 +658,6 @@ restartBtn.addEventListener('click', () => {
 });
 endTalentsBtn.addEventListener('click', () => { window.sound.init(); openTalentsScreen('menu'); });
 endMapBtn.addEventListener('click', () => { window.sound.init(); openWorldMap(); });
-if (endlessBtn) endlessBtn.addEventListener('click', () => {
-  window.sound.init();
-  gameoverScreen.classList.add('hidden');
-  hudEl.classList.remove('hidden');
-  resetGame(false, state.worldIdx, 1);
-});
 
 // Initial setup
 document.querySelectorAll('.logs-btn').forEach((btn) => btn.addEventListener('click', () => diag.copy(btn)));

@@ -24,6 +24,7 @@ const state = {
   combo: 0,
   comboTimer: 0,
   shake: 0,
+  screenFlash: 0,
   time: 0,
   hitStop: 0,
   bannerTimer: 0,

@@ -80,6 +80,9 @@ function createPlayer() {
     recoil: 0,
     muzzleFlash: 0,
     walkPhase: 0,
+    overdrive: 0,
+    overdriveTimer: 0,
+    perfectDodgeUsed: false,
   };
 }
 
@@ -186,6 +189,8 @@ function startStage(wIdx, stageNum) {
   state.raidZone = null;
   state.pickups = [];
   state.lightningArcs = [];
+  state.barrels = [];
+  state.roomEvent = '';
   state.bossElapsed = 0;
   state.stageClearDelay = 0;
   bossBarContainer.classList.add('hidden');
@@ -224,7 +229,34 @@ function startStage(wIdx, stageNum) {
   } else {
     const mIdx = Math.floor((stageNum - 1) / 7) % w.musicPool.length;
     window.sound.playMusic(w.musicPool[mIdx]);
-    showBanner(`NIVEL ${totalStageNumber()} • MUNDO ${displayWorld}-${stageNum}`, `${roomTitle} — ${state.roomWaveType || 'OLEADA MIXTA'}`, 1.9);
+    // Spawn 2 destructible themed barrels / crystals in safe mid-arena spots
+    const bCol = w.id === 1 || w.id === 4 ? '#7dff6b' : w.id === 2 || w.id === 5 ? '#ff6b35' : w.id === 3 || w.id === 7 ? '#52ffea' : '#ffd166';
+    const bKind = w.id === 3 || w.id === 7 ? 'frost' : w.id === 6 || w.id === 8 ? 'solar' : 'blast';
+    const bSpots = [[148, 136], [W - 148, 136]];
+    for (const [bx, by] of bSpots) {
+      if (!pointHitsWallOrObstacle(bx, by)) {
+        state.barrels.push({ x: bx, y: by, radius: 7.5, hp: 18, maxHp: 18, color: bCol, kind: bKind, hitFlash: 0 });
+      }
+    }
+    // Special room events (non-boss stages >= 2)
+    let evTxt = '';
+    if (stageNum >= 2 && (stageNum % 4 === 0 || Math.random() < 0.2)) {
+      const gold = spawnEnemy(w.enemies[0], rand(WALL + 60, W - WALL - 60), WALL + 40);
+      if (gold) {
+        gold.isGold = true; gold.tint = '#ffd147'; gold.hp = Math.round(gold.maxHp * 1.45); gold.maxHp = gold.hp;
+        gold.radius = Math.min(10, gold.radius + 1.5); gold.speed = Math.min(72, gold.speed * 1.08);
+        evTxt = ' • ¡FIEBRE DORADA!';
+      }
+    } else if (stageNum >= 2 && (stageNum % 3 === 0 || Math.random() < 0.22)) {
+      const elite = spawnEnemy(w.enemies[Math.min(w.enemies.length - 1, 2)], W / 2, WALL + 44);
+      if (elite) {
+        elite.isElite = true; elite.tint = '#ffd166'; elite.hp = Math.round(elite.maxHp * 1.9); elite.maxHp = elite.hp;
+        elite.radius += 2.2;
+        evTxt = ' • ¡ÉLITE CON CORONA!';
+      }
+    }
+    state.roomEvent = evTxt;
+    showBanner(`NIVEL ${totalStageNumber()} • MUNDO ${displayWorld}-${stageNum}`, `${roomTitle} — ${state.roomWaveType || 'OLEADA MIXTA'}${evTxt}`, 2.1);
   }
   updateHUD();
 }

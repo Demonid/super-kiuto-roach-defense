@@ -1361,6 +1361,23 @@ function render() {
   // In-game seasonal props (trees, gifts, pumpkins, sakura, neon pylons)
   drawSeasonalProps(state.time, false);
 
+  // Destructible interactive arena barrels / crystals
+  for (const br of (state.barrels || [])) {
+    if (br.hitFlash > 0) br.hitFlash = Math.max(0, br.hitFlash - 0.016);
+    ctx.fillStyle = 'rgba(0,0,0,0.36)';
+    ctx.beginPath(); ctx.ellipse(br.x, br.y + 6, 7, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+    if (glowsEnabled) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28;
+      drawGlow(br.x, br.y, 16, br.color);
+      ctx.restore();
+    }
+    ctx.fillStyle = br.hitFlash > 0 ? '#ffffff' : '#181826';
+    ctx.beginPath(); ctx.roundRect(br.x - 6, br.y - 7, 12, 14, 3); ctx.fill();
+    ctx.strokeStyle = br.color; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = br.color;
+    ctx.fillRect(br.x - 3, br.y - 2, 6, 4);
+  }
+
   // Boss clones
   for (const c of state.bossClones) {
     drawRotatedSprite(window.Sprites.boss3.desp, c.x, c.y, c.angle, 1.1, Math.max(0.25, (c.life / c.maxLife) * 0.6));
@@ -1451,6 +1468,13 @@ function render() {
       const frame = e.hitFlash > 0 ? set[2] : set[Math.floor(e.animTimer) % 2];
       const sprScale = e.fromEgg ? 0.85 : (e.radius >= 9 ? 1.25 : e.radius < 5.5 ? 0.8 : 1.0);
       drawRotatedSprite(frame, e.x, e.y, e.angle, sprScale, 1);
+      if (e.isElite || e.isGold) {
+        ctx.fillStyle = e.isGold ? '#ffd147' : '#ffe17d';
+        ctx.fillRect(Math.round(e.x - 4), Math.round(e.y - e.radius - 8), 8, 2);
+        ctx.fillRect(Math.round(e.x - 4), Math.round(e.y - e.radius - 10), 2, 2);
+        ctx.fillRect(Math.round(e.x - 1), Math.round(e.y - e.radius - 11), 2, 3);
+        ctx.fillRect(Math.round(e.x + 2), Math.round(e.y - e.radius - 10), 2, 2);
+      }
     }
 
     if (!e.isBoss && e.hp < e.maxHp) {
@@ -1469,6 +1493,14 @@ function render() {
   const p = state.player;
   if (p) {
     const pFrames = (window.Sprites.skins[p.skin] || window.Sprites.skins.kiuto).frames;
+    if (p.overdriveTimer > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(p.x, p.y, 24 + Math.sin(state.time * 16) * 3, 'rgba(255, 225, 125, 0.42)');
+      ctx.restore();
+      ctx.strokeStyle = '#ffe17d'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(Math.round(p.x), Math.round(p.y), 14 + Math.sin(state.time * 14) * 1.5, 0, Math.PI * 2); ctx.stroke();
+    }
     if (p.chemAura > 0) {
       const auraR = 25 + p.chemAura * 4;
       ctx.save(); ctx.translate(Math.round(p.x), Math.round(p.y));

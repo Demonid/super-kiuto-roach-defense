@@ -45,6 +45,25 @@
   box-shadow: 0 0 14px rgba(255, 159, 28, 0.35);
 }
 
+.overdrive-col {
+  cursor: pointer;
+  pointer-events: auto;
+  min-width: 120px;
+}
+#overdrive-fill {
+  background: linear-gradient(90deg, #7c3aed 0%, #d946ef 60%, #ffe17d 100%);
+}
+.overdrive-col.ready .bar-track {
+  box-shadow: 0 0 12px rgba(255, 225, 125, 0.85);
+  border-color: #ffe17d;
+}
+.overdrive-col.ready #overdrive-text {
+  color: #ffe17d;
+}
+.overdrive-col.active #overdrive-fill {
+  background: linear-gradient(90deg, #52ffea 0%, #ffe17d 100%);
+}
+
 .hud-weapon-pill,
 .hud-aegis-pill {
   border-radius: 8px;

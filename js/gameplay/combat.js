@@ -40,12 +40,12 @@ function shootWeapon(p = state.player) {
       radius: bRad,
       damage: baseDmg * msDmgScale,
       knockback: wp.knockback * p.knockbackMult,
-      pierceLeft: p.pierce,
+      pierceLeft: p.pierce + (p.overdriveTimer > 0 ? 1 : 0),
       bounceLeft: p.ricochet,
       procCoeff: wp.procCoeff * msProcScale,
       splashR: wp.splashR,
       foamExplode: triggerExplosiveFoam && i === Math.floor(totalPellets / 2),
-      color: p.plasmaConv ? '#52ffea' : wp.color,
+      color: p.overdriveTimer > 0 ? '#ffe17d' : (p.plasmaConv ? '#52ffea' : wp.color),
       hitIds: new Set(),
       life: wp.life + (p.ricochet > 0 ? 0.35 : 0),
     });
@@ -115,6 +115,7 @@ function triggerDash(inputDx = null, inputDy = null) {
   p.dashDirX = dx; p.dashDirY = dy;
   p.dashActiveTimer = p.dashDuration;
   p.dashTimer = p.dashCooldown;
+  p.perfectDodgeUsed = false;
   p.invulnTimer = Math.max(p.invulnTimer, p.dashDuration + 0.06);
   if (p.dashMineLv > 0) p.dashSpeedBoost = 1.1;
 
@@ -129,6 +130,25 @@ function triggerDash(inputDx = null, inputDy = null) {
       damage: 24 + p.dashMineLv * 14,
     });
   }
+}
+
+function triggerOverdrive() {
+  const p = state.player;
+  if (!p || state.mode !== 'playing' || (p.overdrive || 0) < 100 || p.overdriveTimer > 0) return;
+  p.overdrive = 0;
+  p.overdriveTimer = 4.5;
+  state.screenFlash = 0.22;
+  state.hitStop = 0.05;
+  addShake(7);
+  window.sound.playPhaseBreak();
+  spawnShockwave(p.x, p.y, 165, '#ffe17d');
+  spawnParticles(p.x, p.y, 26, '#ffe17d', 35, 130, 2, 4, 0.45);
+  spawnFloatingText(p.x, p.y - 16, '¡SOBRECARGA!', '#ffe17d', true, 1.3);
+  // Clutch defensive clear: erase enemy bullets within 165px!
+  state.enemyBullets = state.enemyBullets.filter((eb) => dist(p.x, p.y, eb.x, eb.y) > 165);
+}
+if (typeof overdriveCol !== 'undefined' && overdriveCol) {
+  overdriveCol.addEventListener('click', () => triggerOverdrive());
 }
 
 function spawnHazard(x, y, radius = 16, life = 5.5, armDelay = 0.75) {
@@ -391,6 +411,23 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
 
   e.dead = true;
   state.kills += 1;
+  if (p.overdriveTimer <= 0) {
+    const odGain = (e.isGold || e.isElite) ? 18 : e.isBoss ? 35 : 7;
+    p.overdrive = Math.min(100, (p.overdrive || 0) + odGain);
+  }
+  if (e.isGold) {
+    const goldGain = Math.round(rand(5, 12));
+    save.coins += goldGain; state.runCoins += goldGain; persistSave();
+    spawnShockwave(e.x, e.y, 44, '#ffd147');
+    spawnFloatingText(e.x, e.y - 14, `+${goldGain} 🪙`, '#ffd147', true, 1.2);
+  }
+  if (e.isElite) {
+    const eliteCoins = 3;
+    save.coins += eliteCoins; state.runCoins += eliteCoins; persistSave();
+    spawnHealthPickup(e.x, e.y, 18);
+    spawnShockwave(e.x, e.y, 48, '#ffd166');
+    spawnFloatingText(e.x, e.y - 14, `¡ÉLITE +${eliteCoins} 🪙!`, '#ffd166', true, 1.2);
+  }
   if (save.stats) {
     if (!save.stats.killsByType) save.stats.killsByType = {};
     save.stats.killsByType[e.type] = (save.stats.killsByType[e.type] || 0) + 1;

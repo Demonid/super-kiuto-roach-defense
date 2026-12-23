@@ -54,6 +54,10 @@ function update(dt) {
   const inp = getLocalPlayerInput(p);
   p.angle = inp.angle;
   if (inp.dash) triggerDash(inp.mx, inp.my);
+  if ((keys['q'] || keys['e'] || keys['r']) && (p.overdrive || 0) >= 100 && p.overdriveTimer <= 0) {
+    triggerOverdrive();
+  }
+  if (p.overdriveTimer > 0) p.overdriveTimer = Math.max(0, p.overdriveTimer - dt);
   const dashWasReady = p.dashTimer <= 0;
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
   if (!dashWasReady && p.dashTimer <= 0) state.dashReadyFlash = 0.35;
@@ -88,7 +92,7 @@ function update(dt) {
   }
   resolveObstacles(p);
 
-  const effFireRate = Math.max(0.8, wp.fireRate * (1 + p.bonusFireRatePct));
+  const effFireRate = Math.max(0.8, wp.fireRate * (1 + p.bonusFireRatePct) * (p.overdriveTimer > 0 ? 1.5 : 1));
   if (p.fireTimer > 0) p.fireTimer -= dt;
   if (inp.shoot && p.fireTimer <= 0) {
     shootWeapon(p);
@@ -224,6 +228,34 @@ function update(dt) {
     if (b.life <= 0) { state.bullets.splice(i, 1); continue; }
 
     const bAng = Math.atan2(b.vy, b.vx);
+    // Hit destructible arena barrels / crystals
+    let hitBarrel = false;
+    for (let bi = state.barrels.length - 1; bi >= 0; bi--) {
+      const br = state.barrels[bi];
+      if (dist(b.x, b.y, br.x, br.y) < br.radius + b.radius) {
+        br.hp -= b.damage; br.hitFlash = 0.08;
+        hitBarrel = true;
+        if (br.hp <= 0) {
+          state.barrels.splice(bi, 1);
+          window.sound.playExplosion(); addShake(6);
+          spawnShockwave(br.x, br.y, 68, br.color);
+          spawnParticles(br.x, br.y, 18, br.color, 25, 110, 1.5, 3.5, 0.38);
+          for (const o of state.enemies) {
+            if (!o.dead && dist(br.x, br.y, o.x, o.y) < 68 + o.radius) {
+              const bd = dist(br.x, br.y, o.x, o.y) || 1;
+              damageEnemy(o, Math.round(55 * currentWorld().dmgMult), false, ((o.x - br.x) / bd) * 60, ((o.y - br.y) / bd) * 60);
+              if (br.kind === 'frost') o.chillTimer = 3.0;
+            }
+          }
+          if (br.kind === 'frost' || br.kind === 'solar') {
+            state.enemyBullets = state.enemyBullets.filter((eb) => dist(br.x, br.y, eb.x, eb.y) > 76);
+          }
+        }
+        if (b.pierceLeft > 0) b.pierceLeft -= 1;
+        else { state.bullets.splice(i, 1); break; }
+      }
+    }
+    if (hitBarrel && !state.bullets[i]) continue;
     for (const e of state.enemies) {
       if (e.dead || b.hitIds.has(e)) continue;
       if (dist(b.x, b.y, e.x, e.y) < e.radius + b.radius) {
@@ -317,6 +349,15 @@ function update(dt) {
       }
     }
     eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
+    // Perfect Dodge: dashing cleanly near an enemy bullet refunds 50% dash CD + overdrive!
+    if (p.dashActiveTimer > 0 && !p.perfectDodgeUsed && dist(p.x, p.y, eb.x, eb.y) < p.radius + eb.radius + 9) {
+      p.perfectDodgeUsed = true;
+      p.dashTimer = Math.max(0, p.dashTimer * 0.5);
+      p.overdrive = Math.min(100, (p.overdrive || 0) + 10);
+      state.hitStop = 0.035;
+      spawnShockwave(p.x, p.y, 38, '#ffe17d');
+      spawnFloatingText(p.x, p.y - 16, '¡ESQUIVA!', '#ffe17d', true, 0.9);
+    }
     if (eb.life <= 0 || pointHitsWallOrObstacle(eb.x, eb.y)) {
       spawnParticles(eb.x, eb.y, 3, eb.color, 18, 50, 1, 2, 0.16);
       state.enemyBullets.splice(i, 1);
@@ -789,6 +830,16 @@ function updateHUD(dt = 0.016) {
   const dashT = p.dashTimer <= 0 ? 'LISTO' : `${p.dashTimer.toFixed(1)}S`;
   if (hudCache.dashW !== dashW) { hudCache.dashW = dashW; dashFill.style.width = dashW; }
   if (hudCache.dashT !== dashT) { hudCache.dashT = dashT; dashText.textContent = dashT; }
+
+  if (overdriveFill && overdriveText && overdriveCol) {
+    const odPct = p.overdriveTimer > 0 ? Math.round((p.overdriveTimer / 4.5) * 100) : Math.round(p.overdrive || 0);
+    const odW = `${odPct}%`;
+    const odT = p.overdriveTimer > 0 ? '¡ACTIVA!' : odPct >= 100 ? '¡LISTA!' : `${odPct}%`;
+    if (hudCache.odW !== odW) { hudCache.odW = odW; overdriveFill.style.width = odW; }
+    if (hudCache.odT !== odT) { hudCache.odT = odT; overdriveText.textContent = odT; }
+    overdriveCol.classList.toggle('ready', p.overdriveTimer <= 0 && odPct >= 100);
+    overdriveCol.classList.toggle('active', p.overdriveTimer > 0);
+  }
 
   if (hudAegisBadge) hudAegisBadge.classList.toggle('hidden', !p.hasAegis || !p.aegisReady);
 

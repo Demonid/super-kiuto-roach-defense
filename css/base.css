@@ -59,33 +59,85 @@ html, body {
 
 /* Modern-Retro Crisp RPG & Arcade Window */
 .snes-box {
-  background: linear-gradient(180deg, rgba(25, 36, 72, 0.94) 0%, rgba(13, 18, 40, 0.96) 100%);
-  border: 2px solid rgba(235, 226, 206, 0.9);
+  background: linear-gradient(180deg, rgba(24, 34, 68, 0.94) 0%, rgba(11, 16, 36, 0.97) 100%);
+  border: 1.5px solid rgba(164, 190, 255, 0.34);
   box-shadow:
-    inset 0 0 0 1px rgba(105, 136, 214, 0.45),
-    0 6px 18px rgba(0, 0, 0, 0.52);
-  border-radius: 6px;
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(105, 136, 214, 0.16),
+    0 18px 46px rgba(0, 0, 0, 0.58);
+  border-radius: 12px;
 }
 
 .snes-btn {
   font-family: inherit;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
-  border: 2px solid rgba(248, 244, 232, 0.92);
-  border-radius: 5px;
-  box-shadow: 0 3px 0 #090a14;
-  transition: transform 0.08s, filter 0.1s, box-shadow 0.08s;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 0 rgba(6, 8, 18, 0.9),
+    0 8px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }
 
 .snes-btn:hover {
-  filter: brightness(1.12);
+  filter: brightness(1.1);
   transform: translateY(-2px);
+  border-color: rgba(255, 232, 158, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 0 rgba(6, 8, 18, 0.9),
+    0 12px 24px rgba(0, 0, 0, 0.45);
 }
 
 .snes-btn:active {
-  transform: translateY(1px);
-  box-shadow: 0 2px 0 #090a14;
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 0 rgba(6, 8, 18, 0.9),
+    0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.snes-btn:disabled,
+.snes-btn[disabled] {
+  background: linear-gradient(180deg, rgba(36, 46, 76, 0.72) 0%, rgba(20, 26, 46, 0.8) 100%) !important;
+  color: rgba(186, 200, 232, 0.62) !important;
+  border-color: rgba(120, 140, 190, 0.25) !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+/* Smooth slim scrollbars for panels */
+.talents-scroll::-webkit-scrollbar,
+.wardrobe-controls-col::-webkit-scrollbar,
+.wardrobe-presets::-webkit-scrollbar,
+.death-log-box::-webkit-scrollbar {
+  width: 8px;
+}
+
+.talents-scroll::-webkit-scrollbar-track,
+.wardrobe-controls-col::-webkit-scrollbar-track,
+.wardrobe-presets::-webkit-scrollbar-track,
+.death-log-box::-webkit-scrollbar-track {
+  background: rgba(8, 12, 26, 0.55);
+  border-radius: 999px;
+}
+
+.talents-scroll::-webkit-scrollbar-thumb,
+.wardrobe-controls-col::-webkit-scrollbar-thumb,
+.wardrobe-presets::-webkit-scrollbar-thumb,
+.death-log-box::-webkit-scrollbar-thumb {
+  background: rgba(124, 154, 232, 0.45);
+  border-radius: 999px;
+}
+
+.talents-scroll::-webkit-scrollbar-thumb:hover,
+.wardrobe-controls-col::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 209, 71, 0.65);
 }
 

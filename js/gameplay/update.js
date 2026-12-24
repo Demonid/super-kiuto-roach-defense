@@ -403,6 +403,48 @@ function update(dt) {
     }
   }
 
+  // Constant themed arena hazards across all 8 worlds (disabled in Boss Test)
+  if (!state.bossTest && state.enemies.length > 0) {
+    if (state.mapHazardTimer === undefined) state.mapHazardTimer = rand(3.5, 4.8);
+    state.mapHazardTimer -= dt;
+    if (state.mapHazardTimer <= 0) {
+      const wIdx = clamp(state.worldIdx || 0, 0, 7);
+      const colors = ['#9eff3b', '#ff6b35', '#52ffea', '#7dff6b', '#ff9f1c', '#ffd166', '#d946ef', '#ffe17d'];
+      const col = colors[wIdx];
+      const baseCd = Math.max(3.8, 6.8 - wIdx * 0.35);
+      state.mapHazardTimer = baseCd + rand(0, 1.8);
+      const dmg = Math.round(11 * currentWorld().dmgMult);
+      if (Math.random() < 0.5) {
+        // Área que cae del cielo y deja charco temporal
+        const tx = clamp(p.x + rand(-48, 48), WALL + 22, W - WALL - 22);
+        const ty = clamp(p.y + rand(-36, 36), WALL + 22, H - WALL - 22);
+        spawnMortar(tx, ty, col, 1.45, 0, 12);
+      } else {
+        // Salva de proyectiles desde una pared de la arena
+        const wall = Math.floor(rand(0, 3)); // 0=top, 1=left, 2=right
+        const count = wIdx >= 4 ? 3 : 2;
+        const spd = 84 + wIdx * 3;
+        for (let k = 0; k < count; k++) {
+          let sx, sy, vx, vy;
+          if (wall === 0) {
+            sx = clamp(p.x + (k - (count - 1) / 2) * 44, WALL + 20, W - WALL - 20);
+            sy = WALL + 8; vx = 0; vy = spd;
+          } else if (wall === 1) {
+            sx = WALL + 8;
+            sy = clamp(p.y + (k - (count - 1) / 2) * 34, WALL + 20, H - WALL - 20);
+            vx = spd; vy = 0;
+          } else {
+            sx = W - WALL - 8;
+            sy = clamp(p.y + (k - (count - 1) / 2) * 34, WALL + 20, H - WALL - 20);
+            vx = -spd; vy = 0;
+          }
+          spawnShockwave(sx, sy, 12, col);
+          state.enemyBullets.push({ x: sx, y: sy, vx, vy, radius: 3.1, damage: dmg, life: 4.6, color: col });
+        }
+      }
+    }
+  }
+
   // Enemies update
   let activeBoss = null;
   for (let i = state.enemies.length - 1; i >= 0; i--) {

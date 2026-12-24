@@ -46,22 +46,20 @@
 }
 
 .overdrive-col {
-  cursor: pointer;
-  pointer-events: auto;
-  min-width: 120px;
+  min-width: 118px;
 }
 #overdrive-fill {
-  background: linear-gradient(90deg, #7c3aed 0%, #d946ef 60%, #ffe17d 100%);
+  background: linear-gradient(90deg, #7f1d1d 0%, #dc2626 65%, #ff6b6b 100%);
 }
-.overdrive-col.ready .bar-track {
-  box-shadow: 0 0 12px rgba(255, 225, 125, 0.85);
-  border-color: #ffe17d;
+.overdrive-col.active .bar-track {
+  box-shadow: 0 0 12px rgba(255, 56, 89, 0.78);
+  border-color: #ff4d5a;
 }
-.overdrive-col.ready #overdrive-text {
-  color: #ffe17d;
+.overdrive-col.active #overdrive-text {
+  color: #ff6b6b;
 }
 .overdrive-col.active #overdrive-fill {
-  background: linear-gradient(90deg, #52ffea 0%, #ffe17d 100%);
+  background: linear-gradient(90deg, #ff3859 0%, #ff9f43 100%);
 }
 
 .hud-weapon-pill,

@@ -1486,13 +1486,13 @@ function render() {
   const p = state.player;
   if (p) {
     const pFrames = (window.Sprites.skins[p.skin] || window.Sprites.skins.kiuto).frames;
-    if (p.overdriveTimer > 0) {
+    if (p.frenzyActive) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      drawGlow(p.x, p.y, 24 + Math.sin(state.time * 16) * 3, 'rgba(255, 225, 125, 0.42)');
+      drawGlow(p.x, p.y, 23 + Math.sin(state.time * 12) * 2.5, 'rgba(255, 56, 89, 0.36)');
       ctx.restore();
-      ctx.strokeStyle = '#ffe17d'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(Math.round(p.x), Math.round(p.y), 14 + Math.sin(state.time * 14) * 1.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff3859'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(Math.round(p.x), Math.round(p.y), 13.5 + Math.sin(state.time * 10) * 1.2, 0, Math.PI * 2); ctx.stroke();
     }
     if (p.chemAura > 0) {
       const auraR = 25 + p.chemAura * 4;

@@ -54,10 +54,6 @@ function update(dt) {
   const inp = getLocalPlayerInput(p);
   p.angle = inp.angle;
   if (inp.dash) triggerDash(inp.mx, inp.my);
-  if ((keys['q'] || keys['e'] || keys['r']) && (p.overdrive || 0) >= 100 && p.overdriveTimer <= 0) {
-    triggerOverdrive();
-  }
-  if (p.overdriveTimer > 0) p.overdriveTimer = Math.max(0, p.overdriveTimer - dt);
   const dashWasReady = p.dashTimer <= 0;
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
   if (!dashWasReady && p.dashTimer <= 0) state.dashReadyFlash = 0.35;
@@ -92,7 +88,7 @@ function update(dt) {
   }
   resolveObstacles(p);
 
-  const effFireRate = Math.max(0.8, wp.fireRate * (1 + p.bonusFireRatePct) * (p.overdriveTimer > 0 ? 1.5 : 1));
+  const effFireRate = Math.max(0.8, wp.fireRate * (1 + p.bonusFireRatePct) * (p.frenzyActive ? 1.12 : 1));
   if (p.fireTimer > 0) p.fireTimer -= dt;
   if (inp.shoot && p.fireTimer <= 0) {
     shootWeapon(p);
@@ -349,11 +345,17 @@ function update(dt) {
       }
     }
     eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
-    // Perfect Dodge: dashing cleanly near an enemy bullet refunds 50% dash CD + overdrive!
+    // Perfect Dodge: dashing cleanly near an enemy bullet refunds 50% dash CD + bonus streak hits!
     if (p.dashActiveTimer > 0 && !p.perfectDodgeUsed && dist(p.x, p.y, eb.x, eb.y) < p.radius + eb.radius + 9) {
       p.perfectDodgeUsed = true;
       p.dashTimer = Math.max(0, p.dashTimer * 0.5);
-      p.overdrive = Math.min(100, (p.overdrive || 0) + 10);
+      p.noHitStreak = (p.noHitStreak || 0) + 5;
+      if (!p.frenzyActive && p.noHitStreak >= 50) {
+        p.frenzyActive = true;
+        window.sound.playUpgrade();
+        spawnShockwave(p.x, p.y, 52, '#ff3859');
+        spawnFloatingText(p.x, p.y - 22, '¡FRENESÍ!', '#ff4d5a', true, 1.25);
+      }
       state.hitStop = 0.035;
       spawnShockwave(p.x, p.y, 38, '#ffe17d');
       spawnFloatingText(p.x, p.y - 16, '¡ESQUIVA!', '#ffe17d', true, 0.9);
@@ -832,13 +834,14 @@ function updateHUD(dt = 0.016) {
   if (hudCache.dashT !== dashT) { hudCache.dashT = dashT; dashText.textContent = dashT; }
 
   if (overdriveFill && overdriveText && overdriveCol) {
-    const odPct = p.overdriveTimer > 0 ? Math.round((p.overdriveTimer / 4.5) * 100) : Math.round(p.overdrive || 0);
-    const odW = `${odPct}%`;
-    const odT = p.overdriveTimer > 0 ? '¡ACTIVA!' : odPct >= 100 ? '¡LISTA!' : `${odPct}%`;
+    const streak = p.noHitStreak || 0;
+    const pct = p.frenzyActive ? 100 : Math.min(100, Math.round((streak / 50) * 100));
+    const odW = `${pct}%`;
+    const odT = p.frenzyActive ? '¡FRENESÍ!' : `${streak}/50`;
     if (hudCache.odW !== odW) { hudCache.odW = odW; overdriveFill.style.width = odW; }
     if (hudCache.odT !== odT) { hudCache.odT = odT; overdriveText.textContent = odT; }
-    overdriveCol.classList.toggle('ready', p.overdriveTimer <= 0 && odPct >= 100);
-    overdriveCol.classList.toggle('active', p.overdriveTimer > 0);
+    overdriveCol.classList.toggle('ready', false);
+    overdriveCol.classList.toggle('active', !!p.frenzyActive);
   }
 
   if (hudAegisBadge) hudAegisBadge.classList.toggle('hidden', !p.hasAegis || !p.aegisReady);

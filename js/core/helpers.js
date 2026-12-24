@@ -80,8 +80,8 @@ function createPlayer() {
     recoil: 0,
     muzzleFlash: 0,
     walkPhase: 0,
-    overdrive: 0,
-    overdriveTimer: 0,
+    noHitStreak: 0,
+    frenzyActive: false,
     perfectDodgeUsed: false,
   };
 }

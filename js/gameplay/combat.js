@@ -1,7 +1,8 @@
 // ---- WEAPON FIRING & PROCS (STRICTLY ADDITIVE) ----
 function getPrimaryBulletDamage(p) {
   const wp = getWeapon(p.weaponId);
-  const mult = 1 + (save.talents.str || 0) * 0.08 + p.bonusDmgPct;
+  const frenzyMult = p.frenzyActive ? 0.15 : 0;
+  const mult = 1 + (save.talents.str || 0) * 0.08 + p.bonusDmgPct + frenzyMult;
   return wp.dmg * mult;
 }
 
@@ -40,12 +41,12 @@ function shootWeapon(p = state.player) {
       radius: bRad,
       damage: baseDmg * msDmgScale,
       knockback: wp.knockback * p.knockbackMult,
-      pierceLeft: p.pierce + (p.overdriveTimer > 0 ? 1 : 0),
+      pierceLeft: p.pierce,
       bounceLeft: p.ricochet,
       procCoeff: wp.procCoeff * msProcScale,
       splashR: wp.splashR,
       foamExplode: triggerExplosiveFoam && i === Math.floor(totalPellets / 2),
-      color: p.overdriveTimer > 0 ? '#ffe17d' : (p.plasmaConv ? '#52ffea' : wp.color),
+      color: p.frenzyActive ? '#ff595e' : (p.plasmaConv ? '#52ffea' : wp.color),
       hitIds: new Set(),
       life: wp.life + (p.ricochet > 0 ? 0.35 : 0),
     });
@@ -130,25 +131,6 @@ function triggerDash(inputDx = null, inputDy = null) {
       damage: 24 + p.dashMineLv * 14,
     });
   }
-}
-
-function triggerOverdrive() {
-  const p = state.player;
-  if (!p || state.mode !== 'playing' || (p.overdrive || 0) < 100 || p.overdriveTimer > 0) return;
-  p.overdrive = 0;
-  p.overdriveTimer = 4.5;
-  state.screenFlash = 0.22;
-  state.hitStop = 0.05;
-  addShake(7);
-  window.sound.playPhaseBreak();
-  spawnShockwave(p.x, p.y, 165, '#ffe17d');
-  spawnParticles(p.x, p.y, 26, '#ffe17d', 35, 130, 2, 4, 0.45);
-  spawnFloatingText(p.x, p.y - 16, '¡SOBRECARGA!', '#ffe17d', true, 1.3);
-  // Clutch defensive clear: erase enemy bullets within 165px!
-  state.enemyBullets = state.enemyBullets.filter((eb) => dist(p.x, p.y, eb.x, eb.y) > 165);
-}
-if (typeof overdriveCol !== 'undefined' && overdriveCol) {
-  overdriveCol.addEventListener('click', () => triggerOverdrive());
 }
 
 function spawnHazard(x, y, radius = 16, life = 5.5, armDelay = 0.75) {
@@ -313,6 +295,17 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
 
   e.hp -= dmg;
   e.hitFlash = 0.08;
+  // No-hit streak buff: every 50 consecutive hits landed without taking damage activates Frenzy!
+  if (allowCrit && dmg > 0 && !e.dead && p) {
+    p.noHitStreak = (p.noHitStreak || 0) + 1;
+    if (!p.frenzyActive && p.noHitStreak >= 50) {
+      p.frenzyActive = true;
+      window.sound.playUpgrade();
+      spawnShockwave(p.x, p.y, 52, '#ff3859');
+      spawnParticles(p.x, p.y, 16, '#ff3859', 25, 95, 1.5, 3, 0.35);
+      spawnFloatingText(p.x, p.y - 16, '¡FRENESÍ!', '#ff4d5a', true, 1.25);
+    }
+  }
   if (!e.isBoss && e.type !== 'egg' && e.type !== 'ember_corpse') {
     e.vx += kx;
     e.vy += ky;
@@ -411,10 +404,6 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
 
   e.dead = true;
   state.kills += 1;
-  if (p.overdriveTimer <= 0) {
-    const odGain = e.isBoss ? 35 : 7;
-    p.overdrive = Math.min(100, (p.overdrive || 0) + odGain);
-  }
   if (save.stats) {
     if (!save.stats.killsByType) save.stats.killsByType = {};
     save.stats.killsByType[e.type] = (save.stats.killsByType[e.type] || 0) + 1;
@@ -642,6 +631,9 @@ function damagePlayer(amt, source = 'Ataque enemigo') {
   }
 
   p.hp = Math.max(0, p.hp - finalAmt);
+  if (p.frenzyActive) spawnFloatingText(p.x, p.y - 18, 'RACHA ROTA', '#ff9f9f', false, 0.9);
+  p.noHitStreak = 0;
+  p.frenzyActive = false;
   const displayWorld = state.endlessLoop * PLAYABLE_WORLDS.length + state.worldIdx + 1;
   state.damageLog = state.damageLog || [];
   state.damageBySource = state.damageBySource || {};

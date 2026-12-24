@@ -514,9 +514,20 @@ function update(dt) {
         }
       } else if (ai === 'w2_pyro' || ai === 'w3_acolyte') {
         e.shootTimer -= dt;
+        e.aiTimer -= dt;
         if (d < 130) { mx = -dirX * 0.4; my = -dirY * 0.4; }
+        if (e.aiTimer <= 0 && d < 235) {
+          e.aiTimer = rand(2.1, 2.9);
+          const aim = Math.atan2(dy, dx);
+          const shots = state.stageInWorld >= 10 ? 2 : 1;
+          const col = e.tint || (ai === 'w2_pyro' ? '#ff9f1c' : '#52ffea');
+          for (let k = 0; k < shots; k++) {
+            const off = shots === 2 ? (k === 0 ? -0.14 : 0.14) : 0;
+            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(aim + off) * 108, vy: Math.sin(aim + off) * 108, radius: 2.9, damage: e.damage, life: 2.2, color: col });
+          }
+        }
         if (e.shootTimer <= 0 && d < 250) {
-          e.shootTimer = rand(3.2, 4.2);
+          e.shootTimer = rand(3.6, 4.8);
           spawnMortar(p.x + rand(-16, 16), p.y + rand(-16, 16), e.tint || (ai === 'w2_pyro' ? '#ff9f1c' : '#52ffea'), 1.25, 4, 0);
         }
       } else if (ai === 'w2_golem') {
@@ -541,14 +552,15 @@ function update(dt) {
         e.shootTimer -= dt;
         if (d < 135) { mx = -dirX * 0.4; my = -dirY * 0.4; }
         if (e.shootTimer <= 0) {
-          e.shootTimer = 3.4;
+          e.shootTimer = 3.0;
           const wounded = state.enemies.find((o) => !o.dead && !o.isBoss && o !== e && o.hp < o.maxHp && dist(e.x, e.y, o.x, o.y) < 130);
           if (wounded) {
             wounded.hp = Math.min(wounded.maxHp, wounded.hp + Math.round(wounded.maxHp * 0.22));
             spawnParticles(wounded.x, wounded.y, 6, e.tint || '#c084fc', 15, 50, 1, 2, 0.25);
-          } else if (d < 240) {
+          }
+          if (d < 240) {
             const aim = Math.atan2(dy, dx);
-            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(aim) * 110, vy: Math.sin(aim) * 110, radius: 3.2, damage: e.damage, life: 2.2, color: e.tint || '#c084fc' });
+            state.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(aim) * 106, vy: Math.sin(aim) * 106, radius: 3.1, damage: e.damage, life: 2.2, color: e.tint || '#c084fc' });
           }
         }
       } else if (ai === 'w3_sentinel') {

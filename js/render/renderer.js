@@ -1468,13 +1468,6 @@ function render() {
       const frame = e.hitFlash > 0 ? set[2] : set[Math.floor(e.animTimer) % 2];
       const sprScale = e.fromEgg ? 0.85 : (e.radius >= 9 ? 1.25 : e.radius < 5.5 ? 0.8 : 1.0);
       drawRotatedSprite(frame, e.x, e.y, e.angle, sprScale, 1);
-      if (e.isElite || e.isGold) {
-        ctx.fillStyle = e.isGold ? '#ffd147' : '#ffe17d';
-        ctx.fillRect(Math.round(e.x - 4), Math.round(e.y - e.radius - 8), 8, 2);
-        ctx.fillRect(Math.round(e.x - 4), Math.round(e.y - e.radius - 10), 2, 2);
-        ctx.fillRect(Math.round(e.x - 1), Math.round(e.y - e.radius - 11), 2, 3);
-        ctx.fillRect(Math.round(e.x + 2), Math.round(e.y - e.radius - 10), 2, 2);
-      }
     }
 
     if (!e.isBoss && e.hp < e.maxHp) {

@@ -412,21 +412,8 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
   e.dead = true;
   state.kills += 1;
   if (p.overdriveTimer <= 0) {
-    const odGain = (e.isGold || e.isElite) ? 18 : e.isBoss ? 35 : 7;
+    const odGain = e.isBoss ? 35 : 7;
     p.overdrive = Math.min(100, (p.overdrive || 0) + odGain);
-  }
-  if (e.isGold) {
-    const goldGain = Math.round(rand(5, 12));
-    save.coins += goldGain; state.runCoins += goldGain; persistSave();
-    spawnShockwave(e.x, e.y, 44, '#ffd147');
-    spawnFloatingText(e.x, e.y - 14, `+${goldGain} 🪙`, '#ffd147', true, 1.2);
-  }
-  if (e.isElite) {
-    const eliteCoins = 3;
-    save.coins += eliteCoins; state.runCoins += eliteCoins; persistSave();
-    spawnHealthPickup(e.x, e.y, 18);
-    spawnShockwave(e.x, e.y, 48, '#ffd166');
-    spawnFloatingText(e.x, e.y - 14, `¡ÉLITE +${eliteCoins} 🪙!`, '#ffd166', true, 1.2);
   }
   if (save.stats) {
     if (!save.stats.killsByType) save.stats.killsByType = {};

@@ -138,9 +138,9 @@ function buildStageQueue(wIdx, stageNum) {
     } else {
       q.push(bossCfg.type);
     }
-    const escorts = 2 + Math.floor(stageNum / 10);
+    const escorts = 3 + Math.floor(stageNum / 7);
     for (let i = 0; i < escorts; i++) {
-      q.push(w.enemies[i % 2]);
+      q.push(w.enemies[i % 3]);
     }
     return q;
   }
@@ -148,7 +148,7 @@ function buildStageQueue(wIdx, stageNum) {
   // Progressive enemy unlock + crisp, addictive room sizing (14-30 instead of 24-64)
   const unlockCount = stageNum <= 2 ? 2 : stageNum <= 6 ? 3 : stageNum <= 11 ? 4 : 5;
   const basePool = w.enemies.slice(0, unlockCount);
-  const total = Math.round(13 + stageNum * 0.9 + state.endlessLoop * 8);
+  const total = Math.round(17 + stageNum * 1.35 + state.endlessLoop * 10);
 
   // Rotate distinct room themes so consecutive stages never feel identical
   const modeRoll = (stageNum + wIdx) % 4;
@@ -257,7 +257,7 @@ function spawnEnemy(type, xOverride, yOverride) {
   const stageHpFactor = 1 + (stg - 1) * 0.032;
   const hpScale = w.hpMult * stageHpFactor * endlessMult;
   const dmgScale = w.dmgMult * (1 + (stg - 1) * 0.008) * (1 + state.endlessLoop * 0.25);
-  const spdBonus = Math.min(8, stg * 0.35) + state.worldIdx * 1.4;
+  const spdBonus = Math.min(11, stg * 0.48) + state.worldIdx * 1.9;
 
   // ---- BOSSES (3 Sub-Bosses + 1 Final Boss per World, Worlds 1-8) ----
   if ((type.startsWith('w1_') || type.startsWith('w2_') || type.startsWith('w3_') || type.startsWith('w4_') ||
@@ -394,7 +394,7 @@ function spawnEnemy(type, xOverride, yOverride) {
     radius: cfg.radius,
     hp: Math.round(cfg.hp * hpScale),
     maxHp: Math.round(cfg.hp * hpScale),
-    speed: Math.min(78, cfg.speed + spdBonus * 0.65),
+    speed: Math.min(86, cfg.speed + spdBonus * 0.68),
     damage: Math.round(cfg.damage * dmgScale),
     score: cfg.score,
     angle: 0,

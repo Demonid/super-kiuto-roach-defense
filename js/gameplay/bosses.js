@@ -373,14 +373,14 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
           spawnMortar(target.x + rand(-42, 42), target.y + rand(-34, 34), priCol, 1.0 + k * 0.16, 10, 18);
         }
         b.aiTimer = 1.65;
-      } else if (isW5 && r < 0.36) {
-        // Molten steam radial wave (cleaner, readable count & speed)
-        const count = Math.min(8, 5 + b.phase);
+      } else if (isW5 && r < 0.38) {
+        // Molten steam radial wave (punchy mid-high intensity)
+        const count = Math.min(10, 6 + b.phase);
         for (let k = 0; k < count; k++) {
           const a = (Math.PI * 2 * k) / count + state.time * 0.4;
-          state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 92, vy: Math.sin(a) * 92, radius: 3.6, damage: Math.round(13 * dmgScale), life: 2.2, color: secCol });
+          state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 106, vy: Math.sin(a) * 106, radius: 3.6, damage: Math.round(14 * dmgScale), life: 2.3, color: secCol });
         }
-        b.aiTimer = 1.65;
+        b.aiTimer = 1.45;
       } else if ((isW6 || isW8) && r < 0.36) {
         // Sweeping eclipse / celestial beam
         state.lasers.push({ x: b.x, y: b.y, angle: Math.atan2(dy, dx) + 0.55, rotSpeed: isW8 ? 0.95 : 0.78, warnTimer: 0.95, fireTimer: 1.75, fired: false });
@@ -412,21 +412,21 @@ function updateBoss(b, dt, dx, dy, d, dirX, dirY) {
         state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 52, vy: Math.sin(a) * 52, radius: 7.5, damage: Math.round(15 * dmgScale), life: 4.0, color: priCol, frozenOrb: true, pulseTimer: 0.5 });
         b.aiTimer = 1.35;
       } else if (p3 && r < 0.78) {
-        const gap = Math.floor(rand(2, 8));
+        const gap = Math.floor(rand(2, 9));
         for (let k = 0; k <= 10; k++) {
-          if (k === gap || k === gap + 1 || k === gap + 2) continue;
+          if (k === gap || k === gap + 1) continue;
           const bx = WALL + 24 + k * ((W - WALL * 2 - 48) / 10);
-          state.enemyBullets.push({ x: bx, y: WALL + 10, vx: 0, vy: 74, radius: 3.8, damage: Math.round(13 * dmgScale), life: 3.5, color: priCol });
+          state.enemyBullets.push({ x: bx, y: WALL + 10, vx: 0, vy: 82 * spdMult, radius: 3.8, damage: Math.round(14 * dmgScale), life: 3.5, color: priCol });
         }
-        b.aiTimer = 1.75;
+        b.aiTimer = 1.55;
       } else {
         if (p2) spawnHazard(target.x, target.y, 20, 5.0, 0.85);
         const aim = Math.atan2(dy, dx);
-        for (let k = -1; k <= 1; k++) {
-          const a = aim + k * 0.24;
-          state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 94, vy: Math.sin(a) * 94, radius: 3.5, damage: Math.round(13 * dmgScale), life: 2.3, color: secCol });
+        for (let k = -2; k <= 2; k++) {
+          const a = aim + k * 0.21;
+          state.enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 108, vy: Math.sin(a) * 108, radius: 3.5, damage: Math.round(14 * dmgScale), life: 2.35, color: secCol });
         }
-        b.aiTimer = 1.55;
+        b.aiTimer = 1.35;
       }
     }
   } else if (b.aiState === 'hold' && b.aiTimer <= 0) {

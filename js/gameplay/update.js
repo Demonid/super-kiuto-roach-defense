@@ -404,7 +404,7 @@ function update(dt) {
   }
 
   // Constant themed arena hazards across all 8 worlds (disabled in Boss Test)
-  if (!state.bossTest && state.enemies.length > 0) {
+  if (!state.bossTestMode && state.enemies.length > 0) {
     if (state.mapHazardTimer === undefined) state.mapHazardTimer = rand(3.5, 4.8);
     state.mapHazardTimer -= dt;
     if (state.mapHazardTimer <= 0) {

@@ -59,7 +59,11 @@ const state = {
 };
 
 function currentWorld() {
-  return PLAYABLE_WORLDS[state.worldIdx % PLAYABLE_WORLDS.length];
+  const w = PLAYABLE_WORLDS[state.worldIdx % PLAYABLE_WORLDS.length];
+  if (state.bossTestMode) {
+    return { ...w, obstacles: w.obstacles.filter((ob) => ob.y >= 100) };
+  }
+  return w;
 }
 
 function totalStageNumber() {

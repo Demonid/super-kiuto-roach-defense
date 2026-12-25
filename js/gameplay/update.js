@@ -56,7 +56,11 @@ function update(dt) {
   if (inp.dash) triggerDash(inp.mx, inp.my);
   const dashWasReady = p.dashTimer <= 0;
   if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
-  if (!dashWasReady && p.dashTimer <= 0) state.dashReadyFlash = 0.35;
+  if (!dashWasReady && p.dashTimer <= 0) {
+    state.dashReadyFlash = 0.35;
+    spawnShockwave(p.x, p.y, 18, '#72efdd');
+    spawnParticles(p.x, p.y, 6, '#72efdd', 18, 48, 0.8, 1.8, 0.22);
+  }
   if (state.dashReadyFlash > 0) state.dashReadyFlash = Math.max(0, state.dashReadyFlash - dt);
   if (p.dashSpeedBoost > 0) p.dashSpeedBoost = Math.max(0, p.dashSpeedBoost - dt);
   if (p.dashMineCd > 0) p.dashMineCd = Math.max(0, p.dashMineCd - dt);
@@ -766,12 +770,18 @@ function update(dt) {
     if (pk.life <= 0) { state.pickups.splice(i, 1); continue; }
     const pd = dist(p.x, p.y, pk.x, pk.y);
     if (pd < magnetRadius && p.hp < p.maxHp) {
-      const pull = 185 + (1 - pd / magnetRadius) * 140;
-      pk.x += ((p.x - pk.x) / (pd || 1)) * pull * dt;
-      pk.y += ((p.y - pk.y) / (pd || 1)) * pull * dt;
+      const norm = clamp(1 - pd / magnetRadius, 0, 1);
+      const pull = 175 + norm * norm * 190;
+      const step = Math.min(pd, pull * dt);
+      pk.x += ((p.x - pk.x) / (pd || 1)) * step;
+      pk.y += ((p.y - pk.y) / (pd || 1)) * step;
     }
     if (pd < p.radius + 11) {
-      if (p.hp < p.maxHp) { healPlayer(pk.heal); state.pickups.splice(i, 1); }
+      if (p.hp < p.maxHp) {
+        spawnShockwave(pk.x, pk.y, 16, '#4ade80');
+        healPlayer(pk.heal);
+        state.pickups.splice(i, 1);
+      }
     }
   }
 

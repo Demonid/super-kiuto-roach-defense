@@ -352,3 +352,19 @@
   from { opacity: 0; transform: translate(-50%, -44%) scale(0.88); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
+
+/* Subtle crimson hit-flash vignette when player takes damage */
+.hit-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 40, 60, 0) 48%, rgba(255, 40, 60, 0.36) 100%);
+  transition: opacity 0.22s ease-out;
+}
+
+.hit-vignette.active {
+  opacity: 1;
+  transition: opacity 0.05s ease-in;
+}

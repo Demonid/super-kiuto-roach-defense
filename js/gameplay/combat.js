@@ -122,6 +122,7 @@ function triggerDash(inputDx = null, inputDy = null) {
 
   window.sound.playDash();
   addShake(2.0);
+  spawnShockwave(p.x, p.y, 20, '#72efdd');
   spawnParticles(p.x, p.y, 10, '#72efdd', 28, 80, 1, 3, 0.25);
 
   if (p.dashMineLv > 0 && p.dashMineCd <= 0) {

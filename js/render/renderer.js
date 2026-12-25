@@ -1567,6 +1567,16 @@ function render() {
       ctx.restore();
     }
 
+    // Subtle diegetic dash-ready ground ring under player
+    if (p.dashTimer <= 0 && p.dashActiveTimer <= 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(114, 239, 221, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 7.5, 9.5 + Math.sin(state.time * 5) * 0.6, 4.1, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     // Dash ready flash ring (subtle crisp feedback when dash finishes recharging)
     if (state.dashReadyFlash > 0) {
       const f = state.dashReadyFlash / 0.35;
@@ -1624,13 +1634,13 @@ function render() {
   }
   for (const eb of state.enemyBullets) {
     if (glowsEnabled) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3;
-      drawGlow(eb.x, eb.y, eb.radius * 2.8, eb.color);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.38;
+      drawGlow(eb.x, eb.y, eb.radius * 3.1, eb.color);
       ctx.restore();
     }
-    ctx.fillStyle = '#120814'; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius + 1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0d0610'; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius + 1.3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = eb.color; ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(eb.x - 0.6, eb.y - 0.6, Math.max(1, eb.radius * 0.4), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(eb.x - 0.5, eb.y - 0.5, Math.max(1.1, eb.radius * 0.45), 0, Math.PI * 2); ctx.fill();
   }
   // Seasonal theme particles & lights (Christmas snow/garland, Halloween, Spring, Neon, Classic)
   const thNow = activeTheme();
@@ -1649,6 +1659,15 @@ function render() {
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, activeTheme() === 'halloween' ? 'rgba(28,8,40,0.44)' : activeTheme() === 'neon' ? 'rgba(16,6,34,0.4)' : 'rgba(4,4,12,0.34)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+  // Subtle red screen-edge damage vignette when player was recently hit
+  if (p && p.invulnTimer > 0 && p.dashActiveTimer <= 0) {
+    const hitA = Math.min(1, p.invulnTimer / 0.55) * 0.38;
+    const hitVig = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, W * 0.62);
+    hitVig.addColorStop(0, 'rgba(255, 40, 65, 0)');
+    hitVig.addColorStop(1, `rgba(255, 32, 60, ${hitA})`);
+    ctx.fillStyle = hitVig;
+    ctx.fillRect(0, 0, W, H);
+  }
   // Brief bright flash on boss kill / shield break
   if (state.screenFlash > 0.01) {
     ctx.save();

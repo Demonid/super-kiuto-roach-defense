@@ -347,6 +347,7 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
     addShake(9);
     state.hitStop = 0.06;
     spawnShockwave(e.x, e.y, 105, '#52ffea');
+    spawnParticles(e.x, e.y, 18, '#52ffea', 28, 110, 1.8, 3.6, 0.4);
     spawnHealthPickup(clamp(e.x - 42, WALL + 20, W - WALL - 20), WALL + 86, 14);
     spawnHealthPickup(clamp(e.x + 42, WALL + 20, W - WALL - 20), WALL + 86, 14);
     rotateColossusLimbs(true);
@@ -412,6 +413,10 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
   if (e.isBoss) state.hitStop = 0.045;
   state.combo += 1;
   state.comboTimer = 2.6;
+  if (state.combo % 10 === 0 && p) {
+    spawnFloatingText(p.x, p.y - 18, `¡COMBO x${state.combo}!`, '#ffd147', true, 1.05);
+    spawnParticles(p.x, p.y, 10, '#ffd147', 22, 72, 1.2, 2.5, 0.28);
+  }
   const mult = Math.min(5, 1 + Math.floor(state.combo / 5));
   state.score += e.score * mult;
   window.sound.playSquish(e.isBoss || e.type.includes('beetle') || e.type.includes('golem') || e.type.includes('abom'));
@@ -510,12 +515,12 @@ function damageEnemy(e, baseDmg, allowCrit = true, kx = 0, ky = 0, bulletAngle =
       if (!other.isBoss) other.dead = true;
     }
   } else {
-    addShake(1.5);
+    const isHeavy = eAi === 'w1_beetle' || eAi === 'w2_golem' || eAi === 'w3_abom';
+    addShake(isHeavy ? 2.6 : 1.5);
     spawnDecal(e.x, e.y, e.radius + 1, 'rgba(95, 145, 40, 0.35)');
-    spawnParticles(e.x, e.y, 8, '#a6e637', 20, 75, 1, 2.5, 0.3);
+    spawnParticles(e.x, e.y, isHeavy ? 14 : 8, '#a6e637', 20, isHeavy ? 95 : 75, 1, isHeavy ? 3.2 : 2.5, isHeavy ? 0.36 : 0.3);
 
     // Probabilidad de corazones al matar enemigos (aumenta en adds de fase + talento Fortuna)
-    const isHeavy = eAi === 'w1_beetle' || eAi === 'w2_golem' || eAi === 'w3_abom';
     const baseDrop = e.fromPhaseBreak ? 0.34 : (isHeavy ? 0.20 : 0.10);
     const luckMult = 1 + (save.talents.luck || 0) * 0.12;
     if (Math.random() < Math.min(0.85, baseDrop * luckMult)) {

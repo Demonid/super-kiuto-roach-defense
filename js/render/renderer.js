@@ -992,6 +992,26 @@ function drawWorldBackground() {
     const spr = window.Sprites.clutter[c.type];
     if (spr) ctx.drawImage(spr, Math.round(c.x), Math.round(c.y), spr.width / cDiv, spr.height / cDiv);
   }
+  // Lightweight deterministic world-themed ambient atmosphere (zero allocations)
+  if (typeof userSettings === 'undefined' || userSettings.particles !== false) {
+    const t = state.time || 0;
+    const atmoCol = w.id === 1 ? 'rgba(255, 224, 150, 0.22)'
+      : w.id === 2 ? 'rgba(255, 132, 48, 0.34)'
+      : w.id === 3 ? 'rgba(130, 240, 255, 0.3)'
+      : w.id === 4 ? 'rgba(148, 255, 118, 0.28)'
+      : w.id === 5 ? 'rgba(255, 168, 62, 0.34)'
+      : w.id === 6 ? 'rgba(255, 214, 102, 0.28)'
+      : w.id === 7 ? 'rgba(222, 112, 255, 0.3)'
+      : 'rgba(255, 232, 148, 0.3)';
+    const rise = (w.id === 2 || w.id === 5) ? -14 : (w.id === 3 ? 10 : -7);
+    ctx.fillStyle = atmoCol;
+    for (let i = 0; i < 14; i++) {
+      const sx = WALL + 12 + (((i * 73.1 + t * (6 + (i % 5) * 2.2) + Math.sin(t * 1.1 + i * 1.7) * 9) % (W - WALL * 2 - 24) + (W - WALL * 2 - 24)) % (W - WALL * 2 - 24));
+      const sy = WALL + 12 + (((i * 41.7 + t * rise * (0.7 + (i % 4) * 0.18)) % (H - WALL * 2 - 24) + (H - WALL * 2 - 24)) % (H - WALL * 2 - 24));
+      const sz = (i % 3 === 0) ? 2 : 1;
+      ctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
+    }
+  }
 }
 
 const coverStars = Array.from({ length: 48 }, () => ({
@@ -1412,7 +1432,14 @@ function render() {
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
     ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius * 0.72, e.radius * 0.96, e.radius * 0.36, 0, 0, Math.PI * 2); ctx.fill();
     if (e.isBoss && glowsEnabled) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const bPulse = Math.sin(state.time * 4 + (e.x || 0) * 0.02) * 0.5 + 0.5;
+      ctx.save();
+      ctx.strokeStyle = e.shieldActive ? `rgba(82,255,234,${0.26 + bPulse * 0.22})` : `rgba(255,90,60,${0.2 + bPulse * 0.18})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y + e.radius * 0.72, e.radius * (1.28 + bPulse * 0.12), e.radius * 0.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter';
       drawGlow(e.x, e.y, e.radius * 2.1, e.shieldActive ? 'rgba(82,255,234,0.22)' : 'rgba(255,90,60,0.16)');
       ctx.restore();
     }

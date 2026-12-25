@@ -17,6 +17,21 @@
   text-align: center;
 }
 
+.overlay:not(.hidden) .panel {
+  animation: panelEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes panelEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay:not(.hidden) .panel {
+    animation: none;
+  }
+}
+
 .upgrade-panel {
   max-width: 780px;
 }
@@ -198,23 +213,32 @@ input[type="range"] {
 
 .upgrade-card {
   background: linear-gradient(180deg, #24366b 0%, #141e3d 100%);
-  border: 3px solid #9db4eb;
-  padding: 16px 14px;
+  border: 2px solid #9db4eb;
+  border-radius: 10px;
+  padding: 18px 16px 14px;
   cursor: pointer;
   text-align: left;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
   color: #f8f6f0;
   font-family: inherit;
-  box-shadow: 0 4px 0 #080912;
-  transition: transform 0.1s, border-color 0.1s;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 5px 0 #080912,
+    0 10px 22px rgba(0, 0, 0, 0.35);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .upgrade-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-5px);
   border-color: #ffd147;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 8px 0 #080912,
+    0 14px 28px rgba(0, 0, 0, 0.48),
+    0 0 16px rgba(255, 209, 71, 0.22);
 }
 
 .upgrade-key {
@@ -1084,11 +1108,23 @@ input[type="range"] {
 
 .upgrade-card.boss-relic {
   border-color: #ffd147;
-  box-shadow: 0 0 14px rgba(255, 209, 71, 0.35), inset 0 0 10px rgba(255, 209, 71, 0.15);
-  background: linear-gradient(180deg, #3b2412 0%, #1c1008 100%);
+  box-shadow:
+    0 0 18px rgba(255, 209, 71, 0.38),
+    inset 0 1px 0 rgba(255, 238, 170, 0.28),
+    inset 0 0 12px rgba(255, 209, 71, 0.16),
+    0 5px 0 #080912;
+  background: linear-gradient(180deg, #422814 0%, #1e1109 100%);
+}
+.upgrade-card.boss-relic:hover {
+  box-shadow:
+    0 0 26px rgba(255, 209, 71, 0.55),
+    inset 0 1px 0 rgba(255, 238, 170, 0.36),
+    inset 0 0 14px rgba(255, 209, 71, 0.22),
+    0 8px 0 #080912;
 }
 .upgrade-card.boss-relic .upgrade-title {
   color: #ffd147;
+  text-shadow: 0 1px 6px rgba(255, 209, 71, 0.35);
 }
 
 /* ---- v5.0 ROGUELITE REWORK: MAPA, TALENTOS, ARMERÍA Y MONEDAS ---- */
